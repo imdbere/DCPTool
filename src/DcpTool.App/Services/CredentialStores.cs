@@ -42,7 +42,7 @@ public sealed class DpapiCredentialStore(AppPaths paths) : ICredentialStore
             if (File.Exists(paths.CredentialsFile))
             {
                 var plain = ProtectedData.Unprotect(Convert.FromBase64String(File.ReadAllText(paths.CredentialsFile).Trim()), null, DataProtectionScope.CurrentUser);
-                return JsonSerializer.Deserialize<Dictionary<string, string>>(plain) ?? [];
+                return JsonSerializer.Deserialize<Dictionary<string, string>>(plain) ?? new Dictionary<string, string>(StringComparer.Ordinal);
             }
         }
         catch (Exception ex) when (ex is FormatException or CryptographicException or JsonException or IOException or UnauthorizedAccessException)
@@ -50,7 +50,7 @@ public sealed class DpapiCredentialStore(AppPaths paths) : ICredentialStore
             // Unreadable (other user, damaged): treated as "no saved password"
         }
 
-        return [];
+        return new Dictionary<string, string>(StringComparer.Ordinal);
     }
 
     private void WriteAll(Dictionary<string, string> all)
@@ -65,7 +65,7 @@ public sealed class DpapiCredentialStore(AppPaths paths) : ICredentialStore
 /// <summary>Other platforms (until the macOS keychain store exists): lives as long as the app runs.</summary>
 public sealed class MemoryCredentialStore : ICredentialStore
 {
-    private readonly Dictionary<string, string> _passwords = [];
+    private readonly Dictionary<string, string> _passwords = new(StringComparer.Ordinal);
     public bool IsPersistent => false;
     public string? LoadPassword(string username) => _passwords.GetValueOrDefault(username);
     public void SavePassword(string username, string password) => _passwords[username] = password;
