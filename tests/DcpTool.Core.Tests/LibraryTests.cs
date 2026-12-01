@@ -1,22 +1,26 @@
+using System.Globalization;
 using DcpTool.Core.Library;
 using DcpTool.Core.Model;
 using DcpTool.Core.Persistence;
+using DcpTool.Tests.Shared;
+using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace DcpTool.Core.Tests;
 
 public sealed class LibraryTests : IDisposable
 {
-    private readonly string _dir = Path.Combine(Path.GetTempPath(), "dcptool-lib-" + Guid.NewGuid().ToString("N"));
+    private readonly TempFolder _temp = new();
+    private readonly string _dir;
     private readonly DcpLibrary _library;
 
     public LibraryTests()
     {
-        Directory.CreateDirectory(_dir);
+        _dir = _temp.Path;
         _library = new DcpLibrary(_dir);
     }
 
-    public void Dispose() => Directory.Delete(_dir, true);
+    public void Dispose() => _temp.Dispose();
 
     private static Dcp Make(string title, int? puntata, DateOnly date, int lines = 2) => new()
     {
@@ -38,7 +42,7 @@ public sealed class LibraryTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, "broken.dcp"), "{ not json");
         File.WriteAllText(Path.Combine(_dir, "notes.txt"), "ignored");
 
-        var entries = _library.ScanAll().Entries;
+        var entries = _library.ScanAll(TestContext.Current.CancellationToken).Entries;
 
         Assert.Equal(3, entries.Count);
         var uploaded = entries.Single(e => e.Puntata == 4);
@@ -87,7 +91,54 @@ public sealed class LibraryTests : IDisposable
 
         // A Sendung named like the presets folder must not put DCPs among the presets
         dcp.Sendung = "presets";
-        Assert.False(Path.GetRelativePath(_dir, _library.SuggestPath(dcp)).StartsWith("presets" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(Path.Combine(_dir, "presets DCP", "2027", "presets 2027-01-05.dcp"), _library.SuggestPath(dcp));
+    }
+
+    [Theory]
+    [InlineData("Kompass", "Kompass")]
+    [InlineData("Was? Wie: \"Wo\"/", "Was Wie Wo")]
+    [InlineData("  a  \t b  ", "a b")]
+    [InlineData("Folge 3...", "Folge 3")]
+    [InlineData("...", "DCP")]
+    [InlineData("<>:\"/\\|?*", "DCP")]
+    [InlineData("", "DCP")]
+    // Names Windows reserves for devices, whatever follows after a dot
+    [InlineData("AUX", "AUX_")]
+    [InlineData("con", "con_")]
+    [InlineData("NUL.dcp", "NUL_.dcp")]
+    [InlineData("COM1", "COM1_")]
+    [InlineData("LPT9", "LPT9_")]
+    [InlineData("AUX 01 2026-01-05", "AUX 01 2026-01-05")]
+    [InlineData("COM10", "COM10")]
+    [InlineData("Auxilium", "Auxilium")]
+    public void SafeFileNames(string name, string expected) => Assert.Equal(expected, DcpLibrary.SafeFileName(name));
+
+    [Fact]
+    public void LongNamesAreCutAt120Characters()
+    {
+        Assert.Equal(new string('a', 120), DcpLibrary.SafeFileName(new string('a', 300)));
+
+        // Without a dot or space at the end, and not between the halves of an emoji
+        Assert.Equal(new string('a', 118), DcpLibrary.SafeFileName(new string('a', 118) + ". " + new string('b', 10)));
+        Assert.Equal(new string('a', 119), DcpLibrary.SafeFileName(new string('a', 119) + "\U0001F600" + "b"));
+
+        // The counter comes after the cut name
+        var dcp = new Dcp { Sendung = new string('x', 200), DataTrasmissione = new DateOnly(2026, 1, 1) };
+        var first = _library.SuggestPath(dcp);
+        DcpFile.Save(first, dcp);
+        Assert.Equal(new string('x', 120) + " (2).dcp", Path.GetFileName(_library.SuggestPath(dcp)));
+        Assert.Equal(new string('x', 120), Path.GetFileName(Path.GetDirectoryName(Path.GetDirectoryName(first))));
+    }
+
+    /// <summary>On Windows a folder named "AUX" can't hold files; a Sendung named so must still be saved.</summary>
+    [Fact]
+    public void ADcpOfASendungNamedLikeADeviceCanBeSaved()
+    {
+        var dcp = Make("AUX", 1, new DateOnly(2026, 1, 5));
+        dcp.Sendung = "AUX";
+        var path = Save(dcp);
+        Assert.Equal(Path.Combine(_dir, "AUX_", "2026", "AUX_ 01 2026-01-05.dcp"), path);
+        Assert.Equal("AUX", DcpFile.Load(path).Dcp.Sendung);
     }
 
     [Fact]
@@ -112,7 +163,7 @@ public sealed class LibraryTests : IDisposable
         fresh.Puntata = 31;
         var path = Save(fresh);
         var date = fresh.DataTrasmissione;
-        Assert.Equal(Path.Combine("ZIPP TV", date.Year.ToString(), $"ZIPP TV 31 {date:yyyy-MM-dd}.dcp"), Path.GetRelativePath(_dir, path));
+        Assert.Equal(Path.Combine("ZIPP TV", date.Year.ToString(CultureInfo.InvariantCulture), $"ZIPP TV 31 {date:yyyy-MM-dd}.dcp"), Path.GetRelativePath(_dir, path));
 
         // Saved and read again, and passed on to the next episode
         Assert.Equal("ZIPP TV", DcpFile.Load(path).Dcp.Sendung);
@@ -204,8 +255,11 @@ public sealed class LibraryTests : IDisposable
         dcp.Upload = new UploadRecord { Complete = true };
 
         var path = _library.SavePreset(dcp, "Kompass");
-        var entry = _library.ScanAll().Entries.Single();
-        var fresh = DcpLibrary.CreateFromPreset(path);
+        var entry = _library.ScanAll(TestContext.Current.CancellationToken).Entries.Single();
+        // 2027-01-05 23:30 UTC is already the 6th at UTC+1: the DCP is for the user's today
+        var time = new FakeTimeProvider(new DateTimeOffset(2027, 1, 5, 23, 30, 0, TimeSpan.Zero));
+        time.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("UTC+1", TimeSpan.FromHours(1), "UTC+1", "UTC+1"));
+        var fresh = DcpLibrary.CreateFromPreset(path, time);
 
         Assert.True(entry.IsPreset);
         Assert.Equal("Presets/Kompass.dcp", entry.RelativePath);
@@ -216,7 +270,8 @@ public sealed class LibraryTests : IDisposable
         Assert.Equal("", fresh.Sottotitolo);
         Assert.Empty(fresh.Lines);
         Assert.Null(fresh.Upload);
-        Assert.Equal(DateOnly.FromDateTime(DateTime.Today), fresh.DataTrasmissione);
+        Assert.Equal(new DateOnly(2027, 1, 6), fresh.DataTrasmissione);
+        Assert.Null(fresh.DataRegistrazione);
     }
 
     [Fact]
@@ -230,6 +285,11 @@ public sealed class LibraryTests : IDisposable
         Assert.Equal(8, next.Puntata);
         Assert.Empty(next.Lines);
         Assert.Null(next.Upload);
+        Assert.Equal(("Kompass", 9016, "BZ/16"), (next.TitoloItaliano, next.Uorg, next.Sede));
+
+        // Pinned, not decided: without a Puntata the next episode has none either (doc/rewrite-notes.md, "Open decisions")
+        dcp.Puntata = null;
+        Assert.Null(dcp.CreateNextEpisode().Puntata);
     }
 
     [Fact]
@@ -242,36 +302,56 @@ public sealed class LibraryTests : IDisposable
         Assert.Equal("Neu Name.dcp", Path.GetFileName(renamed));
         Assert.True(File.Exists(renamed));
         Assert.Throws<DcpFileException>(() => DcpLibrary.Rename(b, "Neu Name"));
+        Assert.Equal(b, DcpLibrary.Rename(b, Path.GetFileNameWithoutExtension(b)));
+    }
+
+    [Fact]
+    public void RenameCanChangeOnlyUpperAndLowerCase()
+    {
+        var path = Path.Combine(_dir, "kompass.dcp");
+        DcpFile.Save(path, Make("Kompass", 1, new DateOnly(2026, 1, 1)));
+
+        var renamed = DcpLibrary.Rename(path, "Kompass");
+
+        Assert.Equal(Path.Combine(_dir, "Kompass.dcp"), renamed);
+        Assert.Equal(["Kompass.dcp"], Directory.GetFiles(_dir).Select(Path.GetFileName));
     }
 
     [Fact]
     public void AFileOutsideTheLibraryIsReadLikeOneInIt()
     {
-        var outside = Path.Combine(Path.GetTempPath(), "dcptool-outside-" + Guid.NewGuid().ToString("N") + ".dcp");
-        try
-        {
-            DcpFile.Save(outside, Make("Kompass", 9, new DateOnly(2026, 3, 3)));
-            var entry = DcpLibrary.ReadFile(outside);
-            Assert.Null(entry.Error);
-            Assert.False(entry.IsPreset);
-            Assert.Equal((9, 9016), (entry.Puntata, entry.Uorg));
-            Assert.Equal(Path.GetFileName(outside), entry.RelativePath);
+        using var elsewhere = new TempFolder();
+        var outside = elsewhere.File("outside.dcp");
+        DcpFile.Save(outside, Make("Kompass", 9, new DateOnly(2026, 3, 3)));
+        var entry = DcpLibrary.ReadFile(outside);
+        Assert.Null(entry.Error);
+        Assert.False(entry.IsPreset);
+        Assert.Equal((9, 9016), (entry.Puntata, entry.Uorg));
+        Assert.Equal("outside.dcp", entry.RelativePath);
 
-            File.WriteAllText(outside, "{ broken");
-            Assert.NotNull(DcpLibrary.ReadFile(outside).Error);
-        }
-        finally
-        {
-            File.Delete(outside);
-        }
+        File.WriteAllText(outside, "{ broken");
+        Assert.NotNull(DcpLibrary.ReadFile(outside).Error);
     }
 
     [Fact]
     public void ContainsOnlyPathsBelowTheFolder()
     {
         Assert.True(_library.Contains(Path.Combine(_dir, "sub", "x.dcp")));
+        Assert.True(_library.Contains(Path.Combine(_dir, "x.dcp")));
+        Assert.True(_library.Contains(Path.Combine(_dir, "..x.dcp")));
+        Assert.True(_library.Contains(Path.Combine(_dir, "..sub", "x.dcp")));
+        Assert.True(_library.Contains(Path.Combine(_dir, "sub", "..", "x.dcp")));
         Assert.False(_library.Contains(Path.Combine(_dir, "..", "x.dcp")));
+        Assert.False(_library.Contains(_dir + "2" + Path.DirectorySeparatorChar + "x.dcp"));
+        Assert.False(_library.Contains(Path.GetDirectoryName(_dir)));
         Assert.False(_library.Contains(null));
+        Assert.False(_library.Contains(""));
+        if (OperatingSystem.IsWindows())
+        {
+            Assert.True(_library.Contains(Path.Combine(_dir.ToUpperInvariant(), "x.dcp")));
+            var otherDrive = Path.GetPathRoot(_dir)!.StartsWith('Z') ? @"Y:\x.dcp" : @"Z:\x.dcp";
+            Assert.False(_library.Contains(otherDrive));
+        }
     }
 
     private string Save(Dcp dcp)

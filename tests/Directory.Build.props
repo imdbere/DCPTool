@@ -3,4 +3,11 @@
   <PropertyGroup>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
+
+  <!-- Test projects (not DcpTool.Legacy, which only compiles the v1 sources): the shared helpers in
+       tests/Shared and code coverage (dotnet test ... coverage, see .github/workflows/v2.yml). -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'DcpTool.Legacy'">
+    <Compile Include="$(MSBuildThisFileDirectory)Shared\*.cs" LinkBase="Shared" />
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+  </ItemGroup>
 </Project>

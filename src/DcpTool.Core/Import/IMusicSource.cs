@@ -57,6 +57,18 @@ public interface IMusicSource
     SourceLine CreateLine(AudioFile file, IReadOnlyList<ISidecar> sidecars);
 
     /// <summary>
+    /// True when the file evidently is music of this library, not just a file the source would take when the user adds
+    /// it. A timeline plays original sound and voice-overs as well; only files for which this is true become lines.
+    /// </summary>
+    bool IsLibraryMusic(AudioFile file, IReadOnlyList<ISidecar> sidecars);
+
+    /// <summary>
+    /// A line from the file name alone, for a file a timeline names but that isn't on this computer. Null unless the
+    /// name follows this library's download naming, so that it is clearly music. The line is marked incomplete.
+    /// </summary>
+    SourceLine? CreateLineFromFileName(string path);
+
+    /// <summary>
     /// Completes lines that were imported before their sidecar was available. The source may change the
     /// given lines (the import service passes copies) and returns one entry per line it changed.
     /// </summary>
@@ -80,6 +92,11 @@ public abstract class MusicSourceBase : IMusicSource
 
     public abstract int Recognise(AudioFile file, IReadOnlyList<ISidecar> sidecars);
     public abstract SourceLine CreateLine(AudioFile file, IReadOnlyList<ISidecar> sidecars);
+
+    /// <summary>By default a file the source is fairly sure about (<see cref="Recognise"/> of 50 or more).</summary>
+    public virtual bool IsLibraryMusic(AudioFile file, IReadOnlyList<ISidecar> sidecars) => Recognise(file, sidecars) >= 50;
+
+    public virtual SourceLine? CreateLineFromFileName(string path) => null;
 
     public virtual IReadOnlyList<SidecarMatch> CompleteLines(IReadOnlyList<DcpLine> lines, IReadOnlyList<ISidecar> sidecars) => [];
 }

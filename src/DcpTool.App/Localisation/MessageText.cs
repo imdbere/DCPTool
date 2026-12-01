@@ -29,6 +29,8 @@ public static class MessageText
             "changed-since-upload" => "Issue_ChangedSinceUpload",
             "durata-missing" => "Issue_DurataMissing",
             "durata-too-long" => "Issue_DurataTooLong",
+            "trasmissione-out-of-range" when a.Count == 3 => "Issue_TrasmissioneOutOfRange",
+            "registrazione-out-of-range" when a.Count == 3 => "Issue_RegistrazioneOutOfRange",
             "registrazione-after-trasmissione" => "Issue_RegistrazioneAfterTrasmissione",
             "line-titolo-missing" => "Issue_LineTitoloMissing",
             "line-autori-missing" when a.Count == 1 && a[0] is true => "Issue_LineAutoriMissingCueSheet",
@@ -45,7 +47,7 @@ public static class MessageText
             "line-tipo-generazione-unknown" when a.Count == 1 => "Issue_LineTipoGenerazioneUnknown",
             "line-marca-missing" => "Issue_LineMarcaMissing",
             "line-marca-unknown" when a.Count == 1 => "Issue_LineMarcaUnknown",
-            "line-edizione-set" => "Issue_LineEdizioneSet",
+            "line-edizione-unknown" when a.Count == 1 => "Issue_LineEdizioneUnknown",
             _ => null,
         };
         if (key is null)
@@ -82,6 +84,18 @@ public static class MessageText
             "read-failed" when a.Count == 1 => "Import_ReadFailed",
             "line-completed" when a.Count == 1 => "Import_LineCompleted",
             "sidecar-unmatched" => "Import_SidecarUnmatched",
+            "timeline-unreadable" => "Import_TimelineUnreadable",
+            "timeline-unsupported" when a.Count == 1 => "Import_TimelineUnsupported",
+            "timeline-file-missing" when a.Count == 1 => "Import_TimelineFileMissing",
+            "timeline-audio-missing" when a.Count == 1 => "Import_TimelineAudioMissing",
+            "timeline-durata-changed" when a.Count == 2 => "Import_TimelineDurataChanged",
+            "timeline-line-gone" when a.Count == 1 => "Import_TimelineLineGone",
+            "timeline-summary" when a.Count == 4 => "Import_TimelineSummary",
+            "timeline-not-music" when a.Count == 1 => "Import_TimelineNotMusic",
+            "timeline-disabled-only" when a.Count == 1 => "Import_TimelineDisabledOnly",
+            "timeline-nested-missing" when a.Count == 1 => "Import_TimelineNestedMissing",
+            "timeline-multicam-audio" when a.Count == 1 => "Import_TimelineMulticamAudio",
+            "timeline-unidentified" when a.Count == 1 => "Import_TimelineUnidentified",
             _ => null,
         };
         var text = key is null ? message.Text : Loc.Format(key, [.. a]);
@@ -102,6 +116,7 @@ public static class MessageText
             RaiErrorKind.UnexpectedPage => Loc.Format("Rai_UnexpectedPage", Loc.Get("Console_Save")),
             RaiErrorKind.FormRejected => Loc.Get("Rai_FormRejected"),
             RaiErrorKind.Network => Loc.Get("Rai_Network"),
+            RaiErrorKind.Cancelled => Loc.Get("Rai_Cancelled"),
             _ => ex.Message,
         },
     };

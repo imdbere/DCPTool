@@ -8,7 +8,7 @@ namespace DcpTool.Sources;
 /// musicmedia.it (Sonoton family and partner libraries): everything is in the ID3 tags. It is the
 /// fallback source, so it recognises every file with a low score and Artlist wins where it applies.
 /// </summary>
-public sealed class MusicmediaSource : MusicSourceBase
+public sealed partial class MusicmediaSource : MusicSourceBase
 {
     public const string SourceId = "musicmedia";
 
@@ -34,6 +34,37 @@ public sealed class MusicmediaSource : MusicSourceBase
 
     public override int Recognise(AudioFile file, IReadOnlyList<ISidecar> sidecars) => 10;
 
+    /// <summary>
+    /// Library downloads carry composers in their tags, and musicmedia names them
+    /// <c>ALBUM_TKnn_TITLE_Composer_Publisher.wav</c>. Original sound and voice-overs have neither.
+    /// </summary>
+    public override bool IsLibraryMusic(AudioFile file, IReadOnlyList<ISidecar> sidecars) =>
+        SplitValues(file.Tags.Composers).Any() || LibraryFileName().IsMatch(file.FileName);
+
+    /// <summary>The title is the upper-case words after the track number: <c>MSC67_TK014_CONSISTENCY_AND_COHERENCE_Johannes_…</c>.</summary>
+    public override SourceLine? CreateLineFromFileName(string path)
+    {
+        var name = Core.Timeline.TimelineAnalysis.FileNameOf(path) ?? "";
+        var match = LibraryFileName().Match(name);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var words = match.Groups["rest"].Value.Split('_', StringSplitOptions.RemoveEmptyEntries)
+            .TakeWhile(w => !w.Any(char.IsLower))
+            .ToList();
+        var line = new DcpLine
+        {
+            Titolo = words.Count > 0 ? string.Join(' ', words) : Path.GetFileNameWithoutExtension(name),
+            Origin = new LineOrigin { SourceId = Id, FilePath = path, Incomplete = true },
+        };
+        return new SourceLine(line);
+    }
+
+    [GeneratedRegex(@"^[A-Za-z]+[ _]?\d+_TK\d+(\.\d+)?_(?<rest>.+)\.[A-Za-z0-9]{2,5}$", RegexOptions.None, 1000)]
+    private static partial Regex LibraryFileName();
+
     public override SourceLine CreateLine(AudioFile file, IReadOnlyList<ISidecar> sidecars)
     {
         var tags = file.Tags;
@@ -56,10 +87,10 @@ public sealed class MusicmediaSource : MusicSourceBase
 
         var line = new DcpLine
         {
-            Titolo = title.Contains("---") ? title.Split("---")[0] : title,
+            Titolo = (title.Contains("---") ? title.Split("---")[0] : title).Trim(),
             Autori = autori,
             Esecutori = string.Join(", ", esecutori),
-            Durata = file.Duration,
+            // Durata stays empty: how much of the song the programme uses is not in the file (a timeline import fills it)
             Marca = MarcaFor(siglaNum, tags.Publisher),
             SiglaNum = siglaNum,
             Origin = new LineOrigin
@@ -83,7 +114,7 @@ public sealed class MusicmediaSource : MusicSourceBase
 
         // A first word like "MSC268" is the code, whatever follows ("MSC268 Constructions - Facts & Figures")
         var first = album.Split(' ', 2)[0];
-        if (Regex.IsMatch(first, @"^[A-Za-z]{1,8}\d+$"))
+        if (Regex.IsMatch(first, @"^[A-Za-z]{1,8}\d+$", RegexOptions.None, TimeSpan.FromSeconds(1)))
         {
             return first;
         }
@@ -98,7 +129,7 @@ public sealed class MusicmediaSource : MusicSourceBase
     /// </summary>
     internal static IEnumerable<Autore> ParseComposers(string value)
     {
-        var withoutSociety = Regex.Replace(value, @"\s*\([A-Za-z]{2,10}\)", "");
+        var withoutSociety = Regex.Replace(value, @"\s*\([A-Za-z]{2,10}\)", "", RegexOptions.None, TimeSpan.FromSeconds(1));
         var hadSociety = withoutSociety.Length != value.Length;
         var parts = withoutSociety.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (parts.Length <= 1)
@@ -106,8 +137,8 @@ public sealed class MusicmediaSource : MusicSourceBase
             return [Autore.FromFullName(withoutSociety)];
         }
 
-        // "Lekaba, Themba": a one-word surname, then the first name
-        if (parts.Length == 2 && !hadSociety && !parts[0].Contains(' '))
+        // "Lekaba, Themba" or "van der Berg, Jan": the surname, then the first name
+        if (parts.Length == 2 && !hadSociety && Autore.LooksLikeSurname(parts[0]))
         {
             return [new Autore(parts[1], parts[0])];
         }
@@ -120,7 +151,10 @@ public sealed class MusicmediaSource : MusicSourceBase
     /// So: the catalogue prefix's label or one of the publishers if RAI knows it, otherwise "Sonoton",
     /// which v1 sent for every musicmedia file and which RAI accepts.
     /// </summary>
-    internal static string MarcaFor(string? siglaNum, string? publishers)
+    /// <param name="siglaNum">The catalogue code, e.g. <c>SCDV 579</c>.</param>
+    /// <param name="publishers">The publisher tag, <c>|</c>-separated.</param>
+    /// <param name="knownToRai">Whether RAI's form knows a label; <see cref="RaiMarche.Contains"/> unless a test passes its own.</param>
+    internal static string MarcaFor(string? siglaNum, string? publishers, Func<string, bool>? knownToRai = null)
     {
         var prefix = new string((siglaNum ?? "").TrimStart().TakeWhile(char.IsLetter).ToArray());
         var candidates = new List<string>();
@@ -133,14 +167,14 @@ public sealed class MusicmediaSource : MusicSourceBase
             .Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(p => CompanySuffix.Replace(p, "").Trim()));
 
-        return candidates.FirstOrDefault(RaiMarche.Contains) ?? DefaultLabel;
+        return candidates.FirstOrDefault(knownToRai ?? RaiMarche.Contains) ?? DefaultLabel;
     }
 
     private static readonly Regex CompanySuffix = new(
         @"\s+(Music\s+)?(GmbH(\s*&\s*Co\.?\s*KG)?|Ltd\.?|S\.?r\.?l\.?|Inc\.?)$",
-        RegexOptions.IgnoreCase);
+        RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
 
-    internal static string LabelFor(string? siglaNum) => MarcaFor(siglaNum, null);
+    internal static string LabelFor(string? siglaNum, Func<string, bool>? knownToRai = null) => MarcaFor(siglaNum, null, knownToRai);
 
     /// <summary>Values the file stores, each split at <c>|</c> (Sonoton packs several names into one value).</summary>
     internal static IEnumerable<string> SplitValues(IEnumerable<string> values) =>

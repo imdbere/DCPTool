@@ -58,7 +58,9 @@ public sealed record LibrarySnapshot(IReadOnlyList<LibraryEntry> Entries)
 /// Every scan lists the folder afresh. What was read from a file is kept in memory under its path, last write
 /// time and size, so a re-scan only reads files that are new or changed, also when they were changed outside the app.
 /// </summary>
-public sealed class DcpLibrary(string folder)
+/// <param name="folder">The library folder.</param>
+/// <param name="time">The clock that decides which files changed too recently to be cached; see <see cref="UncachedAge"/>.</param>
+public sealed class DcpLibrary(string folder, TimeProvider? time = null)
 {
     public const string PresetsFolderName = "Presets";
 
@@ -73,6 +75,14 @@ public sealed class DcpLibrary(string folder)
         AttributesToSkip = FileAttributes.Hidden | FileAttributes.System,
     };
 
+    /// <summary>
+    /// Files written less than this long before a scan are read again on every scan, not kept in memory. FAT, exFAT and
+    /// some network shares store the last write time in steps of 2 seconds, so two saves of the same size within one
+    /// step would look unchanged. Files are rarely that new, so this costs next to nothing.
+    /// </summary>
+    public static readonly TimeSpan UncachedAge = TimeSpan.FromSeconds(5);
+
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly Dictionary<string, CachedEntry> _cache = new(PathComparer);
     private readonly Lock _cacheLock = new();
 
@@ -94,7 +104,11 @@ public sealed class DcpLibrary(string folder)
         }
 
         var relative = Path.GetRelativePath(Folder, Path.GetFullPath(path));
-        return !relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative);
+        // ".." alone or as the first folder is outside; a file named "..x.dcp" is inside
+        var outside = relative == ".." ||
+            relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal) ||
+            relative.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal);
+        return !outside && !Path.IsPathRooted(relative);
     }
 
     /// <summary>
@@ -176,10 +190,20 @@ public sealed class DcpLibrary(string folder)
         }
 
         reads++;
+        // The age is taken before the read: a file written during the read counts as new. A time in the future
+        // (another computer's clock on a network share) counts as new too.
+        var recent = _time.GetUtcNow().UtcDateTime - writeUtc < UncachedAge;
         var entry = ReadEntry(file.FullName);
         lock (_cacheLock)
         {
-            _cache[file.FullName] = new CachedEntry(writeUtc, size, entry);
+            if (recent)
+            {
+                _cache.Remove(file.FullName);
+            }
+            else
+            {
+                _cache[file.FullName] = new CachedEntry(writeUtc, size, entry);
+            }
         }
 
         return entry;
@@ -203,19 +227,20 @@ public sealed class DcpLibrary(string folder)
     public LibraryEntry ReadEntry(string file)
     {
         var relative = Relative(file);
-        return Read(file, relative, relative.StartsWith(PresetsFolderName + "/", StringComparison.OrdinalIgnoreCase));
+        return Read(file, relative, relative.StartsWith(PresetsFolderName + "/", StringComparison.OrdinalIgnoreCase), _time);
     }
 
     /// <summary>Reads a .dcp file that is not in a library (a file opened from elsewhere). Never throws, like <see cref="ReadEntry"/>.</summary>
-    public static LibraryEntry ReadFile(string file) => Read(Path.GetFullPath(file), Path.GetFileName(file), isPreset: false);
+    public static LibraryEntry ReadFile(string file) => Read(Path.GetFullPath(file), Path.GetFileName(file), isPreset: false, TimeProvider.System);
 
-    private static LibraryEntry Read(string file, string relative, bool isPreset)
+    // The clock gives a 0.x file without a broadcast date today's date, as when it is opened
+    private static LibraryEntry Read(string file, string relative, bool isPreset, TimeProvider time)
     {
         DateTime modified;
         try
         {
             modified = File.GetLastWriteTime(file);
-            var dcp = DcpFile.Load(file).Dcp;
+            var dcp = DcpFile.Load(file, time).Dcp;
             return new LibraryEntry(
                 file, relative, isPreset,
                 dcp.TitoloItaliano, dcp.Sottotitolo, dcp.Puntata, isPreset ? null : dcp.DataTrasmissione, dcp.Lines.Count,
@@ -368,12 +393,12 @@ public sealed class DcpLibrary(string folder)
     /// A new DCP with the preset's programme information and today's broadcast date. Its <see cref="Dcp.Sendung"/> is the
     /// preset's name. Not saved yet.
     /// </summary>
-    public static Dcp CreateFromPreset(string presetPath)
+    public static Dcp CreateFromPreset(string presetPath, TimeProvider? time = null)
     {
         var dcp = DcpFile.Load(presetPath).Dcp;
         dcp.Lines.Clear();
         dcp.Upload = null;
-        dcp.DataTrasmissione = DateOnly.FromDateTime(DateTime.Today);
+        dcp.DataTrasmissione = DateOnly.FromDateTime((time ?? TimeProvider.System).GetLocalNow().DateTime);
         dcp.DataRegistrazione = null;
         dcp.Sendung = Path.GetFileNameWithoutExtension(presetPath);
         return dcp;
@@ -432,11 +457,26 @@ public sealed class DcpLibrary(string folder)
         cleaned = string.Join(' ', cleaned.Split(' ', StringSplitOptions.RemoveEmptyEntries)).Trim('.', ' ');
         if (cleaned.Length > 120)
         {
-            cleaned = cleaned[..120].Trim();
+            // Not between the two halves of a surrogate pair (an emoji), and Windows drops a trailing dot or space
+            cleaned = cleaned[..(char.IsHighSurrogate(cleaned[119]) ? 119 : 120)].Trim('.', ' ');
         }
 
-        return cleaned.Length == 0 ? "DCP" : cleaned;
+        if (cleaned.Length == 0)
+        {
+            return "DCP";
+        }
+
+        // Windows can't create a file or folder named like a device ("AUX", "con.dcp", "COM1"), whatever follows
+        // after a dot. Done on every system, because libraries are synced and copied between them.
+        var stem = cleaned.Split('.')[0].TrimEnd();
+        return ReservedNames.Contains(stem) ? stem + "_" + cleaned[stem.Length..] : cleaned;
     }
+
+    private static readonly HashSet<string> ReservedNames = new(
+        new[] { "CON", "PRN", "AUX", "NUL" }
+            .Concat(Enumerable.Range(0, 10).SelectMany(i => new[] { "COM" + i, "LPT" + i }))
+            .Concat(new[] { "COM¹", "COM²", "COM³", "LPT¹", "LPT²", "LPT³" }),
+        StringComparer.OrdinalIgnoreCase);
 
     private static string FreePath(string directory, string name, int startCounterAt = 0)
     {

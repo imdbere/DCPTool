@@ -1,0 +1,23 @@
+# Weekly update pull requests for the GitHub Actions in .github/workflows and the NuGet packages of v2
+# (versions in Directory.Packages.props). Minor and patch updates come grouped in one pull request per
+# ecosystem; a major update gets its own. Dependabot reads this file from the default branch only.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]
+
+  - package-ecosystem: nuget
+    directory: /
+    # v1 keeps its versions until it is removed
+    exclude-paths:
+      - DCP-Tool/**
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        update-types: [minor, patch]

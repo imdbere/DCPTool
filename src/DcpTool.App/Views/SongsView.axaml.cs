@@ -19,7 +19,7 @@ namespace DcpTool.App.Views;
 /// </summary>
 public partial class SongsView : UserControl
 {
-    private DataGrid SongsGrid = null!;
+    private DataGrid _songsGrid = null!;
 
     // Dragging a row by its number: the row's index while it moves, null when no drag is going on
     private int? _dragIndex;
@@ -35,20 +35,20 @@ public partial class SongsView : UserControl
     private void InitializeComponent()
     {
         AvaloniaXamlLoader.Load(this);
-        SongsGrid = this.FindControl<DataGrid>("SongsGrid")!;
+        _songsGrid = this.FindControl<DataGrid>("SongsGrid")!;
     }
 
     public SongsView()
     {
         InitializeComponent();
         AddHandler(Button.ClickEvent, OnRowMenuClick, RoutingStrategies.Bubble);
-        SongsGrid.AddHandler(KeyDownEvent, OnGridKeyDown, RoutingStrategies.Tunnel);
-        SongsGrid.PreparingCellForEdit += OnPreparingCellForEdit;
-        SongsGrid.CellEditEnded += (_, _) => EndEditor();
-        SongsGrid.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
-        SongsGrid.AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
-        SongsGrid.AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
-        SongsGrid.AddHandler(PointerCaptureLostEvent, (_, _) => EndDrag(), RoutingStrategies.Bubble, handledEventsToo: true);
+        _songsGrid.AddHandler(KeyDownEvent, OnGridKeyDown, RoutingStrategies.Tunnel);
+        _songsGrid.PreparingCellForEdit += OnPreparingCellForEdit;
+        _songsGrid.CellEditEnded += (_, _) => EndEditor();
+        _songsGrid.AddHandler(PointerPressedEvent, OnPointerPressed, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _songsGrid.AddHandler(PointerMovedEvent, OnPointerMoved, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _songsGrid.AddHandler(PointerReleasedEvent, OnPointerReleased, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _songsGrid.AddHandler(PointerCaptureLostEvent, (_, _) => EndDrag(), RoutingStrategies.Bubble, handledEventsToo: true);
         DataContextChanged += (_, _) =>
         {
             if (Vm is { } vm)
@@ -57,7 +57,7 @@ public partial class SongsView : UserControl
                 {
                     if (e.PropertyName == nameof(MainViewModel.SelectedLine) && vm.SelectedLine is { } row)
                     {
-                        SongsGrid.ScrollIntoView(row, null);
+                        _songsGrid.ScrollIntoView(row, null);
                     }
                 };
             }
@@ -67,7 +67,7 @@ public partial class SongsView : UserControl
     private MainViewModel? Vm => DataContext as MainViewModel;
 
     /// <summary>Ends an edit still open in a cell, so its value is in the model.</summary>
-    public void CommitEdit() => SongsGrid.CommitEdit();
+    public void CommitEdit() => _songsGrid.CommitEdit();
 
     // ---------------------------------------------------------------- the row menu and its keys
 
@@ -149,13 +149,13 @@ public partial class SongsView : UserControl
                 return false;
             }
 
-            SongsGrid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
-            SongsGrid.Focus(NavigationMethod.Directional);
+            _songsGrid.CommitEdit(DataGridEditingUnit.Row, exitEditingMode: true);
+            _songsGrid.Focus(NavigationMethod.Directional);
             return true;
         }
 
         _editByEnter = true;
-        if (!SongsGrid.BeginEdit())
+        if (!_songsGrid.BeginEdit())
         {
             _editByEnter = false;
         }
@@ -202,7 +202,7 @@ public partial class SongsView : UserControl
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.GetCurrentPoint(SongsGrid).Properties.IsLeftButtonPressed || Vm is not { } vm
+        if (!e.GetCurrentPoint(_songsGrid).Properties.IsLeftButtonPressed || Vm is not { } vm
             || (e.Source as Visual)?.FindAncestorOfType<Border>(includeSelf: true) is not { } handle || !handle.Classes.Contains("dragHandle")
             || handle.DataContext is not LineRow row)
         {
@@ -210,9 +210,9 @@ public partial class SongsView : UserControl
         }
 
         _dragIndex = vm.Lines.IndexOf(row);
-        _dragStart = e.GetPosition(SongsGrid);
+        _dragStart = e.GetPosition(_songsGrid);
         _dragging = false;
-        e.Pointer.Capture(SongsGrid);
+        e.Pointer.Capture(_songsGrid);
     }
 
     private void OnPointerMoved(object? sender, PointerEventArgs e)
@@ -222,7 +222,7 @@ public partial class SongsView : UserControl
             return;
         }
 
-        var position = e.GetPosition(SongsGrid);
+        var position = e.GetPosition(_songsGrid);
         if (!_dragging && Math.Abs(position.Y - _dragStart.Y) < 4)
         {
             return;
@@ -255,7 +255,7 @@ public partial class SongsView : UserControl
     }
 
     private LineRow? RowAt(Point position) =>
-        SongsGrid.GetVisualsAt(position)
+        _songsGrid.GetVisualsAt(position)
             .Select(v => v.FindAncestorOfType<DataGridRow>(includeSelf: true))
             .FirstOrDefault(r => r is not null)?.DataContext as LineRow;
 }

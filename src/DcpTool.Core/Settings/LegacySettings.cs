@@ -9,9 +9,13 @@ namespace DcpTool.Core.Settings;
 /// </summary>
 public static class LegacySettings
 {
-    /// <summary>The login of the most recently used v1 installation, or null. Never throws.</summary>
+    /// <summary>
+    /// The login of the most recently used v1 installation that has one, or null. Never throws: a config file that
+    /// can't be read is skipped.
+    /// </summary>
     public static (string Username, string Password)? TryReadLogin(string? localAppData = null)
     {
+        IEnumerable<string> files;
         try
         {
             var root = Path.Combine(
@@ -22,20 +26,32 @@ public static class LegacySettings
                 return null;
             }
 
-            foreach (var file in Directory.EnumerateFiles(root, "user.config", SearchOption.AllDirectories)
-                         .OrderByDescending(File.GetLastWriteTimeUtc))
+            files = Directory.EnumerateFiles(root, "user.config", SearchOption.AllDirectories)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .ToList();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Convenience only: without it the user is simply asked for the login
+            return null;
+        }
+
+        foreach (var file in files)
+        {
+            try
             {
                 var settings = XDocument.Load(file).Descendants("setting")
-                    .ToDictionary(s => (string?)s.Attribute("name") ?? "", s => (string?)s.Element("value") ?? "");
+                    .GroupBy(s => (string?)s.Attribute("name") ?? "", StringComparer.Ordinal)
+                    .ToDictionary(g => g.Key, g => (string?)g.First().Element("value") ?? "", StringComparer.Ordinal);
                 if (settings.TryGetValue("Username", out var username) && !string.IsNullOrWhiteSpace(username))
                 {
                     return (username.Trim(), settings.GetValueOrDefault("Password", ""));
                 }
             }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException or ArgumentException)
-        {
-            // Convenience only: without it the user is simply asked for the login
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Xml.XmlException)
+            {
+                // A damaged or locked config of one installation: an older one may still have the login
+            }
         }
 
         return null;

@@ -7,6 +7,11 @@
     <Nullable>disable</Nullable>
     <WarningsAsErrors></WarningsAsErrors>
     <NoWarn>$(NoWarn);CS8632;CS0649;NU1701;NU1903</NoWarn>
+    <!-- v1 code is kept as it is: no analyzers, no style rules, never warnings as errors -->
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\DCP-Tool\Models\DCP.cs" Link="Models\DCP.cs" />

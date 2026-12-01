@@ -88,38 +88,52 @@ public sealed partial class GuideViewModel : ObservableObject
         Ways =
         [
             new GuideWay(GuideWay.TimelineId, Loc.Get("Guide_Timeline_Label"), Loc.Get("Guide_Timeline_Label"), Loc.Get("Guide_Timeline_Lead"),
-                [Loc.Get("Guide_Timeline_Pre1")],
+                [Loc.Get("Guide_Timeline_Pre1"), Loc.Get("Guide_Timeline_Pre2"), Loc.Get("Guide_Timeline_Pre3")],
                 [
                     new GuideStep(1, Loc.Get("Guide_Timeline_Step1"), "Guide_Timeline_Shot1"),
                     new GuideStep(2, Loc.Get("Guide_Timeline_Step2"), "Guide_Timeline_Shot2"),
                     new GuideStep(3, Loc.Get("Guide_Timeline_Step3"), null),
+                    new GuideStep(4, Loc.Get("Guide_Timeline_Step4"), null),
                 ],
                 [
                     new GuideQuestion(Loc.Get("Guide_Timeline_Q1"), Loc.Get("Guide_Timeline_A1")),
                     new GuideQuestion(Loc.Get("Guide_Timeline_Q2"), Loc.Get("Guide_Timeline_A2")),
                     new GuideQuestion(Loc.Get("Guide_Timeline_Q3"), Loc.Get("Guide_Timeline_A3")),
+                    new GuideQuestion(Loc.Get("Guide_Timeline_Q4"), Loc.Get("Guide_Timeline_A4")),
+                    new GuideQuestion(Loc.Get("Guide_Timeline_Q5"), Loc.Get("Guide_Timeline_A5")),
                 ]),
             new GuideWay(GuideWay.MusicmediaId, Loc.Get("Guide_Musicmedia_Label"), Loc.Get("Guide_Musicmedia_Label"), Loc.Get("Guide_Musicmedia_Lead"),
                 [Loc.Get("Guide_Musicmedia_Pre1")],
                 [
                     new GuideStep(1, Loc.Get("Guide_Musicmedia_Step1"), null),
                     new GuideStep(2, Loc.Get("Guide_Musicmedia_Step2"), "Guide_Musicmedia_Shot2"),
+                    new GuideStep(3, Loc.Get("Guide_Step_Durata"), null),
                 ],
-                [new GuideQuestion(Loc.Get("Guide_Musicmedia_Q1"), Loc.Get("Guide_Musicmedia_A1"))]),
+                [
+                    new GuideQuestion(Loc.Get("Guide_Musicmedia_Q1"), Loc.Get("Guide_Musicmedia_A1")),
+                    new GuideQuestion(Loc.Get("Guide_Q_Durata"), Loc.Get("Guide_A_Durata")),
+                ]),
             new GuideWay(GuideWay.ArtlistId, Loc.Get("Guide_Artlist_Label"), Loc.Get("Guide_Artlist_Title"), Loc.Get("Guide_Artlist_Lead"),
                 [Loc.Get("Guide_Artlist_Pre1")],
                 [
                     new GuideStep(1, Loc.Get("Guide_Artlist_Step1"), null),
                     new GuideStep(2, Loc.Get("Guide_Artlist_Step2"), "Guide_Artlist_Shot2"),
+                    new GuideStep(3, Loc.Get("Guide_Step_Durata"), null),
                 ],
-                [new GuideQuestion(Loc.Get("Guide_Artlist_Q1"), Loc.Get("Guide_Artlist_A1"))]),
+                [
+                    new GuideQuestion(Loc.Get("Guide_Artlist_Q1"), Loc.Get("Guide_Artlist_A1")),
+                    new GuideQuestion(Loc.Get("Guide_Q_Durata"), Loc.Get("Guide_A_Durata")),
+                ]),
             new GuideWay(GuideWay.OtherId, Loc.Get("Guide_Other_Label"), Loc.Get("Guide_Other_Label"), Loc.Get("Guide_Other_Lead"),
                 [Loc.Get("Guide_Other_Pre1")],
                 [
                     new GuideStep(1, Loc.Get("Guide_Other_Step1"), null),
                     new GuideStep(2, Loc.Get("Guide_Other_Step2"), null),
                 ],
-                [new GuideQuestion(Loc.Get("Guide_Other_Q1"), Loc.Get("Guide_Other_A1"))]),
+                [
+                    new GuideQuestion(Loc.Get("Guide_Other_Q1"), Loc.Get("Guide_Other_A1")),
+                    new GuideQuestion(Loc.Get("Guide_Q_Durata"), Loc.Get("Guide_A_Durata")),
+                ]),
         ];
         Select(Ways[0]);
     }
@@ -132,6 +146,9 @@ public sealed partial class GuideViewModel : ObservableObject
 
     /// <summary>The ways to add songs, the chapters after the welcome.</summary>
     public IReadOnlyList<GuideWay> Ways { get; }
+
+    /// <summary>Every chapter, the welcome first: the bar above the text, so the chapters can't be missed in the drawer.</summary>
+    public IReadOnlyList<GuideWay> Chapters => [Welcome, .. Ways];
 
     [ObservableProperty] private GuideWay _selectedWay = null!;
 

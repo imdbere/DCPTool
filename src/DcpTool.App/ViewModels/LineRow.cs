@@ -32,10 +32,21 @@ public sealed class LineRow(DcpLine line, Action changed) : ObservableObject
         set => Edit(() => Line.Titolo = value ?? "", nameof(Titolo));
     }
 
+    /// <summary>
+    /// The authors as one text. The table writes the cell back on every commit, also when nothing was typed: the
+    /// same text must leave the authors as they are, because reading a text back is the one step that could split a
+    /// name differently (and mark the DCP as changed).
+    /// </summary>
     public string AutoriText
     {
         get => Line.AutoriText;
-        set => Edit(() => Line.AutoriText = value ?? "", nameof(AutoriText));
+        set
+        {
+            if (!string.Equals(value ?? "", Line.AutoriText, StringComparison.Ordinal))
+            {
+                Edit(() => Line.AutoriText = value ?? "", nameof(AutoriText));
+            }
+        }
     }
 
     public string Esecutori

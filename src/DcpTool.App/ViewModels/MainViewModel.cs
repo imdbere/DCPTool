@@ -24,6 +24,9 @@ namespace DcpTool.App.ViewModels;
 /// </summary>
 public sealed partial class MainViewModel : ObservableObject
 {
+    // The recovery snapshot is written this long after the last edit, so typing doesn't write a file per key
+    internal static readonly TimeSpan RecoveryDelay = TimeSpan.FromSeconds(1.5);
+
     private readonly AppSettings _settings;
     private readonly SettingsStore _settingsStore;
     private readonly RecoveryStore _recovery;
@@ -31,13 +34,20 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IRaiClient _rai;
     private readonly IDocumentExporter _exporter;
     private readonly ICredentialStore _credentials;
-    private readonly UpdateService _updates;
-    private readonly Dialogs _dialogs;
-    private readonly DispatcherTimer _recoveryTimer = new() { Interval = TimeSpan.FromSeconds(1.5) };
-    private readonly DispatcherTimer _statusTimer = new();
+    private readonly IUpdateService _updates;
+    private readonly IDialogs _dialogs;
+    private readonly TimeProvider _time;
+    private readonly ITimer _recoveryTimer;
+    private readonly ITimer _statusTimer;
+
+    // When (a TimeProvider timestamp, which a change of the system clock doesn't move) the snapshot was scheduled and
+    // the status text was shown; null when nothing is scheduled
+    private long? _recoveryScheduledAt;
+    private (long At, TimeSpan For)? _statusShown;
     private bool _loading;
     private Dcp _dcp = new();
 
+    /// <param name="time">The clock: console times, "today" in the drawer, the timers. <see cref="TimeProvider.System"/> by default.</param>
     public MainViewModel(
         AppSettings settings,
         SettingsStore settingsStore,
@@ -46,8 +56,9 @@ public sealed partial class MainViewModel : ObservableObject
         IRaiClient rai,
         IDocumentExporter exporter,
         ICredentialStore credentials,
-        UpdateService updates,
-        Dialogs dialogs)
+        IUpdateService updates,
+        IDialogs dialogs,
+        TimeProvider? time = null)
     {
         _settings = settings;
         _settingsStore = settingsStore;
@@ -58,17 +69,20 @@ public sealed partial class MainViewModel : ObservableObject
         _credentials = credentials;
         _updates = updates;
         _dialogs = dialogs;
-        _header = new DcpHeader(_dcp, OnChanged);
+        _time = time ?? TimeProvider.System;
+
+        // The clock's timers tick on another thread: the work is posted to the UI thread, which checks the due time
+        // again, so a tick that was already on its way when the timer was restarted or stopped does nothing early
+        _recoveryTimer = _time.CreateTimer(_ => Dispatcher.UIThread.Post(OnRecoveryDue), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _statusTimer = _time.CreateTimer(_ => Dispatcher.UIThread.Post(OnStatusDue), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        _header = new DcpHeader(_dcp, OnChanged, _time);
         _library = CreateLibrary(settings.LibraryFolder);
         Settings = new SettingsPageViewModel(this, settings, credentials);
         Guide = new GuideViewModel();
-        _recoveryTimer.Tick += (_, _) => WriteRecovery();
-        _statusTimer.Tick += (_, _) =>
-        {
-            _statusTimer.Stop();
-            StatusText = "";
-        };
     }
+
+    /// <summary>The local time now, from the clock the view model was given.</summary>
+    private DateTime Now => _time.GetLocalNow().DateTime;
 
     /// <summary>
     /// Set by the view: pushes an edit still pending in the table or in a text box into the model. Called
@@ -136,7 +150,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     private void ReportText(ConsoleLevel level, string text, string? english = null, bool isCheck = false, bool quiet = false)
     {
-        var now = DateTime.Now;
+        var now = Now;
         ConsoleLines.Add(new ConsoleLine(now.ToString("HH:mm:ss", CultureInfo.InvariantCulture), level, text, isCheck));
         while (ConsoleLines.Count > 500)
         {
@@ -149,10 +163,28 @@ public sealed partial class MainViewModel : ObservableObject
         {
             StatusText = text;
             StatusIsProblem = level != ConsoleLevel.Info;
-            _statusTimer.Stop();
-            _statusTimer.Interval = TimeSpan.FromSeconds(level == ConsoleLevel.Info ? 8 : 20);
-            _statusTimer.Start();
+            var shown = TimeSpan.FromSeconds(level == ConsoleLevel.Info ? 8 : 20);
+            _statusShown = (_time.GetTimestamp(), shown);
+            _statusTimer.Change(shown, Timeout.InfiniteTimeSpan);
         }
+    }
+
+    private void OnStatusDue()
+    {
+        if (_statusShown is not { } shown)
+        {
+            return;
+        }
+
+        var left = shown.For - _time.GetElapsedTime(shown.At);
+        if (left > TimeSpan.Zero)
+        {
+            _statusTimer.Change(left, Timeout.InfiniteTimeSpan); // a newer text came meanwhile
+            return;
+        }
+
+        _statusShown = null;
+        StatusText = "";
     }
 
     private void WriteActivityLog(DateTime time, ConsoleLevel level, string text)
@@ -253,8 +285,31 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void ScheduleRecovery()
     {
-        _recoveryTimer.Stop();
-        _recoveryTimer.Start();
+        _recoveryScheduledAt = _time.GetTimestamp();
+        _recoveryTimer.Change(RecoveryDelay, Timeout.InfiniteTimeSpan);
+    }
+
+    private void StopRecoveryTimer()
+    {
+        _recoveryScheduledAt = null;
+        _recoveryTimer.Change(Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+    }
+
+    private void OnRecoveryDue()
+    {
+        if (_recoveryScheduledAt is not { } scheduled)
+        {
+            return; // written or discarded meanwhile
+        }
+
+        var left = RecoveryDelay - _time.GetElapsedTime(scheduled);
+        if (left > TimeSpan.Zero)
+        {
+            _recoveryTimer.Change(left, Timeout.InfiniteTimeSpan); // edited again meanwhile
+            return;
+        }
+
+        WriteRecovery();
     }
 
     /// <summary>Writes the recovery snapshot now: what a crash or a killed process would otherwise lose. Never throws.</summary>
@@ -262,7 +317,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
-            _recoveryTimer.Stop();
+            StopRecoveryTimer();
             SyncLines();
             _recovery.Write(_dcp, FilePath, IsDirty);
         }
@@ -278,7 +333,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// </summary>
     private void DiscardRecovery()
     {
-        _recoveryTimer.Stop();
+        StopRecoveryTimer();
         _recovery.Clear();
     }
 
@@ -322,7 +377,7 @@ public sealed partial class MainViewModel : ObservableObject
         if (arg is not null)
         {
             // Opening the file would overwrite the snapshot, the only copy of unsaved work from last time
-            var keep = session is { HasUnsavedChanges: true } && !await _dialogs.Confirm(
+            var keep = RestorePlan.AskBeforeOpeningArgument(session) && !await _dialogs.Confirm(
                 Loc.Get("Dlg_UnsavedChanges"),
                 Loc.Format("Msg_UnsavedSession", Path.GetFileName(arg)),
                 Loc.Get("Dlg_OpenFile"),
@@ -339,30 +394,28 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        LoadDcp(_settings.Company.CreateDcp(), null, false);
+        LoadDcp(_settings.Company.CreateDcp(_time), null, false);
         IsDirty = false;
     }
 
     private async Task RestoreSessionAsync(RecoveredSession session)
     {
         var file = session.FilePath;
-        var fileExists = file is not null && File.Exists(file);
+        var plan = RestorePlan.For(session, file is not null && File.Exists(file));
 
         // Nothing unsaved: the file is the truth, it may have been changed outside the app since
-        if (!session.HasUnsavedChanges && fileExists && await TryOpenAsync(file!, quiet: true))
+        if (plan.OpenFile && await TryOpenAsync(file!, quiet: true))
         {
             return;
         }
 
-        // An untouched new DCP is nothing to ask about later
-        var unsaved = session.HasUnsavedChanges && (file is not null || HasContent(session.Dcp));
-        LoadDcp(session.Dcp, file, unsaved);
-        if (unsaved)
+        LoadDcp(session.Dcp, file, plan.Unsaved);
+        if (plan.Unsaved)
         {
             Report(ConsoleLevel.Warning, "Status_Recovered");
         }
 
-        if (fileExists)
+        if (plan.CheckFile)
         {
             // A file newer than the snapshot was changed by something else: reported, and our version is kept
             _lastWriteUtc = session.SavedAt.UtcDateTime;
@@ -460,7 +513,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        StartNewDocument(_settings.Company.CreateDcp(), dirty: false, "Status_NewDcp");
+        StartNewDocument(_settings.Company.CreateDcp(_time), dirty: false, "Status_NewDcp");
         Page = AppPage.Songs;
         IsStripExpanded = true;
     }
@@ -752,7 +805,15 @@ public sealed partial class MainViewModel : ObservableObject
                 OnChanged();
             }
 
-            ReportImport(result, paths, before);
+            // The programme lasts as long as the imported timeline
+            var durataBefore = _dcp.Durata;
+            if (result.Timeline is { } timeline && timeline.Length != durataBefore)
+            {
+                Header.SetDurata(timeline.Length);
+                SetStatus("Status_DurataFromTimeline", TimeText.FormatDuration(timeline.Length), timeline.Name);
+            }
+
+            ReportImport(result, paths, before, durataBefore);
         }
         catch (Exception ex)
         {
@@ -767,7 +828,7 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     /// <summary>What the import did goes into the Add area (with undo, or "Warum?" when something was left out) and the console.</summary>
-    private void ReportImport(ImportResult result, IReadOnlyList<string> paths, List<LineRow> before)
+    private void ReportImport(ImportResult result, IReadOnlyList<string> paths, List<LineRow> before, TimeSpan durataBefore)
     {
         var added = result.NewLines.Count;
         var completed = result.CompletedLines.Count;
@@ -784,11 +845,14 @@ public sealed partial class MainViewModel : ObservableObject
 
         // Files that gave no line at all, and files whose line lacks something
         static bool LeftOut(ImportMessage m) =>
-            m.Severity == ImportSeverity.Error || m.Code is "file-not-found" or "unsupported-file-type" or "no-source" or "audio-unreadable" or "read-failed";
-        var failed = result.Messages.Where(LeftOut).Select(m => m.File ?? m.Text).Distinct().Count();
-        var incomplete = result.Messages.Where(m => m.Severity == ImportSeverity.Warning && !LeftOut(m)).Select(m => m.File ?? m.Text).Distinct().Count();
+            m.Severity == ImportSeverity.Error
+            || m.Code is "file-not-found" or "unsupported-file-type" or "no-source" or "audio-unreadable" or "read-failed" or "timeline-audio-missing";
+        var failed = result.Messages.Where(LeftOut).Select(m => m.File ?? m.Text).Distinct(StringComparer.Ordinal).Count();
+        var incomplete = result.Messages.Where(m => m.Severity == ImportSeverity.Warning && !LeftOut(m)).Select(m => m.File ?? m.Text).Distinct(StringComparer.Ordinal).Count();
         Guide.SetImportProblems(result.Messages.Where(m => m.Severity != ImportSeverity.Info).Select(MessageText.Import).ToList(),
-            result.Messages.Any(m => m.Code == "artlist-cue-sheet-missing") ? GuideWay.ArtlistId : GuideWay.OtherId);
+            result.Messages.Any(m => m.Code == "artlist-cue-sheet-missing") ? GuideWay.ArtlistId
+            : result.Messages.Any(m => m.Code?.StartsWith("timeline-", StringComparison.Ordinal) == true) ? GuideWay.TimelineId
+            : GuideWay.OtherId);
 
         if (failed > 0)
         {
@@ -803,6 +867,7 @@ public sealed partial class MainViewModel : ObservableObject
         else if (added + completed > 0)
         {
             _undoLines = before;
+            _undoDurata = result.Timeline is null ? null : durataBefore;
             var single = paths.Count == 1 ? Path.GetFileName(paths[0]) : null;
             var shortName = single is null ? null : ShortFileName(single);
             var text = (completed, shortName) switch
@@ -850,6 +915,11 @@ public sealed partial class MainViewModel : ObservableObject
         finally
         {
             _loading = false;
+        }
+
+        if (_undoDurata is { } durata)
+        {
+            Header.SetDurata(durata);
         }
 
         OnChanged();

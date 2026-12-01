@@ -33,6 +33,13 @@ public enum RaiErrorKind
 
     /// <summary>No connection, timeout, TLS or DNS problem.</summary>
     Network,
+
+    /// <summary>
+    /// The user cancelled an upload after RAI had already saved part of it: <see cref="RaiException.PartialUpload"/>
+    /// is set, and must be kept like any other partial upload. A cancellation before RAI saved anything stays an
+    /// <see cref="OperationCanceledException"/>.
+    /// </summary>
+    Cancelled,
 }
 
 /// <summary>
@@ -107,6 +114,10 @@ public interface IRaiClient
     /// <summary>
     /// Creates the DCP in RAI's form. Requires a previous <see cref="LoginAsync"/>; renews the session
     /// first when it has expired. The DCP must have passed validation for <c>ValidationPurpose.Upload</c>.
+    /// A failure or cancellation after RAI saved part of the DCP throws <see cref="RaiException"/> with
+    /// <see cref="RaiException.PartialUpload"/>; with that record in <see cref="Dcp.Upload"/> the next upload
+    /// continues the same DCP. A partial record that doesn't lead back to its DCP is refused
+    /// (<see cref="RaiException.DraftNotFound"/>) instead of creating a second one.
     /// </summary>
     Task<UploadResult> UploadAsync(Dcp dcp, IProgress<UploadProgress>? progress = null, CancellationToken cancellationToken = default);
 

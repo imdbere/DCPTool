@@ -17,9 +17,11 @@ internal static partial class LegacyDcpReader
         root.ValueKind == JsonValueKind.Object &&
         (root.TryGetProperty("Lines", out _) || root.TryGetProperty("DataTrasmissione", out _));
 
-    public static Dcp Read(JsonElement root)
+    public static Dcp Read(JsonElement root, TimeProvider? time = null)
     {
-        var dataTrasmissione = Date(root, "DataTrasmissione") ?? DateOnly.FromDateTime(DateTime.Today);
+        // A 0.x file without a broadcast date gets today's, like a new DCP (Dcp.DataTrasmissione)
+        var dataTrasmissione = Date(root, "DataTrasmissione")
+            ?? DateOnly.FromDateTime((time ?? TimeProvider.System).GetLocalNow().DateTime);
         var dataRegistrazione = Date(root, "DataRegistrazione");
 
         var titolo = Text(root, "TitoloItaliano");
@@ -186,6 +188,6 @@ internal static partial class LegacyDcpReader
         }
     }
 
-    [GeneratedRegex(@"^/Date\((?<ms>-?\d+)(?:(?<sign>[+-])(?<hh>\d{2})(?<mm>\d{2}))?\)/$")]
+    [GeneratedRegex(@"^/Date\((?<ms>-?\d+)(?:(?<sign>[+-])(?<hh>\d{2})(?<mm>\d{2}))?\)/$", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex MicrosoftDate();
 }

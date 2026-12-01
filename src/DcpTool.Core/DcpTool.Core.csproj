@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Model/marche.json" LogicalName="DcpTool.Core.marche.json" />
+    <EmbeddedResource Include="Model/edizioni.json" LogicalName="DcpTool.Core.edizioni.json" />
     <InternalsVisibleTo Include="DcpTool.Core.Tests" />
   </ItemGroup>
 </Project>

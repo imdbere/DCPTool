@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using DcpTool.App.Localisation;
@@ -38,7 +37,6 @@ public sealed class FieldLabel : Grid
             MinHeight = 0,
             CornerRadius = new CornerRadius(11),
             VerticalAlignment = VerticalAlignment.Top,
-            Foreground = Res.Brush("Grey500"),
             Focusable = true,
             Content = new LineIcon
             {
@@ -47,6 +45,7 @@ public sealed class FieldLabel : Grid
                 Data = Res.Geometry("Icon.Help"),
             },
         };
+        _help.Themed(Button.ForegroundProperty, "Dcp.Text3");
         _help.Click += (_, _) => ShowHelp();
         Children.Add(_label);
         Children.Add(_help);
@@ -105,19 +104,19 @@ public sealed class FieldLabel : Grid
             // Font and colour come from the column header; a narrow column wraps the name to two lines, between words
             // only (the column's minimum width fits the longest word). The ? stays at the height of the first line:
             // its 15 px icon is centred on that line (15.6 px high), whether the name wraps or not.
-            const double lineHeight = 15.6;
-            const double button = 21;
+            const double LabelLineHeight = 15.6;
+            const double ButtonSize = 21;
             ColumnDefinitions = new ColumnDefinitions("*,Auto");
             _label.TextWrapping = TextWrapping.WrapWithOverflow;
-            _label.LineHeight = lineHeight;
+            _label.LineHeight = LabelLineHeight;
             _label.MaxLines = 2;
             _label.VerticalAlignment = VerticalAlignment.Top;
             _label.ClearValue(TextBlock.FontSizeProperty);
             _label.ClearValue(TextBlock.ForegroundProperty);
-            _help.Width = _help.Height = button;
-            _help.CornerRadius = new CornerRadius(button / 2);
+            _help.Width = _help.Height = ButtonSize;
+            _help.CornerRadius = new CornerRadius(ButtonSize / 2);
             _help.VerticalAlignment = VerticalAlignment.Top;
-            _help.Margin = new Thickness(0, Math.Round((lineHeight - button) / 2), 0, 0);
+            _help.Margin = new Thickness(0, Math.Round((LabelLineHeight - ButtonSize) / 2), 0, 0);
             icon.Width = icon.Height = 15;
         }
         else
@@ -127,7 +126,7 @@ public sealed class FieldLabel : Grid
             _label.ClearValue(TextBlock.LineHeightProperty);
             _label.ClearValue(TextBlock.MaxLinesProperty);
             _label.FontSize = 12;
-            _label.Foreground = Res.Brush("Grey600");
+            _label.Themed(TextBlock.ForegroundProperty, "Dcp.Text2");
             _label.VerticalAlignment = VerticalAlignment.Center;
             _help.Width = _help.Height = 18;
             _help.CornerRadius = new CornerRadius(9);
@@ -180,8 +179,7 @@ public sealed class FieldLabel : Grid
                     FontWeight = FontWeight.Normal,
                     LineHeight = 19.5,
                     TextWrapping = TextWrapping.Wrap,
-                    Foreground = Res.Brush("Grey700"),
-                },
+                }.Themed(TextBlock.ForegroundProperty, "Dcp.Icon"),
             },
         };
         flyout.ShowAt(_help);

@@ -1,0 +1,43 @@
+<!-- Synthetic page, modelled on the portal's "too many sessions" page
+     (GET /dana-na/auth/url_56/welcome.cgi?p=user-confirm, status 200, reached by a 302 from login.cgi).
+     Only the structure the client reads is kept. FakePortal fills in the two placeholder values;
+     the address and times in the table are made up. -->
+<html>
+<head>
+<title>Portal - Confirmation Open Sessions</title>
+<script language="javascript">
+function checkSelected() {
+   var checklist = document.getElementsByName("postfixSID");
+   var a = document.getElementById("btnContinue");
+   a.disabled = checklist.length == 0;
+}
+</script>
+</head>
+<body class="ui-options-color" onload="checkSelected()">
+<div id="pleasewait-page" class="intermediate-page">
+  <form id="DSIDConfirmForm" name="frmConfirmation" method="post" action="login.cgi">
+    <div id="table_confirmation_opensessions_6" class="error-title">You have reached the maximum number of open user sessions allowed by your administrator</div>
+    <div id="table_content" class="error-subtitle">To complete the login process, select one or more of the following sessions to close</div>
+    <input id="DSIDFormDataStr" type="hidden" name="FormDataStr" value="{{FormDataStr}}">
+    <table id="table_confirmation_opensessions_7" class="custom-table">
+      <thead>
+        <tr valign="top"><td>&nbsp;</td><td>Login IP Address</td><td>Login Time</td><td>Idle Time</td><td>Browser</td></tr>
+      </thead>
+      <tbody>
+        <tr valign="top">
+          <td><input id="postfixSID_1" type="checkbox" onclick="checkSelected()" name="postfixSID" value="{{postfixSID}}"/></td>
+          <td>192.0.2.10</td>
+          <td>01&#47;01&#47;2026 09:00:00</td>
+          <td>0:10:00</td>
+          <td></td>
+        </tr>
+      </tbody>
+    </table>
+    <div id="table_confirmation_opensessions_10" class="submit-row">
+      <input type="submit" name="btnContinue" value="Close Selected Sessions and Log in" id="btnContinue">
+      <input type="submit" name="btnCancel" value="Cancel" id="btnCancel">
+    </div>
+  </form>
+</div>
+</body>
+</html>

@@ -14,7 +14,7 @@ public sealed class PresetItem(LibraryEntry entry)
     public string Programme => Entry.Title.Trim();
 
     /// <summary>The programme's title when the preset is named otherwise, as a tip.</summary>
-    public string? Tip => Programme.Length > 0 && !string.Equals(Programme, Name, StringComparison.CurrentCultureIgnoreCase) ? Programme : null;
+    public string? Tip => Programme.Length > 0 && !string.Equals(Programme, Name, StringComparison.OrdinalIgnoreCase) ? Programme : null;
 }
 
 /// <summary>

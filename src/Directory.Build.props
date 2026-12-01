@@ -8,10 +8,40 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <WarningsAsErrors>nullable</WarningsAsErrors>
+
+    <!-- Linting: the .NET analyzers at the recommended level, Meziantou.Analyzer and the code style
+         rules in .editorconfig, reported by the build as warnings. The level is pinned to 10 so a newer
+         SDK doesn't bring new rules on its own: raise it together with the TargetFramework. -->
+    <AnalysisLevel>10.0-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- Needed for IDE0005 (unused usings) to be reported by the build; CS1591 is off in .editorconfig.
+         The .xml files it writes stay out of the installer. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PublishDocumentationFiles>false</PublishDocumentationFiles>
+    <!-- CI (GitHub Actions sets CI=true) fails on any warning; locally they stay warnings.
+         Vulnerability warnings don't fail it, so a newly published advisory can't block an urgent
+         release: Dependabot reports those. -->
+    <TreatWarningsAsErrors Condition="'$(CI)' == 'true'">true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <!-- Check direct and transitive packages for known vulnerabilities -->
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <InvariantGlobalization>false</InvariantGlobalization>
     <!-- Local default; the release workflow overrides it with the git tag via -p:Version -->
     <Version>2.0.0-dev</Version>
     <Product>DCP Tool</Product>
   </PropertyGroup>
+
+  <!-- Analyzers only, nothing ships. The v1 sources in DcpTool.Legacy stay unanalysed. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'DcpTool.Legacy'">
+    <PackageReference Include="Meziantou.Analyzer" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- The libraries take the time from a TimeProvider, so tests can fix it: DateTime.Now and friends
+       are banned there (BannedSymbols.txt). The app passes TimeProvider.System. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'DcpTool.Core' or '$(MSBuildProjectName)' == 'DcpTool.Sources' or '$(MSBuildProjectName)' == 'DcpTool.Rai' or '$(MSBuildProjectName)' == 'DcpTool.Export'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" />
+  </ItemGroup>
 </Project>

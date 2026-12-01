@@ -54,6 +54,9 @@ public sealed partial class MainViewModel
     // Lines before the last import, for "Rückgängig"
     private List<LineRow>? _undoLines;
 
+    /// <summary>The programme's Durata before the last import set it from a timeline; "Rückgängig" restores it.</summary>
+    private TimeSpan? _undoDurata;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSongsPage), nameof(IsGuidePage), nameof(IsExportPage), nameof(IsSettingsPage),
         nameof(OpenStep), nameof(IsAddStep), nameof(IsExportStep), nameof(ShowDrawer), nameof(ShowDrawerLists))]
@@ -203,6 +206,7 @@ public sealed partial class MainViewModel
         }
 
         _undoLines = null;
+        _undoDurata = null;
         AddState = AddState.Idle;
         AddNotice = "";
         AddNoticeTip = null;

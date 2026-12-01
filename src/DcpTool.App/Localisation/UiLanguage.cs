@@ -18,9 +18,14 @@ public static class UiLanguage
     private static readonly CultureInfo SystemUiCulture = CultureInfo.CurrentUICulture;
 
     /// <summary>"de", "it" or "en" for a setting value; "" (system) maps German and Italian systems to theirs, all others to English.</summary>
-    public static string Resolve(string? setting)
+    public static string Resolve(string? setting) => ResolveFor(setting, SystemUiCulture);
+
+    /// <param name="setting">Value of <c>AppSettings.Language</c>.</param>
+    /// <param name="system">The system's UI language, which "" follows.</param>
+    /// <remarks>A name of its own, not a Resolve overload: with an overload taking a culture the analyzers would want it everywhere.</remarks>
+    public static string ResolveFor(string? setting, CultureInfo system)
     {
-        var code = string.IsNullOrWhiteSpace(setting) ? SystemUiCulture.TwoLetterISOLanguageName : setting.Trim().ToLowerInvariant();
+        var code = string.IsNullOrWhiteSpace(setting) ? system.TwoLetterISOLanguageName : setting.Trim().ToLowerInvariant();
         return code is "de" or "it" ? code : "en";
     }
 

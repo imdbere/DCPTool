@@ -1,0 +1,712 @@
+{
+  "name": "DCP Tool themes",
+  "version": "1.0",
+  "about": "One foundation for Light and Dark. Primitives are shared ramps; every token maps to one primitive per theme. Views use tokens only. Generated from the Themes board of the DCP Tool canvas.",
+  "primitives": {
+    "grey": {
+      "0": "#FFFFFF",
+      "50": "#F6F8FA",
+      "100": "#EFF1F4",
+      "150": "#E6EAEE",
+      "200": "#DCE0E6",
+      "300": "#BCC1C9",
+      "350": "#A3A9B2",
+      "400": "#8A919B",
+      "500": "#5A616B",
+      "600": "#4B525B",
+      "700": "#363C45",
+      "750": "#2D333B",
+      "800": "#252B32",
+      "850": "#1C2127",
+      "900": "#14171D",
+      "950": "#0F1217"
+    },
+    "blue": {
+      "50": "#EEF3FD",
+      "100": "#D8E3FB",
+      "200": "#C2D3F9",
+      "300": "#92B1F5",
+      "500": "#5182EF",
+      "600": "#2563EB",
+      "700": "#2157CF",
+      "800": "#1C4AB0",
+      "900": "#203665",
+      "950": "#1E2D49"
+    },
+    "red": {
+      "300": "#FF8A80",
+      "700": "#B42318"
+    }
+  },
+  "tokens": {
+    "ground": {
+      "group": "Surfaces",
+      "use": "Drawer, band behind the two big buttons, segment track",
+      "light": "grey-150",
+      "dark": "grey-950"
+    },
+    "sheet": {
+      "group": "Surfaces",
+      "use": "Content area, open tab, big buttons, console body, drop card",
+      "light": "grey-0",
+      "dark": "grey-850"
+    },
+    "band": {
+      "group": "Surfaces",
+      "use": "Table header, fold-out programme fields, read-only field",
+      "light": "grey-50",
+      "dark": "grey-800"
+    },
+    "panel": {
+      "group": "Surfaces",
+      "use": "Info box, console header, DCP number, file icon tile, screenshot slot",
+      "light": "grey-100",
+      "dark": "grey-800"
+    },
+    "raised": {
+      "group": "Surfaces",
+      "use": "Current drawer item (recent, guide way, Einstellungen), new-preset form",
+      "light": "grey-0",
+      "dark": "grey-750"
+    },
+    "input": {
+      "group": "Surfaces",
+      "use": "Text fields and the cell being edited",
+      "light": "grey-0",
+      "dark": "grey-900"
+    },
+    "popover": {
+      "group": "Surfaces",
+      "use": "Menus and help popups",
+      "light": "grey-0",
+      "dark": "grey-800"
+    },
+    "seg": {
+      "group": "Surfaces",
+      "use": "Selected segment (Sprache, Erscheinungsbild)",
+      "light": "grey-0",
+      "dark": "grey-700"
+    },
+    "emphasis": {
+      "group": "Surfaces",
+      "use": "Tooltip, guide step number",
+      "light": "grey-900",
+      "dark": "grey-700"
+    },
+    "btn": {
+      "group": "Interaction",
+      "use": "Secondary button at rest",
+      "light": "grey-0",
+      "dark": "grey-800"
+    },
+    "btnHover": {
+      "group": "Interaction",
+      "use": "Secondary button and big button on hover",
+      "light": "grey-50",
+      "dark": "grey-750"
+    },
+    "btnPressed": {
+      "group": "Interaction",
+      "use": "Pressed, or open: Alle Felder, the ▾ next to Speichern",
+      "light": "grey-100",
+      "dark": "grey-700"
+    },
+    "iconBtnOpen": {
+      "group": "Interaction",
+      "use": "Icon button whose popup is open (row ⋯, column ?)",
+      "light": "grey-200",
+      "dark": "grey-700"
+    },
+    "drawerHover": {
+      "group": "Interaction",
+      "use": "Drawer item on hover",
+      "light": "grey-100",
+      "dark": "grey-850"
+    },
+    "menuHover": {
+      "group": "Interaction",
+      "use": "Highlighted menu item",
+      "light": "grey-100",
+      "dark": "grey-750"
+    },
+    "rowHover": {
+      "group": "Interaction",
+      "use": "Table row on hover",
+      "light": "grey-50",
+      "dark": "grey-800"
+    },
+    "rowSelected": {
+      "group": "Interaction",
+      "use": "Selected table row",
+      "light": "grey-100",
+      "dark": "grey-750"
+    },
+    "disabledBg": {
+      "group": "Interaction",
+      "use": "Disabled primary button",
+      "light": "grey-200",
+      "dark": "grey-700"
+    },
+    "line1": {
+      "group": "Lines",
+      "use": "Row dividers, rules inside a section, menu separators",
+      "light": "grey-200",
+      "dark": "grey-700"
+    },
+    "line2": {
+      "group": "Lines",
+      "use": "Panel, control and popup borders, tab outline",
+      "light": "grey-300",
+      "dark": "grey-600"
+    },
+    "edge": {
+      "group": "Lines",
+      "use": "Field bottom edge, inactive big button, hovered secondary button",
+      "light": "grey-400",
+      "dark": "grey-400"
+    },
+    "edgeHover": {
+      "group": "Lines",
+      "use": "Hovered Export button border",
+      "light": "grey-600",
+      "dark": "grey-300"
+    },
+    "text": {
+      "group": "Text",
+      "use": "Body text, values, headings",
+      "light": "grey-900",
+      "dark": "grey-100"
+    },
+    "text2": {
+      "group": "Text",
+      "use": "Labels, secondary lines",
+      "light": "grey-600",
+      "dark": "grey-300"
+    },
+    "text3": {
+      "group": "Text",
+      "use": "Hints, dates, row numbers",
+      "light": "grey-500",
+      "dark": "grey-350"
+    },
+    "icon": {
+      "group": "Text",
+      "use": "Icons, guide lead text",
+      "light": "grey-700",
+      "dark": "grey-200"
+    },
+    "log": {
+      "group": "Text",
+      "use": "Console lines",
+      "light": "grey-800",
+      "dark": "grey-200"
+    },
+    "textDisabled": {
+      "group": "Text",
+      "use": "Disabled secondary button text",
+      "light": "grey-400",
+      "dark": "grey-500"
+    },
+    "onDisabled": {
+      "group": "Text",
+      "use": "Text on disabledBg",
+      "light": "grey-500",
+      "dark": "grey-400"
+    },
+    "onEmphasis": {
+      "group": "Text",
+      "use": "Text on emphasis",
+      "light": "grey-0",
+      "dark": "grey-50"
+    },
+    "onAccent": {
+      "group": "Text",
+      "use": "Text on accent fills",
+      "light": "grey-0",
+      "dark": "grey-0"
+    },
+    "err": {
+      "group": "Text",
+      "use": "Errors: console line, failed upload",
+      "light": "red-700",
+      "dark": "red-300"
+    },
+    "accent": {
+      "group": "Accent",
+      "use": "Primary button fill",
+      "light": "blue-600",
+      "dark": "blue-600"
+    },
+    "accentHover": {
+      "group": "Accent",
+      "use": "Primary button hover",
+      "light": "blue-700",
+      "dark": "blue-700"
+    },
+    "accentPressed": {
+      "group": "Accent",
+      "use": "Primary button pressed",
+      "light": "blue-800",
+      "dark": "blue-800"
+    },
+    "accentLine": {
+      "group": "Accent",
+      "use": "Focus ring, active borders, Add dashes, focused cell",
+      "light": "blue-600",
+      "dark": "blue-500"
+    },
+    "accentText": {
+      "group": "Accent",
+      "use": "Accent text, big icons of the open step, links",
+      "light": "blue-700",
+      "dark": "blue-300"
+    },
+    "accentSoft": {
+      "group": "Accent",
+      "use": "Open big button (Add or Export)",
+      "light": "blue-50",
+      "dark": "blue-950"
+    },
+    "accentDrop": {
+      "group": "Accent",
+      "use": "Add while files are dragged over the window",
+      "light": "blue-100",
+      "dark": "blue-900"
+    },
+    "focusGlow": {
+      "group": "Accent",
+      "use": "Soft 2 px glow around a field being edited",
+      "light": "blue-200",
+      "dark": "blue-800"
+    }
+  },
+  "effects": {
+    "shadowSm": {
+      "use": "Current drawer item, selected segment",
+      "light": "0 1px 2px rgba(20, 23, 29, 0.12)",
+      "dark": "0 1px 2px rgba(0, 0, 0, 0.45)"
+    },
+    "shadowPop": {
+      "use": "Menus and popups",
+      "light": "0 10px 30px rgba(20, 23, 29, 0.16)",
+      "dark": "0 12px 32px rgba(0, 0, 0, 0.55)"
+    },
+    "shadowCard": {
+      "use": "Drop card",
+      "light": "0 16px 40px rgba(20, 23, 29, 0.14)",
+      "dark": "0 16px 40px rgba(0, 0, 0, 0.5)"
+    },
+    "overlay": {
+      "use": "Window dimmed behind the drop card",
+      "light": "rgba(246, 248, 250, 0.9)",
+      "dark": "rgba(15, 18, 23, 0.88)"
+    }
+  },
+  "resolved": {
+    "light": {
+      "ground": "#E6EAEE",
+      "sheet": "#FFFFFF",
+      "band": "#F6F8FA",
+      "panel": "#EFF1F4",
+      "raised": "#FFFFFF",
+      "input": "#FFFFFF",
+      "popover": "#FFFFFF",
+      "seg": "#FFFFFF",
+      "emphasis": "#14171D",
+      "btn": "#FFFFFF",
+      "btnHover": "#F6F8FA",
+      "btnPressed": "#EFF1F4",
+      "iconBtnOpen": "#DCE0E6",
+      "drawerHover": "#EFF1F4",
+      "menuHover": "#EFF1F4",
+      "rowHover": "#F6F8FA",
+      "rowSelected": "#EFF1F4",
+      "disabledBg": "#DCE0E6",
+      "line1": "#DCE0E6",
+      "line2": "#BCC1C9",
+      "edge": "#8A919B",
+      "edgeHover": "#4B525B",
+      "text": "#14171D",
+      "text2": "#4B525B",
+      "text3": "#5A616B",
+      "icon": "#363C45",
+      "log": "#252B32",
+      "textDisabled": "#8A919B",
+      "onDisabled": "#5A616B",
+      "onEmphasis": "#FFFFFF",
+      "onAccent": "#FFFFFF",
+      "err": "#B42318",
+      "accent": "#2563EB",
+      "accentHover": "#2157CF",
+      "accentPressed": "#1C4AB0",
+      "accentLine": "#2563EB",
+      "accentText": "#2157CF",
+      "accentSoft": "#EEF3FD",
+      "accentDrop": "#D8E3FB",
+      "focusGlow": "#C2D3F9",
+      "shadowSm": "0 1px 2px rgba(20, 23, 29, 0.12)",
+      "shadowPop": "0 10px 30px rgba(20, 23, 29, 0.16)",
+      "shadowCard": "0 16px 40px rgba(20, 23, 29, 0.14)",
+      "overlay": "rgba(246, 248, 250, 0.9)"
+    },
+    "dark": {
+      "ground": "#0F1217",
+      "sheet": "#1C2127",
+      "band": "#252B32",
+      "panel": "#252B32",
+      "raised": "#2D333B",
+      "input": "#14171D",
+      "popover": "#252B32",
+      "seg": "#363C45",
+      "emphasis": "#363C45",
+      "btn": "#252B32",
+      "btnHover": "#2D333B",
+      "btnPressed": "#363C45",
+      "iconBtnOpen": "#363C45",
+      "drawerHover": "#1C2127",
+      "menuHover": "#2D333B",
+      "rowHover": "#252B32",
+      "rowSelected": "#2D333B",
+      "disabledBg": "#363C45",
+      "line1": "#363C45",
+      "line2": "#4B525B",
+      "edge": "#8A919B",
+      "edgeHover": "#BCC1C9",
+      "text": "#EFF1F4",
+      "text2": "#BCC1C9",
+      "text3": "#A3A9B2",
+      "icon": "#DCE0E6",
+      "log": "#DCE0E6",
+      "textDisabled": "#5A616B",
+      "onDisabled": "#8A919B",
+      "onEmphasis": "#F6F8FA",
+      "onAccent": "#FFFFFF",
+      "err": "#FF8A80",
+      "accent": "#2563EB",
+      "accentHover": "#2157CF",
+      "accentPressed": "#1C4AB0",
+      "accentLine": "#5182EF",
+      "accentText": "#92B1F5",
+      "accentSoft": "#1E2D49",
+      "accentDrop": "#203665",
+      "focusGlow": "#1C4AB0",
+      "shadowSm": "0 1px 2px rgba(0, 0, 0, 0.45)",
+      "shadowPop": "0 12px 32px rgba(0, 0, 0, 0.55)",
+      "shadowCard": "0 16px 40px rgba(0, 0, 0, 0.5)",
+      "overlay": "rgba(15, 18, 23, 0.88)"
+    }
+  },
+  "exceptions": [
+    "Windows draws the file dialogs (Öffnen, Speichern unter…, Bibliotheksordner wählen) and possibly the title bar; they follow Windows, not the app setting. Check the title bar on Windows 10 and 11 and switch it per window if needed.",
+    "Stock Fluent controls (TextBox, DataGrid, SplitButton, ComboBox, scroll bars) have their own Light and Dark resources. Override the brushes they show with these tokens in both dictionaries.",
+    "Pictures (guide screenshots) are not recoloured. Show them on panel with a 1 px line1 border.",
+    "The Accent tweak exists only on the design canvas. The app ships the blue values here and has no accent setting."
+  ],
+  "behaviour": {
+    "setting": "Einstellungen › Erscheinungsbild: Hell | Dunkel | System (default System)",
+    "avalonia": {
+      "System": "ThemeVariant.Default",
+      "Hell": "ThemeVariant.Light",
+      "Dunkel": "ThemeVariant.Dark"
+    },
+    "apply": "immediately, no restart; persisted with the settings; System follows Windows live",
+    "resources": "ResourceDictionary.ThemeDictionaries with keys Light and Dark, identical resource keys, consumed as DynamicResource"
+  },
+  "focus": "2 px accentLine ring with a 2 px gap in the colour of the surface behind",
+  "contrast": [
+    {
+      "fg": "text",
+      "bg": "sheet",
+      "min": 4.5,
+      "light": 17.95,
+      "dark": 14.32
+    },
+    {
+      "fg": "text",
+      "bg": "ground",
+      "min": 4.5,
+      "light": 14.84,
+      "dark": 16.58
+    },
+    {
+      "fg": "text",
+      "bg": "band",
+      "min": 4.5,
+      "light": 16.86,
+      "dark": 12.62
+    },
+    {
+      "fg": "text",
+      "bg": "panel",
+      "min": 4.5,
+      "light": 15.86,
+      "dark": 12.62
+    },
+    {
+      "fg": "text",
+      "bg": "raised",
+      "min": 4.5,
+      "light": 17.95,
+      "dark": 11.26
+    },
+    {
+      "fg": "text",
+      "bg": "input",
+      "min": 4.5,
+      "light": 17.95,
+      "dark": 15.86
+    },
+    {
+      "fg": "text",
+      "bg": "popover",
+      "min": 4.5,
+      "light": 17.95,
+      "dark": 12.62
+    },
+    {
+      "fg": "text",
+      "bg": "rowSelected",
+      "min": 4.5,
+      "light": 15.86,
+      "dark": 11.26
+    },
+    {
+      "fg": "text",
+      "bg": "menuHover",
+      "min": 4.5,
+      "light": 15.86,
+      "dark": 11.26
+    },
+    {
+      "fg": "text",
+      "bg": "seg",
+      "min": 4.5,
+      "light": 17.95,
+      "dark": 9.82
+    },
+    {
+      "fg": "text",
+      "bg": "accentSoft",
+      "min": 4.5,
+      "light": 16.13,
+      "dark": 12.16
+    },
+    {
+      "fg": "text",
+      "bg": "accentDrop",
+      "min": 4.5,
+      "light": 13.93,
+      "dark": 10.44
+    },
+    {
+      "fg": "text2",
+      "bg": "sheet",
+      "min": 4.5,
+      "light": 7.9,
+      "dark": 8.96
+    },
+    {
+      "fg": "text2",
+      "bg": "ground",
+      "min": 4.5,
+      "light": 6.54,
+      "dark": 10.37
+    },
+    {
+      "fg": "text2",
+      "bg": "band",
+      "min": 4.5,
+      "light": 7.42,
+      "dark": 7.9
+    },
+    {
+      "fg": "text2",
+      "bg": "panel",
+      "min": 4.5,
+      "light": 6.98,
+      "dark": 7.9
+    },
+    {
+      "fg": "text2",
+      "bg": "accentSoft",
+      "min": 4.5,
+      "light": 7.1,
+      "dark": 7.6
+    },
+    {
+      "fg": "text3",
+      "bg": "sheet",
+      "min": 4.5,
+      "light": 6.26,
+      "dark": 6.85
+    },
+    {
+      "fg": "text3",
+      "bg": "ground",
+      "min": 4.5,
+      "light": 5.17,
+      "dark": 7.93
+    },
+    {
+      "fg": "text3",
+      "bg": "band",
+      "min": 4.5,
+      "light": 5.88,
+      "dark": 6.04
+    },
+    {
+      "fg": "text3",
+      "bg": "panel",
+      "min": 4.5,
+      "light": 5.53,
+      "dark": 6.04
+    },
+    {
+      "fg": "text3",
+      "bg": "raised",
+      "min": 4.5,
+      "light": 6.26,
+      "dark": 5.38
+    },
+    {
+      "fg": "text3",
+      "bg": "rowSelected",
+      "min": 4.5,
+      "light": 5.53,
+      "dark": 5.38
+    },
+    {
+      "fg": "icon",
+      "bg": "sheet",
+      "min": 4.5,
+      "light": 11.12,
+      "dark": 12.23
+    },
+    {
+      "fg": "icon",
+      "bg": "panel",
+      "min": 4.5,
+      "light": 9.82,
+      "dark": 10.78
+    },
+    {
+      "fg": "log",
+      "bg": "sheet",
+      "min": 4.5,
+      "light": 14.28,
+      "dark": 12.23
+    },
+    {
+      "fg": "onEmphasis",
+      "bg": "emphasis",
+      "min": 4.5,
+      "light": 17.95,
+      "dark": 10.44
+    },
+    {
+      "fg": "onAccent",
+      "bg": "accent",
+      "min": 4.5,
+      "light": 5.17,
+      "dark": 5.17
+    },
+    {
+      "fg": "onAccent",
+      "bg": "accentHover",
+      "min": 4.5,
+      "light": 6.31,
+      "dark": 6.31
+    },
+    {
+      "fg": "onAccent",
+      "bg": "accentPressed",
+      "min": 4.5,
+      "light": 7.91,
+      "dark": 7.91
+    },
+    {
+      "fg": "accentText",
+      "bg": "sheet",
+      "min": 4.5,
+      "light": 6.31,
+      "dark": 7.58
+    },
+    {
+      "fg": "accentText",
+      "bg": "accentSoft",
+      "min": 4.5,
+      "light": 5.67,
+      "dark": 6.44
+    },
+    {
+      "fg": "accentText",
+      "bg": "accentDrop",
+      "min": 4.5,
+      "light": 4.9,
+      "dark": 5.53
+    },
+    {
+      "fg": "accentText",
+      "bg": "btn",
+      "min": 4.5,
+      "light": 6.31,
+      "dark": 6.69
+    },
+    {
+      "fg": "err",
+      "bg": "sheet",
+      "min": 4.5,
+      "light": 6.57,
+      "dark": 7.1
+    },
+    {
+      "fg": "err",
+      "bg": "panel",
+      "min": 4.5,
+      "light": 5.81,
+      "dark": 6.26
+    },
+    {
+      "fg": "edge",
+      "bg": "sheet",
+      "min": 3,
+      "light": 3.18,
+      "dark": 5.09
+    },
+    {
+      "fg": "edge",
+      "bg": "input",
+      "min": 3,
+      "light": 3.18,
+      "dark": 5.64
+    },
+    {
+      "fg": "accentLine",
+      "bg": "sheet",
+      "min": 3,
+      "light": 5.17,
+      "dark": 4.47
+    },
+    {
+      "fg": "accentLine",
+      "bg": "ground",
+      "min": 3,
+      "light": 4.27,
+      "dark": 5.17
+    },
+    {
+      "fg": "accentLine",
+      "bg": "input",
+      "min": 3,
+      "light": 5.17,
+      "dark": 4.95
+    },
+    {
+      "fg": "edgeHover",
+      "bg": "sheet",
+      "min": 3,
+      "light": 7.9,
+      "dark": 8.96
+    }
+  ]
+}

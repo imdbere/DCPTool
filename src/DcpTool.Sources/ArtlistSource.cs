@@ -47,7 +47,7 @@ public sealed class ArtlistSource : MusicSourceBase
             Titolo = (tags.Title ?? "").ToUpper(CultureInfo.InvariantCulture),
             Esecutori = string.Join(", ", MusicmediaSource.SplitValues(tags.Performers)),
             Marca = "Artlist",
-            Durata = file.Duration, // always from the file, the cue sheet rounds to the second
+            // Durata stays empty: how much of the song the programme uses is not in the file (a timeline import fills it)
             Origin = new LineOrigin
             {
                 SourceId = Id,

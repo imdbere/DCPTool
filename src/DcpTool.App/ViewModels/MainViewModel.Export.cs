@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text;
-using System.Text.RegularExpressions;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DcpTool.App.Localisation;
@@ -9,7 +8,6 @@ using DcpTool.App.Services;
 using DcpTool.Core.Export;
 using DcpTool.Core.Library;
 using DcpTool.Core.Model;
-using DcpTool.Core.Persistence;
 using DcpTool.Core.Rai;
 using DcpTool.Core.Validation;
 using DcpTool.Core.Workflow;
@@ -48,6 +46,9 @@ public sealed record UploadFailure(string Text, string Hint, bool CanForget);
 /// After an upload that RAI saved, the DCP with its upload record is saved at once (the one automatic save, see
 /// <see cref="SaveAfterUploadAsync"/>); nothing else here saves it.
 /// </summary>
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001",
+    Justification = "_operation lives only while an upload or login runs and is disposed in its finally block; the two "
+        + "timers live as long as the app (a crash handler may still write the recovery snapshot after Shutdown)")]
 public sealed partial class MainViewModel
 {
     private CancellationTokenSource? _operation;
@@ -197,7 +198,7 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private async Task SaveConsole()
     {
-        var name = $"DCP Tool {DateTime.Now:yyyy-MM-dd HH-mm}";
+        var name = $"DCP Tool {Now:yyyy-MM-dd HH-mm}";
         var path = await _dialogs.PickSave(Loc.Get("Picker_SaveConsole"), name, ".txt", Loc.Get("Picker_TextFile"), _settings.LastDocumentFolder);
         if (path is null)
         {
@@ -358,12 +359,26 @@ public sealed partial class MainViewModel
         {
             Report(ConsoleLevel.Warning, "Status_UploadCancelled");
         }
+        catch (RaiException ex) when (ex.Kind == RaiErrorKind.Cancelled)
+        {
+            HandleCancelled(ex, dcp);
+        }
         catch (RaiException ex)
         {
             HandleRaiFailure(ex, dcp);
         }
+        catch (Exception ex)
+        {
+            // Not one of the client's errors (a bug, or an answer it didn't expect): whether RAI saved part of the DCP
+            // is unknown, so the export page says so instead of the app's general crash message. The activity log gets
+            // the whole exception.
+            ReportText(ConsoleLevel.Error, Loc.Format("Issue_Upload", ex.Message), "Upload: " + ex, quiet: true);
+            _uploadFailure = new UploadFailure(Loc.Format("Export_UnexpectedFailure", ex.Message), Loc.Get("Export_HintDiagnostics"), CanForget: false);
+            Report(ConsoleLevel.Error, "Status_UploadFailed");
+        }
         finally
         {
+            _operation?.Dispose();
             _operation = null;
             IsBusy = false;
             IsUploading = false;
@@ -447,6 +462,25 @@ public sealed partial class MainViewModel
         return true;
     }
 
+    /// <summary>
+    /// The user cancelled the upload after RAI had saved part of it. That part exists at RAI: its record is kept (and
+    /// saved, see <see cref="SaveAfterUploadAsync"/>) like any other partial upload, so the next upload continues that
+    /// DCP instead of creating a second one. Not a failure: the user asked for it.
+    /// </summary>
+    private void HandleCancelled(RaiException ex, Dcp dcp)
+    {
+        if (ex.PartialUpload is not { } partial)
+        {
+            Report(ConsoleLevel.Warning, "Status_UploadCancelled");
+            return;
+        }
+
+        dcp.Upload = partial;
+        OnChanged();
+        RecordUpload(dcp);
+        Report(ConsoleLevel.Warning, "Status_UploadCancelledPartly", partial.LinesSaved, dcp.Lines.Count);
+    }
+
     private void HandleRaiFailure(RaiException ex, Dcp dcp)
     {
         if (ex.PartialUpload is { } partial)
@@ -466,8 +500,7 @@ public sealed partial class MainViewModel
         foreach (var message in ex.PortalMessages)
         {
             // RAI numbers the lines ("opera 6") like the table does; RAI's own message, as RAI wrote it
-            var match = Regex.Match(message, @"opera\s+(\d+)", RegexOptions.IgnoreCase);
-            var line = match.Success && int.TryParse(match.Groups[1].Value, out var n) && n >= 1 && n <= dcp.Lines.Count ? dcp.Lines[n - 1] : null;
+            var line = PortalLineNumber.Find(message, dcp.Lines.Count) is { } n ? dcp.Lines[n - 1] : null;
             var title = line is null || string.IsNullOrWhiteSpace(line.Titolo) ? "" : $" ({line.Titolo.Trim()})";
             ReportText(ConsoleLevel.Error, $"RAI: {message}{title}", quiet: true);
         }
@@ -574,7 +607,7 @@ public sealed partial class MainViewModel
             SetStatus("Status_LoggingIn", username);
             await _rai.LoginAsync(new RaiCredentials(username, password), _operation.Token);
             SetStatus("Status_LoggedIn", username);
-            return Loc.Format("Settings_TestOk", DateTime.Now.ToString("HH:mm", CultureInfo.InvariantCulture));
+            return Loc.Format("Settings_TestOk", Now.ToString("HH:mm", CultureInfo.InvariantCulture));
         }
         catch (RaiException ex)
         {
@@ -587,6 +620,7 @@ public sealed partial class MainViewModel
         }
         finally
         {
+            _operation?.Dispose();
             _operation = null;
             IsBusy = false;
         }
@@ -650,7 +684,7 @@ public sealed partial class MainViewModel
                 await File.WriteAllBytesAsync(path, buffer.ToArray());
             }
 
-            _lastExport = (path, DateTime.Now);
+            _lastExport = (path, Now);
             OnDocumentExportChanged();
             SetStatus("Status_Exported", Path.GetFileName(path));
             // Warnings the console lists already (from the check) are not repeated

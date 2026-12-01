@@ -65,7 +65,12 @@ public static class DateText
     /// Day, month and year separated by '.', '/' or '-' ("14.03.2026", "14/3/26", "14.03." for this year), or ISO
     /// "2026-03-14". Empty text is a valid null.
     /// </summary>
-    public static bool TryParse(string? text, out DateOnly? value)
+    public static bool TryParse(string? text, out DateOnly? value) => TryParse(text, TimeProvider.System, out value);
+
+    /// <param name="text">The date as typed.</param>
+    /// <param name="time">The clock that says which year "14.03." means.</param>
+    /// <param name="value">The date; null for empty text.</param>
+    public static bool TryParse(string? text, TimeProvider time, out DateOnly? value)
     {
         value = null;
         if (string.IsNullOrWhiteSpace(text))
@@ -73,8 +78,9 @@ public static class DateText
             return true;
         }
 
+        // More than four digits can't be a day, month or year here, and might not fit an int
         var parts = text.Trim().Split(['.', '/', '-', ' '], StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length is < 2 or > 3 || parts.Any(p => !p.All(char.IsAsciiDigit)))
+        if (parts.Length is < 2 or > 3 || parts.Any(p => p.Length > 4 || !p.All(char.IsAsciiDigit)))
         {
             return false;
         }
@@ -88,7 +94,7 @@ public static class DateText
         else
         {
             (day, month) = (numbers[0], numbers[1]);
-            year = parts.Length == 3 ? numbers[2] : DateTime.Today.Year;
+            year = parts.Length == 3 ? numbers[2] : time.GetLocalNow().Year;
             if (parts.Length == 3 && parts[2].Length <= 2)
             {
                 year += 2000;

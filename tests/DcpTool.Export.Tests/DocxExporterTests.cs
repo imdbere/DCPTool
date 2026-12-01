@@ -1,4 +1,5 @@
-using Xunit;
+using System.Globalization;
+using System.Text.RegularExpressions;
 using DcpTool.Core.Export;
 using DcpTool.Core.Model;
 using DcpTool.Core.Settings;
@@ -6,10 +7,11 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
+using Xunit;
 
 namespace DcpTool.Export.Tests;
 
-public class DocxExporterTests
+public partial class DocxExporterTests
 {
     private static readonly CompanyProfile Company = new()
     {
@@ -65,6 +67,38 @@ public class DocxExporterTests
     private static List<List<string>> RowsOf(Table t) =>
         t.Elements<TableRow>().Select(r => r.Descendants<TableCell>().Select(CellText).ToList()).ToList();
 
+    private static byte[] BuiltInTemplate()
+    {
+        using var template = typeof(DocxExporter).Assembly.GetManifestResourceStream("DcpTool.Export.dcp-template.docx")!;
+        using var bytes = new MemoryStream();
+        template.CopyTo(bytes);
+        return bytes.ToArray();
+    }
+
+    /// <summary>The built-in template, changed by <paramref name="change"/> on its form table.</summary>
+    private static MemoryStream ChangedTemplate(Action<Table> change)
+    {
+        var stream = new MemoryStream();
+        stream.Write(BuiltInTemplate());
+        using (var doc = WordprocessingDocument.Open(stream, true))
+        {
+            change(doc.MainDocumentPart!.Document!.Body!.Elements<Table>().First());
+        }
+
+        stream.Position = 0;
+        return stream;
+    }
+
+    private static TableRow RowWith(Table table, string label) =>
+        table.Elements<TableRow>().First(r => r.Descendants<TableCell>().Any(c => Norm(c.InnerText).StartsWith(label, StringComparison.Ordinal)));
+
+    /// <summary>The value after a label cell in the same row.</summary>
+    private static string After(List<List<string>> rows, string label)
+    {
+        var row = rows.First(r => r.Any(c => Norm(c).StartsWith(label, StringComparison.Ordinal)));
+        return row[row.FindIndex(c => Norm(c).StartsWith(label, StringComparison.Ordinal)) + 1];
+    }
+
     private static List<Table> Tables(byte[] docx)
     {
         using var doc = WordprocessingDocument.Open(new MemoryStream(docx), false);
@@ -75,7 +109,7 @@ public class DocxExporterTests
     private static List<List<string>> MusicRows(Table t)
     {
         var rows = RowsOf(t);
-        var header = rows.FindIndex(r => r[0].StartsWith("N. progr."));
+        var header = rows.FindIndex(r => r[0].StartsWith("N. progr.", StringComparison.Ordinal));
         return rows.Skip(header + 1).Take(10).ToList();
     }
 
@@ -85,7 +119,7 @@ public class DocxExporterTests
     [InlineData(10, 1)]
     [InlineData(11, 2)]
     [InlineData(25, 3)]
-    public void Pages_numbering_and_every_title_exactly_once(int lines, int pages)
+    public void PagesNumberingAndEveryTitleExactlyOnce(int lines, int pages)
     {
         var dcp = MakeDcp(lines);
         var tables = Tables(Export(dcp));
@@ -96,12 +130,12 @@ public class DocxExporterTests
         for (var p = 0; p < tables.Count; p++)
         {
             var rows = RowsOf(tables[p]);
-            Assert.Equal((p + 1).ToString(), rows[1][3]); // Num. Pag.
+            Assert.Equal((p + 1).ToString(CultureInfo.InvariantCulture), rows[1][3]); // Num. Pag.
             var music = MusicRows(tables[p]);
             Assert.Equal(10, music.Count);
             for (var i = 0; i < 10; i++)
             {
-                Assert.Equal((p * 10 + i + 1).ToString(), music[i][0]);
+                Assert.Equal((p * 10 + i + 1).ToString(CultureInfo.InvariantCulture), music[i][0]);
                 if (music[i][3].Length > 0)
                 {
                     titles.Add(music[i][3]);
@@ -113,7 +147,23 @@ public class DocxExporterTests
     }
 
     [Fact]
-    public void Further_pages_start_on_a_new_page_and_ids_stay_unique()
+    public void EveryPageRepeatsTheHeader()
+    {
+        var tables = Tables(Export(MakeDcp(25)));
+        Assert.Equal(3, tables.Count);
+        foreach (var rows in tables.Select(RowsOf))
+        {
+            Assert.Equal(("Müller Produktionen GmbH", "05.01.2026"), (rows[1][0], rows[1][2]));
+            Assert.Contains("PROG. L. TED.", rows[1][1], StringComparison.Ordinal);
+            Assert.Equal("Pensieri sul silenzio", After(rows, "Titolo italiano"));
+            Assert.Equal("Gedanken über Stille", After(rows, "Titolo originale"));
+            Assert.Equal(("9016", "996851", "7"), (After(rows, "Uorg"), After(rows, "Matricola"), After(rows, "Puntata n.")));
+            Assert.Equal("Brigitte Rossi", After(rows, "Responsabile Rai"));
+        }
+    }
+
+    [Fact]
+    public void FurtherPagesStartOnANewPageAndIdsStayUnique()
     {
         using var doc = WordprocessingDocument.Open(new MemoryStream(Export(MakeDcp(25))), false);
         var body = doc.MainDocumentPart!.Document!.Body!;
@@ -128,7 +178,7 @@ public class DocxExporterTests
     }
 
     [Fact]
-    public void Header_values_and_line_cells()
+    public void HeaderValuesAndLineCells()
     {
         var t = Tables(Export(MakeDcp(3)))[0];
         var rows = RowsOf(t);
@@ -144,19 +194,19 @@ public class DocxExporterTests
             return row[row.FindIndex(c => Norm(c) == Norm(label)) + 1];
         }
 
-        Assert.Equal("Pensieri sul silenzio", After(rows.SelectMany(r => r).First(x => x.StartsWith("Titolo italiano"))));
+        Assert.Equal("Pensieri sul silenzio", After(rows.SelectMany(r => r).First(x => x.StartsWith("Titolo italiano", StringComparison.Ordinal))));
         Assert.Equal("7", After("in n."));
         Assert.Equal("01:02:03", After("puntate della durata di"));
-        Assert.Equal("Gedanken über Stille", After(rows.SelectMany(r => r).First(x => x.StartsWith("Titolo originale"))));
-        Assert.Equal("Süße Träume", After(rows.SelectMany(r => r).First(x => x.StartsWith("Sottotitolo"))));
+        Assert.Equal("Gedanken über Stille", After(rows.SelectMany(r => r).First(x => x.StartsWith("Titolo originale", StringComparison.Ordinal))));
+        Assert.Equal("Süße Träume", After(rows.SelectMany(r => r).First(x => x.StartsWith("Sottotitolo", StringComparison.Ordinal))));
         Assert.Equal("01:02:03", After("Durata puntata"));
         Assert.Equal("12/00", After("Contratto n."));
         Assert.Equal("03.12.2025", After("del"));
         Assert.Equal("9016", After("Uorg"));
         Assert.Equal("996851", After("Matricola"));
         Assert.Equal("7", After("Puntata n."));
-        Assert.Equal("Anna Öttl", After(rows.SelectMany(r => r).First(x => x.StartsWith("Nominativo Fornitore"))));
-        Assert.Equal("Brigitte Rossi", After(rows.SelectMany(r => r).First(x => x.StartsWith("Responsabile Rai"))));
+        Assert.Equal("Anna Öttl", After(rows.SelectMany(r => r).First(x => x.StartsWith("Nominativo Fornitore", StringComparison.Ordinal))));
+        Assert.Equal("Brigitte Rossi", After(rows.SelectMany(r => r).First(x => x.StartsWith("Responsabile Rai", StringComparison.Ordinal))));
         Assert.Equal("Karl Größer", After(rows.SelectMany(r => r).First(x => x.Contains("legale rappresentante"))));
 
         var line = MusicRows(t)[1];
@@ -164,7 +214,7 @@ public class DocxExporterTests
     }
 
     [Fact]
-    public void Empty_numbers_and_dates_stay_empty_and_unknown_sede_prints_its_code()
+    public void EmptyNumbersAndDatesStayEmptyAndUnknownSedePrintsItsCode()
     {
         var dcp = MakeDcp(1);
         dcp.Puntata = null;
@@ -194,9 +244,9 @@ public class DocxExporterTests
         {
             bool State(string label)
             {
-                var row = table.Elements<TableRow>().First(r => r.Descendants<TableCell>().Any(c => CellText(c).StartsWith(label)));
+                var row = table.Elements<TableRow>().First(r => r.Descendants<TableCell>().Any(c => CellText(c).StartsWith(label, StringComparison.Ordinal)));
                 var sdt = row.Elements<SdtCell>().First(s => CellText(s.Descendants<TableCell>().First()) is "☒" or "☐"
-                    && s.PreviousSibling<OpenXmlElement>() is TableCell prev && CellText(prev).StartsWith(label));
+                    && s.PreviousSibling<OpenXmlElement>() is TableCell prev && CellText(prev).StartsWith(label, StringComparison.Ordinal));
                 var on = sdt.SdtProperties!.Descendants<DocumentFormat.OpenXml.Office2010.Word.Checked>().Single().Val!.Value == DocumentFormat.OpenXml.Office2010.Word.OnOffValues.One;
                 Assert.Equal(on ? "☒" : "☐", CellText(sdt.Descendants<TableCell>().Single()));
                 return on;
@@ -210,7 +260,7 @@ public class DocxExporterTests
     }
 
     [Fact]
-    public void No_sample_data_of_the_template_is_left()
+    public void NoSampleDataOfTheTemplateIsLeft()
     {
         var bytes = Export(new Dcp());
         using var doc = WordprocessingDocument.Open(new MemoryStream(bytes), false);
@@ -221,27 +271,77 @@ public class DocxExporterTests
         }
 
         Assert.Empty(doc.MainDocumentPart.ImageParts);
-        Assert.DoesNotContain("Penn", doc.PackageProperties.LastModifiedBy ?? "");
+
+        // Headers, footers, document properties (author, company), custom XML: every XML part of the package
+        foreach (var part in doc.GetAllParts().Where(p => p.ContentType.EndsWith("xml", StringComparison.Ordinal)))
+        {
+            using var reader = new StreamReader(part.GetStream());
+            var text = reader.ReadToEnd();
+            foreach (var name in new[] { "Penn", "Margesin" })
+            {
+                Assert.False(text.Contains(name, StringComparison.OrdinalIgnoreCase), $"{part.Uri} contains {name}");
+            }
+        }
+
+        Assert.Equal("", doc.PackageProperties.Creator ?? "");
+        Assert.Equal("", doc.PackageProperties.LastModifiedBy ?? "");
     }
 
     [Theory]
     [InlineData(0)]
     [InlineData(11)]
     [InlineData(25)]
-    public void Document_has_no_validation_errors_beyond_the_template(int lines)
+    public void DocumentHasNoValidationErrorsBeyondTheTemplate(int lines)
     {
         var validator = new OpenXmlValidator(FileFormatVersions.Office2019);
-        using var template = typeof(DocxExporter).Assembly.GetManifestResourceStream("DcpTool.Export.dcp-template.docx")!;
-        using var templateDoc = WordprocessingDocument.Open(template, false);
-        var known = validator.Validate(templateDoc).Select(e => e.Description).ToHashSet();
+        using var templateDoc = WordprocessingDocument.Open(new MemoryStream(BuiltInTemplate()), false);
+        var known = validator.Validate(templateDoc, TestContext.Current.CancellationToken).Select(Where).ToHashSet();
 
         using var doc = WordprocessingDocument.Open(new MemoryStream(Export(MakeDcp(lines))), false);
-        var fresh = validator.Validate(doc).Select(e => e.Description).Where(d => !known.Contains(d)).ToList();
+        var fresh = validator.Validate(doc, TestContext.Current.CancellationToken).Select(Where).Where(e => !known.Contains(e)).ToList();
+        Assert.Empty(fresh);
+    }
+
+    /// <summary>
+    /// An error by its text and its place. The page number is left out of the place: every page is a copy of the
+    /// template's form, so the template's own errors repeat on each one.
+    /// </summary>
+    private static string Where(ValidationErrorInfo error) =>
+        error.Description + " at " + BodyChild().Replace(error.Path?.XPath ?? "", "/w:body[1]/*");
+
+    [GeneratedRegex(@"/w:body\[1\]/w:(tbl|p)\[\d+\]", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex BodyChild();
+
+    /// <summary>
+    /// Tag text can hold control characters (U+0001..U+001F) or half an emoji, which XML forbids. Saving used to throw an
+    /// exception the app doesn't catch; they become spaces and the replacement character.
+    /// </summary>
+    [Fact]
+    public void ControlCharactersInValuesDontBreakTheDocument()
+    {
+        var dcp = MakeDcp(1);
+        dcp.TitoloItaliano = "A\u0001B";
+        dcp.Sottotitolo = "half \uD83D emoji, whole \uD83D\uDE00";
+        dcp.Lines[0].Esecutori = "x\u000Bz\ty";
+        dcp.Lines[0].Titolo = "line\r\nbreak";
+
+        var bytes = Export(dcp);
+
+        var rows = RowsOf(Tables(bytes)[0]);
+        Assert.Equal("A B", After(rows, "Titolo italiano"));
+        Assert.Equal("half \uFFFD emoji, whole \uD83D\uDE00", After(rows, "Sottotitolo"));
+        Assert.Equal(("line break", "x z y"), (MusicRows(Tables(bytes)[0])[0][3], MusicRows(Tables(bytes)[0])[0][5]));
+
+        var validator = new OpenXmlValidator(FileFormatVersions.Office2019);
+        using var templateDoc = WordprocessingDocument.Open(new MemoryStream(BuiltInTemplate()), false);
+        var known = validator.Validate(templateDoc, TestContext.Current.CancellationToken).Select(Where).ToHashSet();
+        using var doc = WordprocessingDocument.Open(new MemoryStream(bytes), false);
+        var fresh = validator.Validate(doc, TestContext.Current.CancellationToken).Select(Where).Where(e => !known.Contains(e)).ToList();
         Assert.Empty(fresh);
     }
 
     [Fact]
-    public void Durations_keep_their_hours()
+    public void DurationsKeepTheirHours()
     {
         Assert.Equal("01:02:03", DocxExporter.FormatDuration(new TimeSpan(1, 2, 3)));
         Assert.Equal("26:00:00", DocxExporter.FormatDuration(TimeSpan.FromHours(26)));
@@ -249,7 +349,7 @@ public class DocxExporterTests
     }
 
     [Fact]
-    public void Values_that_look_like_labels_are_not_taken_for_labels()
+    public void ValuesThatLookLikeLabelsAreNotTakenForLabels()
     {
         var dcp = MakeDcp(1);
         dcp.TitoloItaliano = "del";
@@ -271,7 +371,7 @@ public class DocxExporterTests
     }
 
     [Fact]
-    public void Missing_label_names_the_label()
+    public void MissingLabelNamesTheLabel()
     {
         var table = new Table(new TableRow(new TableCell(new Paragraph(new Run(new Text("Something else"))))));
         var ex = Assert.Throws<ExportException>(() => new FormTable(table).SetAfter("Uorg", "1", LabelMatch.Exact));
@@ -279,11 +379,66 @@ public class DocxExporterTests
     }
 
     [Fact]
-    public void Exporter_metadata()
+    public void ExporterMetadata()
     {
         var e = new DocxExporter();
         Assert.Equal("docx", e.Id);
         Assert.Equal(".docx", e.FileExtension);
+    }
+
+    /// <summary>
+    /// Cells are found by their label, not their position: a reworked template with moved rows, an extra row and other
+    /// column spans is filled correctly.
+    /// </summary>
+    [Fact]
+    public void AReworkedTemplateIsFilledByLabel()
+    {
+        using var template = ChangedTemplate(table =>
+        {
+            // Sottotitolo above Titolo originale
+            var originale = RowWith(table, "Titolo originale");
+            var sottotitolo = RowWith(table, "Sottotitolo");
+            sottotitolo.Remove();
+            table.InsertBefore(sottotitolo, originale);
+
+            // An empty row above the music rows
+            table.InsertBefore(new TableRow(new TableCell(new Paragraph())), RowWith(table, "N. progr."));
+
+            // The value row under the first labels split differently: Fornitore's 13 columns as 6 + 7. Direzione's value
+            // is then the third cell of that row, not the second.
+            var values = table.Elements<TableRow>().ElementAt(1);
+            var first = values.Elements<TableCell>().First();
+            first.TableCellProperties!.GridSpan = new GridSpan { Val = 6 };
+            values.InsertAfter(new TableCell(new TableCellProperties(new GridSpan { Val = 7 }), new Paragraph()), first);
+        });
+        var dcp = MakeDcp(3);
+        using var output = new MemoryStream();
+
+        new DocxExporter().Export(dcp, Company, output, template);
+
+        var rows = RowsOf(Tables(output.ToArray())[0]);
+        Assert.Equal(["Müller Produktionen GmbH", ""], rows[1][..2]);
+        Assert.Contains("PROG. L. TED.", rows[1][2], StringComparison.Ordinal);
+        Assert.Equal("05.01.2026", rows[1][3]);
+        Assert.Equal("Gedanken über Stille", After(rows, "Titolo originale"));
+        Assert.Equal("Süße Träume", After(rows, "Sottotitolo"));
+        Assert.Equal("01:02:03", After(rows, "Durata puntata"));
+        var music = MusicRows(Tables(output.ToArray())[0]);
+        Assert.Equal(["1", "ML", "SF", "Täg Ölé 001"], music[0][..4]);
+        Assert.Equal(["4", "", "", ""], music[3][..4]);
+    }
+
+    [Fact]
+    public void ATemplateWithoutALabelNamesTheLabel()
+    {
+        using var template = ChangedTemplate(table =>
+        {
+            var uorg = table.Descendants<TableCell>().First(c => Norm(c.InnerText) == "Uorg");
+            uorg.Descendants<Text>().First().Text = "Codice";
+        });
+
+        var ex = Assert.Throws<ExportException>(() => new DocxExporter().Export(MakeDcp(1), Company, new MemoryStream(), template));
+        Assert.Contains("\"Uorg\"", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

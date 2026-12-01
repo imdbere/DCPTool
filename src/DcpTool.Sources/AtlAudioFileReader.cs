@@ -14,15 +14,22 @@ public sealed class AtlAudioFileReader : IAudioFileReader
     // tags, so we can split the values apart again without mangling names that contain '/' or ';'.
     private const char ValueSeparator = '\u001F';
 
-    static AtlAudioFileReader()
-    {
-        Settings.DisplayValueSeparator = ValueSeparator;
-    }
-
     public bool IsAudioFile(string path) => Extensions.Contains(Path.GetExtension(path));
 
     public AudioFile Read(string path)
     {
+        // ATL.Settings is global to the process. Set before each read rather than once in a static constructor, so
+        // nothing else that uses ATL can make the composers come back joined into one value. A file without a title
+        // tag keeps an empty title, as in v1, instead of ATL's default of the file name.
+        Settings.DisplayValueSeparator = ValueSeparator;
+        Settings.UseFileNameWhenNoTitle = false;
+
+        // ATL doesn't throw for a missing file, it returns an empty track
+        if (!File.Exists(path))
+        {
+            throw new ImportException("The file does not exist.") { Code = "audio-unreadable" };
+        }
+
         Track track;
         try
         {

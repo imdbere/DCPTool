@@ -106,13 +106,20 @@ https://claude.ai/artifact/ERPGZZFu1X9yVLFqvCZmdz
 - **Window.** A collapsible left drawer, the main panel with a programme strip on top and the table of
   songs, and two large areas at the bottom: **Add** (step 2) and **Export or upload** (step 4). The areas
   never move; the current step's area has a highlighted background, and clicking an area switches step.
+- **Light and dark.** One set of colour tokens with a light and a dark value (design board "Themes",
+  `src/DcpTool.App/Themes`); Einstellungen › Erscheinungsbild: Hell, Dunkel, System (default, follows the OS live).
+  Windows draws the file dialogs itself, so they follow Windows, not the app.
 - **Drawer (step 1).** Collapsible lists *Presets* and *Recent*; at the bottom *Open library folder*
-  (opens it in Explorer/Finder) and *Settings*. No library browser in the app.
+  (opens it in Explorer/Finder) and *Settings*. No library browser in the app. Right-click on a recent DCP:
+  *Show in folder*, *Copy as new DCP*, *Save as preset*, *Delete…* (with a confirmation; Recycle Bin on Windows).
+  This deliberately duplicates the ▾ of Speichern (which also got *Delete…*): the ▾ acts on the open DCP, the
+  right-click on any DCP of the list without opening it first. Keep the two menus' wording and order the same.
 - **Add area (step 2).** Drop songs or a timeline; *Add*, or a click anywhere on the area (Enter / Space
   when it has the focus), opens the file dialog; *How?* (the prominent button) opens the guide.
 - **Guide.** Takes over the main panel; the drawer lists the ways to add songs (DaVinci timeline,
   musicmedia.it, Artlist with cue sheets, other providers), each with steps, conditions and
-  troubleshooting. We write the texts.
+  troubleshooting. A bar of all chapters sits above the text too, because the list in the drawer was hard to
+  find. We write the texts.
 - **Table (step 3).** Works like today; a question mark next to some headers opens the field help.
   No validation marks in the table.
 - **Export page (step 4).** Sections *RAI* (Verify, Upload, show log; after an upload the DCP number and
@@ -170,6 +177,10 @@ whole Add area opens the file dialog. The table has faint column lines (grey 200
 and the ? of a header stays on the height of its first line when the name wraps.
 
 ## M4: Timeline import
+
+Status: built (see `doc/davinci-timeline.md`). Open: one check of disabled clips and muted tracks in Resolve; a real
+FCP 7 XML / OTIO export of a master before writing a fallback reader; "pick the project folder" when files aren't
+found automatically; the comparison with two hand-made DCPs below.
 
 Goal: G1. Drop the master timeline, get the finished music list. The approach is proven by the Ablauf
 builder prototype (`TestingEquipment/AblaufBuilderSkill.md`, `TestingEquipment/TimelineAnalyzer`); this

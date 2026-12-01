@@ -20,10 +20,10 @@ public partial class MainWindow : Window
     private const double FieldMinWidth = 180;
     private const double FieldSpacing = 16;
 
-    private Button SaveMoreButton = null!;
-    private TextBox BroadcastDateBox = null!;
-    private WrapPanel FieldsPanel = null!;
-    private SongsView Songs = null!;
+    private Button _saveMoreButton = null!;
+    private TextBox _broadcastDateBox = null!;
+    private WrapPanel _fieldsPanel = null!;
+    private SongsView _songs = null!;
     private readonly DispatcherTimer _dragLeave = new() { Interval = TimeSpan.FromMilliseconds(120) };
 
     // The user answered the prompt about unsaved changes (or there were none): the next Closing goes through
@@ -33,10 +33,10 @@ public partial class MainWindow : Window
     private void InitializeComponent()
     {
         AvaloniaXamlLoader.Load(this);
-        SaveMoreButton = this.FindControl<Button>("SaveMoreButton")!;
-        BroadcastDateBox = this.FindControl<TextBox>("BroadcastDateBox")!;
-        FieldsPanel = this.FindControl<WrapPanel>("FieldsPanel")!;
-        Songs = this.FindControl<SongsView>("Songs")!;
+        _saveMoreButton = this.FindControl<Button>("SaveMoreButton")!;
+        _broadcastDateBox = this.FindControl<TextBox>("BroadcastDateBox")!;
+        _fieldsPanel = this.FindControl<WrapPanel>("FieldsPanel")!;
+        _songs = this.FindControl<SongsView>("Songs")!;
     }
 
     public MainWindow()
@@ -57,10 +57,10 @@ public partial class MainWindow : Window
         };
         Closing += OnClosing;
         Activated += (_, _) => Vm?.OnWindowActivated();
-        SaveMoreButton.Click += (_, _) => ShowSaveMenu();
+        _saveMoreButton.Click += (_, _) => ShowSaveMenu();
 
         // The programme's fields fill the width in columns of at least 180 px
-        FieldsPanel.SizeChanged += (_, _) => LayOutFields();
+        _fieldsPanel.SizeChanged += (_, _) => LayOutFields();
         DataContextChanged += (_, _) =>
         {
             if (Vm is not { } vm)
@@ -70,7 +70,7 @@ public partial class MainWindow : Window
 
             vm.CommitPendingEdits = () =>
             {
-                Songs.CommitEdit();
+                _songs.CommitEdit();
                 // Text boxes write their value when they lose the focus
                 if (FocusManager?.GetFocusedElement() is TextBox box)
                 {
@@ -79,8 +79,8 @@ public partial class MainWindow : Window
             };
             vm.FocusBroadcastDate = () => Dispatcher.UIThread.Post(() =>
             {
-                BroadcastDateBox.Focus();
-                BroadcastDateBox.SelectAll();
+                _broadcastDateBox.Focus();
+                _broadcastDateBox.SelectAll();
             }, DispatcherPriority.Background);
         };
     }
@@ -89,7 +89,7 @@ public partial class MainWindow : Window
 
     private void LayOutFields()
     {
-        var width = FieldsPanel.Bounds.Width;
+        var width = _fieldsPanel.Bounds.Width;
         if (width <= 0)
         {
             return;
@@ -97,9 +97,9 @@ public partial class MainWindow : Window
 
         var columns = Math.Max(1, (int)((width + FieldSpacing) / (FieldMinWidth + FieldSpacing)));
         var itemWidth = Math.Floor((width - (columns - 1) * FieldSpacing) / columns);
-        if (double.IsNaN(FieldsPanel.ItemWidth) || Math.Abs(FieldsPanel.ItemWidth - itemWidth) > 0.5)
+        if (double.IsNaN(_fieldsPanel.ItemWidth) || Math.Abs(_fieldsPanel.ItemWidth - itemWidth) > 0.5)
         {
-            FieldsPanel.ItemWidth = itemWidth;
+            _fieldsPanel.ItemWidth = itemWidth;
         }
     }
 
@@ -148,7 +148,7 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>The ▾ of the save button: Speichern unter…, Kopie als neuer DCP, Als Sendung speichern.</summary>
+    /// <summary>The ▾ of the save button: Speichern unter…, Kopie als neuer DCP, Als Vorlage speichern, Löschen….</summary>
     private void ShowSaveMenu()
     {
         if (Vm is not { } vm)
@@ -159,8 +159,9 @@ public partial class MainWindow : Window
         var saveAs = new MenuItem { Header = MenuHeader.WithKey(Loc.Get("Save_As"), Loc.Get("Save_AsKey")), Command = vm.SaveAsCommand };
         var copy = new MenuItem { Header = Loc.Get("Save_CopyAsNew"), Command = vm.CopyAsNewCommand };
         var preset = new MenuItem { Header = Loc.Get("Save_AsPreset"), Command = vm.SaveAsPresetCommand, IsEnabled = vm.HasLibrary };
-        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight, Items = { saveAs, copy, new Separator(), preset } };
-        menu.ShowAt(SaveMoreButton);
+        var delete = new MenuItem { Header = Loc.Get("Dcp_Delete"), Command = vm.DeleteDocumentCommand, IsEnabled = vm.FilePath is not null };
+        var menu = new MenuFlyout { Placement = PlacementMode.BottomEdgeAlignedRight, Items = { saveAs, copy, new Separator(), preset, new Separator(), delete } };
+        menu.ShowAt(_saveMoreButton);
     }
 
     // ---------------------------------------------------------------- drop anywhere

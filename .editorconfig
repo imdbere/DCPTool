@@ -1,0 +1,220 @@
+# Code style and analyzer settings for DCP Tool v2.
+# Style rules show up in the build (EnforceCodeStyleInBuild) and are applied by `dotnet format`.
+# Severity: warning and error fail the CI build (TreatWarningsAsErrors when CI=true, see src/Directory.Build.props);
+# locally they are only warnings. suggestion and silent show in the IDE only.
+# Since .NET 9 the build respects `option = value:severity`, except for naming rules: those need
+# dotnet_diagnostic.IDE1006.severity (below).
+root = true
+
+[*]
+indent_style = space
+indent_size = 4
+# LF everywhere, like .gitattributes (eol=lf): dotnet format would otherwise insert CRLF on Windows
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{csproj,props,targets,xml,axaml,xaml,json,yml,yaml,resx,slnx}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+# v1 sources, compiled unchanged by tests/DcpTool.Legacy: never analyse or reformat them.
+[DCP-Tool/**.cs]
+generated_code = true
+dotnet_analyzer_diagnostic.severity = none
+
+[*.cs]
+
+#### Formatting ####
+
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+csharp_new_line_before_members_in_object_initializers = false
+csharp_new_line_before_members_in_anonymous_types = false
+csharp_new_line_between_query_expression_clauses = true
+csharp_indent_case_contents = true
+csharp_indent_switch_labels = true
+csharp_indent_labels = one_less_than_current
+csharp_space_after_cast = false
+csharp_space_after_keywords_in_control_flow_statements = true
+csharp_preserve_single_line_statements = true
+csharp_preserve_single_line_blocks = true
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+
+#### Language conventions ####
+
+# Namespaces and usings
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_using_directive_placement = outside_namespace:warning
+dotnet_style_namespace_match_folder = false
+
+# var
+csharp_style_var_for_built_in_types = true:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = true:suggestion
+
+# this. and predefined types
+dotnet_style_qualification_for_field = false:warning
+dotnet_style_qualification_for_property = false:warning
+dotnet_style_qualification_for_method = false:warning
+dotnet_style_qualification_for_event = false:warning
+dotnet_style_predefined_type_for_locals_parameters_members = true:warning
+dotnet_style_predefined_type_for_member_access = true:warning
+
+# Modifiers
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
+dotnet_style_readonly_field = true:warning
+csharp_preferred_modifier_order = public,private,protected,internal,file,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,required,volatile,async:warning
+
+# Braces and blocks
+csharp_prefer_braces = when_multiline:suggestion
+csharp_prefer_simple_using_statement = true:suggestion
+csharp_style_prefer_primary_constructors = true:suggestion
+
+# Expressions
+dotnet_style_object_initializer = true:suggestion
+dotnet_style_collection_initializer = true:suggestion
+dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
+dotnet_style_coalesce_expression = true:suggestion
+dotnet_style_null_propagation = true:suggestion
+dotnet_style_prefer_is_null_check_over_reference_equality_method = true:warning
+dotnet_style_prefer_auto_properties = true:suggestion
+dotnet_style_prefer_conditional_expression_over_assignment = true:silent
+dotnet_style_prefer_conditional_expression_over_return = true:silent
+dotnet_style_explicit_tuple_names = true:warning
+csharp_style_throw_expression = true:suggestion
+csharp_style_inlined_variable_declaration = true:suggestion
+csharp_style_deconstructed_variable_declaration = true:suggestion
+csharp_style_prefer_switch_expression = true:suggestion
+csharp_style_prefer_pattern_matching = true:suggestion
+csharp_style_pattern_matching_over_is_with_cast_check = true:warning
+csharp_style_pattern_matching_over_as_with_null_check = true:warning
+csharp_style_prefer_not_pattern = true:suggestion
+csharp_style_prefer_null_check_over_type_check = true:suggestion
+csharp_style_conditional_delegate_call = true:suggestion
+csharp_style_prefer_index_operator = true:suggestion
+csharp_style_prefer_range_operator = true:suggestion
+csharp_style_implicit_object_creation_when_type_is_apparent = true:suggestion
+csharp_style_prefer_utf8_string_literals = true:suggestion
+
+# Expression-bodied members: allowed, not required
+csharp_style_expression_bodied_methods = when_on_single_line:silent
+csharp_style_expression_bodied_constructors = false:silent
+csharp_style_expression_bodied_operators = when_on_single_line:silent
+csharp_style_expression_bodied_properties = true:suggestion
+csharp_style_expression_bodied_indexers = true:suggestion
+csharp_style_expression_bodied_accessors = true:suggestion
+csharp_style_expression_bodied_lambdas = true:silent
+csharp_style_expression_bodied_local_functions = when_on_single_line:silent
+
+# Unused code
+dotnet_code_quality_unused_parameters = non_public:suggestion
+csharp_style_unused_value_expression_statement_preference = discard_variable:silent
+csharp_style_unused_value_assignment_preference = discard_variable:suggestion
+
+#### Naming ####
+
+# Interfaces: IPascalCase
+dotnet_naming_rule.interfaces_begin_with_i.severity = warning
+dotnet_naming_rule.interfaces_begin_with_i.symbols = interfaces
+dotnet_naming_rule.interfaces_begin_with_i.style = prefix_i
+dotnet_naming_symbols.interfaces.applicable_kinds = interface
+dotnet_naming_style.prefix_i.required_prefix = I
+dotnet_naming_style.prefix_i.capitalization = pascal_case
+
+# Type parameters: TPascalCase
+dotnet_naming_rule.type_parameters_begin_with_t.severity = warning
+dotnet_naming_rule.type_parameters_begin_with_t.symbols = type_parameters
+dotnet_naming_rule.type_parameters_begin_with_t.style = prefix_t
+dotnet_naming_symbols.type_parameters.applicable_kinds = type_parameter
+dotnet_naming_style.prefix_t.required_prefix = T
+dotnet_naming_style.prefix_t.capitalization = pascal_case
+
+# Constants and static readonly fields: PascalCase (listed before the private field rule so they win)
+dotnet_naming_rule.constants_are_pascal_case.severity = warning
+dotnet_naming_rule.constants_are_pascal_case.symbols = constants
+dotnet_naming_rule.constants_are_pascal_case.style = pascal_case
+dotnet_naming_symbols.constants.applicable_kinds = field, local
+dotnet_naming_symbols.constants.required_modifiers = const
+
+dotnet_naming_rule.static_readonly_fields_are_pascal_case.severity = warning
+dotnet_naming_rule.static_readonly_fields_are_pascal_case.symbols = static_readonly_fields
+dotnet_naming_rule.static_readonly_fields_are_pascal_case.style = pascal_case
+dotnet_naming_symbols.static_readonly_fields.applicable_kinds = field
+dotnet_naming_symbols.static_readonly_fields.required_modifiers = static, readonly
+
+# Private and internal instance fields: _camelCase
+dotnet_naming_rule.private_fields_are_underscore_camel_case.severity = warning
+dotnet_naming_rule.private_fields_are_underscore_camel_case.symbols = private_fields
+dotnet_naming_rule.private_fields_are_underscore_camel_case.style = underscore_camel_case
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private, internal, private_protected
+dotnet_naming_style.underscore_camel_case.required_prefix = _
+dotnet_naming_style.underscore_camel_case.capitalization = camel_case
+
+# Types and members: PascalCase
+dotnet_naming_rule.types_and_members_are_pascal_case.severity = warning
+dotnet_naming_rule.types_and_members_are_pascal_case.symbols = types_and_members
+dotnet_naming_rule.types_and_members_are_pascal_case.style = pascal_case
+dotnet_naming_symbols.types_and_members.applicable_kinds = namespace, class, struct, enum, delegate, method, property, event, local_function
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+# Parameters and locals: camelCase
+dotnet_naming_rule.parameters_and_locals_are_camel_case.severity = warning
+dotnet_naming_rule.parameters_and_locals_are_camel_case.symbols = parameters_and_locals
+dotnet_naming_rule.parameters_and_locals_are_camel_case.style = camel_case
+dotnet_naming_symbols.parameters_and_locals.applicable_kinds = parameter, local
+dotnet_naming_style.camel_case.capitalization = camel_case
+
+#### Analyzer severities ####
+
+# Naming rules above: their own severity only counts in the IDE, this makes the build report them
+dotnet_diagnostic.IDE1006.severity = warning
+# Unused usings (needs GenerateDocumentationFile, see Directory.Build.props)
+dotnet_diagnostic.IDE0005.severity = warning
+# Missing XML doc comments: documentation is not required, and neither is documenting every parameter
+# once one is. Wrong ones still warn: CS1572 (param tag for a parameter that doesn't exist), CS1574/CS0419 (cref).
+dotnet_diagnostic.CS1591.severity = none
+dotnet_diagnostic.CS1573.severity = none
+# Unnecessary casts, unused private members
+dotnet_diagnostic.IDE0004.severity = warning
+dotnet_diagnostic.IDE0051.severity = warning
+dotnet_diagnostic.IDE0052.severity = warning
+# Identifiers that are keywords in other .NET languages (VB): irrelevant for a C#-only app
+dotnet_diagnostic.CA1716.severity = none
+# "Could be static": not for public members, which views bind to (bindings need instance properties)
+dotnet_code_quality.CA1822.api_surface = private, internal
+
+#### Meziantou.Analyzer ####
+# Kept: culture and string comparison (the app runs in German and Italian and talks to an Italian portal),
+# regex timeouts (patterns run on HTML from RAI), async void lambdas, lost inner exceptions.
+# Off: rules about taste or that don't fit a desktop app.
+# ConfigureAwait(false): the view models need the UI context; the library code is only called from there
+dotnet_diagnostic.MA0004.severity = none
+# string == string is already ordinal
+dotnet_diagnostic.MA0006.severity = none
+# File name must match type name / type name must not match namespace (App in DcpTool.App)
+dotnet_diagnostic.MA0048.severity = none
+dotnet_diagnostic.MA0049.severity = none
+# Method length, collection abstractions in signatures, RegexOptions.ExplicitCapture
+dotnet_diagnostic.MA0051.severity = none
+dotnet_diagnostic.MA0016.severity = none
+dotnet_diagnostic.MA0023.severity = none
+
+[src/DcpTool.App/**.cs]
+# Event handlers are async void by convention; their exceptions reach the app's crash handler (App.axaml.cs)
+dotnet_diagnostic.MA0147.severity = none
+
+[tests/**.cs]
+# Test names like Upload_FailsWhenNoAutori are the xUnit convention
+dotnet_naming_rule.types_and_members_are_pascal_case.severity = none
+dotnet_diagnostic.CA1707.severity = none
+# Comparers for sorting and de-duplicating in assertions, and regex timeouts on fixed fixture text: noise in tests.
+# The culture rules (CA1305, CA1310, MA0011, MA0074) stay on: a culture-dependent test is a flaky test.
+dotnet_diagnostic.MA0002.severity = none
+dotnet_diagnostic.MA0009.severity = none

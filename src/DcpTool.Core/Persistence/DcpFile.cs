@@ -42,7 +42,9 @@ public static class DcpFile
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static DcpFileContent Load(string path)
+    /// <param name="path">The file.</param>
+    /// <param name="time">Gives the broadcast date of a 0.x file that has none: today, like a new DCP.</param>
+    public static DcpFileContent Load(string path, TimeProvider? time = null)
     {
         string json;
         try
@@ -56,7 +58,7 @@ public static class DcpFile
 
         try
         {
-            return Parse(json);
+            return Parse(json, time);
         }
         catch (DcpFileException ex)
         {
@@ -64,7 +66,9 @@ public static class DcpFile
         }
     }
 
-    public static DcpFileContent Parse(string json)
+    /// <param name="json">The file's content.</param>
+    /// <param name="time">Gives the broadcast date of a 0.x file that has none: today, like a new DCP.</param>
+    public static DcpFileContent Parse(string json, TimeProvider? time = null)
     {
         JsonDocument document;
         try
@@ -95,7 +99,7 @@ public static class DcpFile
 
             if (LegacyDcpReader.LooksLikeLegacy(root))
             {
-                return new DcpFileContent(Normalize(LegacyDcpReader.Read(root)), 1);
+                return new DcpFileContent(Normalize(LegacyDcpReader.Read(root, time)), 1);
             }
 
             throw new DcpFileException("This is not a DCP file.");

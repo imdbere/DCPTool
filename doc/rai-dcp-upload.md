@@ -89,6 +89,37 @@ Padding lines have empty Genere SIAE, Tipo generazione, Marca and Edizione. Thei
 
 `GetSearchFormData` holds the field set of the search page (`RicercaDCP.aspx`). It isn't used.
 
+## v2 client (`DcpTool.Rai.RaiClient`)
+
+The protocol above is unchanged. What v2 adds, and what the diagnostics of real uploads (2026-11-16) showed.
+
+### What the portal answers
+
+- Login: a wrong password is a 302 to `welcome.cgi?p=failed` (the sign-in page with "Invalid username or password"); too many sessions is a 302 to `welcome.cgi?p=user-confirm` (the page with `DSIDFormDataStr` and `postfixSID_1`); success is a 302 to `/dana/user/#` with the `DSID` cookie.
+- The first save after opening a form (the empty one, or a DCP's address) answers 302 to `/,DanaInfo=dcpnet.intranet.rai.it+DettaglioDCP.aspx?codice_dcp=178811100`: the intranet host in plain text, not masked. A save after a save answers 200 with the form directly. The page shows the code as `1788111-00` in `Label_CodiceDCP`.
+- RAI shows the titles exactly as they were sent (mixed case, commas).
+
+`tests/DcpTool.Rai.Tests/FakePortal` imitates this in its `realisticRedirects` mode; synthetic copies of the two login pages are in `Fixtures/portal`.
+
+### When lines count as saved
+
+A block counts as saved only when RAI's answer is its form showing the DCP. Everything else fails the upload before the block is counted: HTTP status 400 or more, the sign-in page, RAI's message bar, more than 10 redirects in a row, and a page with neither `__VIEWSTATE` nor a DCP code (a VPN notice, an error page with status 200). An error when opening the form (status 400 or more) stops the upload before anything is sent, and is never reported as a deleted draft.
+
+### Partial uploads
+
+When RAI has saved at least one block and the upload then fails, the error carries `PartialUpload` (an `UploadRecord` with the DCP's address, `LinesSaved`, `Complete = false`), which the app saves into the `.dcp` at once. That includes a cancellation: `RaiErrorKind.Cancelled`, with the `OperationCanceledException` as inner exception. A failure or cancellation before RAI confirmed any block has no record (a cancellation stays a plain `OperationCanceledException`).
+
+`LinesSaved` is what RAI confirmed. A POST that was cancelled or timed out may have been saved too, so it is a lower bound; resuming sends that block again, which saves the same rows again.
+
+The next upload of a DCP with a partial record continues that DCP: it opens the record's address and starts at the block that holds line `LinesSaved + 1` (every POST still carries all lines, so corrected lines are saved again). The address must be a DCP in RAI's form on the configured portal: same scheme, host and port, no user info, the path `/,DanaInfo=<host>+DettaglioDCP.aspx` with RAI's DCP server as host (plain or masked), and a numeric `codice_dcp`. Anything else (a record without a DCP number, another host, another intranet host behind the VPN) is refused with `RaiException.DraftNotFound` before anything is sent, because starting a new DCP would create a second one at RAI and the form data must not go elsewhere. The user checks the DCP in RAI and chooses "Forget the earlier upload".
+
+### Open questions
+
+- **Lines deleted after a partial upload.** If the user deletes lines after RAI saved some, `LinesSaved` can exceed the line count. The upload then sends the last block of the shorter DCP padded with empty rows (Ruolo `PP`, no authors, Durata `00:00:00`), and nothing beyond it (`RaiClientTests.ResumeAfterLinesWereDeletedSendsTheLastBlockPadded`). Whether RAI deletes the rows it saved beyond the new end, keeps them, or saves the empty rows is unknown. Check it in RAI with a test DCP before relying on it; until then, tell users to correct such a DCP in RAI's form.
+- **Cancelling the first POST.** If the user cancels while the first POST is in flight, RAI may have created the DCP, but no record exists, so the next upload creates another. Only the user can check this in RAI.
+- **`+`, `#` and `%` in author names.** The author field is `count#Cognome%Nome#` with spaces as `+`, and v1 sent these characters unescaped (`Fixtures/parity/authors-with-separators.txt`). How RAI reads such a name is unknown; v2 keeps sending them unescaped (decided 2026-12-01).
+- **Third block.** Pages after a second save (rows `_ctl10` and later) have never been captured. Capture one at the next deliberate upload of 9 or more lines (`doc/releasing.md`).
+
 ## Word export
 
 `DocumentWriter` copies `dcp.docx` (the paper DCP as a Word table) and writes into fixed cells of the **fourth body element** (`body.ChildElements[3]`, the big table). `ChildElements` of a table row includes the `trPr` element, so cell index 1 is the first visible cell.

@@ -1,0 +1,26 @@
+<!-- Synthetic page, modelled on the portal's sign-in page after a wrong password
+     (GET /dana-na/auth/url_56/welcome.cgi?p=failed, status 200, reached by a 302 from login.cgi).
+     Only the structure the client reads is kept: the frmLogin form and the error text. -->
+<html lang="en">
+<head>
+<title>Portal sign-in</title>
+<link rel="icon" href="/dana-na/auth/welcome.cgi?p=favIcon&signinId=url_56" type="image/png">
+</head>
+<body onload="FinishLoad(1);">
+<div class="signin-container_eup" id="signin-container-eup">
+  <div class="signin-right-content_eup">
+    <form class="signin-right-form-container_eup" name="frmLogin" action="login.cgi" method="POST" autocomplete="off">
+      <input id="tz_offset_5" type="hidden" name="tz_offset">
+      <input id="client_mac" type="hidden" name="clientMAC" value="">
+      <div id="table_LoginPage_4" class="brcd-snackbar">
+        <span class="brcd-snackbar__message">Invalid username or password. Please re-enter your user information.</span>
+      </div>
+      <input id="username" type="text" name="username" aria-label="Username">
+      <input id="password" type="password" name="password" aria-label="Password">
+      <input id="realm_16" type="hidden" name="realm" value="ADonly">
+      <button type="submit" id="btnSubmit_6" name="btnSubmit">Entra</button>
+    </form>
+  </div>
+</div>
+</body>
+</html>

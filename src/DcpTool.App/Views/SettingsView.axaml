@@ -10,18 +10,18 @@
       <Setter Property="Padding" Value="16,0" />
       <Setter Property="CornerRadius" Value="6" />
       <Setter Property="FontWeight" Value="Medium" />
-      <Setter Property="Foreground" Value="{StaticResource Grey900}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dcp.Text}" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.segment:pointerover">
-      <Setter Property="Background" Value="{StaticResource Grey100}" />
+      <Setter Property="Background" Value="{DynamicResource Dcp.DrawerHover}" />
     </Style>
     <Style Selector="Button.segment.selected">
-      <Setter Property="Background" Value="{StaticResource Sheet}" />
+      <Setter Property="Background" Value="{DynamicResource Dcp.Seg}" />
     </Style>
     <Style Selector="Button.segment.selected /template/ Border#PART_Border">
-      <Setter Property="BoxShadow" Value="0 1 2 0 #2414171D" />
+      <Setter Property="BoxShadow" Value="{DynamicResource Dcp.ShadowSm}" />
     </Style>
     <Style Selector="TextBox.setting">
       <Setter Property="Height" Value="36" />
@@ -48,7 +48,7 @@
         <TextBlock Classes="secondary" Text="{l:Tr Settings_LibraryHint}" TextWrapping="Wrap" />
       </StackPanel>
 
-      <Rectangle Height="1" Fill="{StaticResource Grey200}" />
+      <Rectangle Height="1" Fill="{DynamicResource Dcp.Line1}" />
 
       <StackPanel Spacing="12">
         <TextBlock Classes="h3" Text="{l:Tr Settings_Rai}" />
@@ -70,11 +70,11 @@
         <TextBlock Classes="meta" Text="{Binding PasswordNote}" TextWrapping="Wrap" />
       </StackPanel>
 
-      <Rectangle Height="1" Fill="{StaticResource Grey200}" />
+      <Rectangle Height="1" Fill="{DynamicResource Dcp.Line1}" />
 
       <StackPanel Spacing="10">
         <TextBlock Classes="h3" Text="{l:Tr Settings_Language}" />
-        <Border HorizontalAlignment="Left" Padding="3" CornerRadius="8" Background="{StaticResource Grey150}">
+        <Border HorizontalAlignment="Left" Padding="3" CornerRadius="8" Background="{DynamicResource Dcp.Ground}">
           <ItemsControl ItemsSource="{Binding Languages}">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate>
@@ -94,7 +94,30 @@
         <TextBlock Classes="secondary" Text="{l:Tr Settings_LanguageHint}" TextWrapping="Wrap" />
       </StackPanel>
 
-      <Rectangle Height="1" Fill="{StaticResource Grey200}" />
+      <Rectangle Height="1" Fill="{DynamicResource Dcp.Line1}" />
+
+      <!-- Erscheinungsbild: Hell, Dunkel, System; applies at once -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="h3" Text="{l:Tr Settings_Appearance}" />
+        <Border HorizontalAlignment="Left" Padding="3" CornerRadius="8" Background="{DynamicResource Dcp.Ground}">
+          <ItemsControl ItemsSource="{Binding Appearances}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="2" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:AppearanceOption">
+                <Button Classes="plain segment" Classes.selected="{Binding IsSelected}" Content="{Binding Name}"
+                        Command="{Binding $parent[ItemsControl].((vm:SettingsPageViewModel)DataContext).SelectAppearanceCommand}" CommandParameter="{Binding}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+        <TextBlock Classes="secondary" Text="{l:Tr Settings_AppearanceHint}" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <Rectangle Height="1" Fill="{DynamicResource Dcp.Line1}" />
 
       <!-- Fornitore, Compilatore, Legale rappresentante, Sede, Rete, Genere SIAE, Ruolo and Tipo generazione are the
            terms of RAI's forms and stay as they are in every language -->
@@ -131,7 +154,7 @@
         </Grid>
       </StackPanel>
 
-      <Rectangle Height="1" Fill="{StaticResource Grey200}" />
+      <Rectangle Height="1" Fill="{DynamicResource Dcp.Line1}" />
 
       <StackPanel Spacing="12">
         <TextBlock Classes="h3" Text="{l:Tr Settings_NewLines}" />
@@ -151,7 +174,7 @@
         </Grid>
       </StackPanel>
 
-      <Rectangle Height="1" Fill="{StaticResource Grey200}" />
+      <Rectangle Height="1" Fill="{DynamicResource Dcp.Line1}" />
 
       <StackPanel Spacing="10">
         <TextBlock Classes="h3" Text="{l:Tr Settings_Updates}" />

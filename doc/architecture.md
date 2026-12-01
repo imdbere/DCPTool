@@ -1,4 +1,6 @@
-# Architecture
+# Architecture of v1
+
+> This document describes **v1** (`DCP-Tool/`, `DCP-Tool.sln`), the WPF app in production. The v2 rewrite (`DcpTool.sln`, `src/`, `tests/`) is a different structure with test projects for every library; it is described in `CLAUDE.md` ("v2 rewrite"), [roadmap.md](roadmap.md) and [rewrite-notes.md](rewrite-notes.md). "No test project" below is true of v1 only.
 
 DCP Tool is a single-project WPF desktop app for Windows (`net6.0-windows`), about 1,800 lines of C# (1,300 before the Artlist import). There is no MVVM layer, no dependency injection and no test project. Most logic sits in `MainWindow.xaml.cs` and a few static helpers.
 

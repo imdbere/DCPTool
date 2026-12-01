@@ -218,8 +218,8 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
   <data name="Issue_LineDurataTooLong" xml:space="preserve">
     <value>La Durata deve essere inferiore a 24 ore.</value>
   </data>
-  <data name="Issue_LineEdizioneSet" xml:space="preserve">
-    <value>Edizione è compilata. RAI accetta solo editori che conosce; nel dubbio lasciarla vuota.</value>
+  <data name="Issue_LineEdizioneUnknown" xml:space="preserve">
+    <value>L&apos;Edizione «{0}» non è tra gli editori che DCP Tool conosce dall&apos;elenco RAI. RAI rifiuta gli editori che non conosce; nel dubbio lasciarla vuota.</value>
   </data>
   <data name="Issue_LineGenereMissing" xml:space="preserve">
     <value>Genere SIAE è vuoto.</value>
@@ -260,6 +260,12 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
   <data name="Issue_PartialUpload" xml:space="preserve">
     <value>Il caricamento è incompleto: RAI ha salvato {0} di {1} righe e questo DCP parziale esiste su RAI. Completarlo o eliminarlo nella ricerca DCP di RAI prima di caricare di nuovo, altrimenti viene creato un secondo DCP.</value>
   </data>
+  <data name="Issue_TrasmissioneOutOfRange" xml:space="preserve">
+    <value>La Data trasmissione {0:d} non è compresa tra il {1} e il {2}.</value>
+  </data>
+  <data name="Issue_RegistrazioneOutOfRange" xml:space="preserve">
+    <value>La Data registrazione {0:d} non è compresa tra il {1} e il {2}.</value>
+  </data>
   <data name="Issue_RegistrazioneAfterTrasmissione" xml:space="preserve">
     <value>La Data registrazione è successiva alla Data trasmissione.</value>
   </data>
@@ -286,9 +292,6 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
   </data>
   <data name="Library_FolderMissing" xml:space="preserve">
     <value>La cartella dell&apos;archivio non esiste (più). Sceglierne un&apos;altra nelle Impostazioni, altrimenti verrà creata al salvataggio di un DCP.</value>
-  </data>
-  <data name="Menu_File" xml:space="preserve">
-    <value>_File</value>
   </data>
   <data name="Msg_Crash" xml:space="preserve">
     <value>Si è verificato un problema: {0}</value>
@@ -969,13 +972,13 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Timeline di DaVinci Resolve</value>
   </data>
   <data name="Guide_Timeline_Lead" xml:space="preserve">
-    <value>Il modo più rapido: tutti i brani della timeline vengono ripresi con i loro dati.</value>
+    <value>Il modo più rapido: esporta la timeline master da DaVinci Resolve e trascinala qui. Tutti i brani di library che contiene, anche nelle timeline annidate, arrivano con i loro dati e il tempo in cui si sentono. Funziona con musicmedia e Artlist.</value>
   </data>
   <data name="Guide_Timeline_Pre1" xml:space="preserve">
-    <value>I file musicali della timeline sono raggiungibili da questo PC.</value>
+    <value>I file musicali della timeline sono raggiungibili da questo PC (collega l'unità di rete).</value>
   </data>
   <data name="Guide_Timeline_Step1" xml:space="preserve">
-    <value>In DaVinci Resolve esporta la timeline: File › Esporta › Timeline…, formato .drt.</value>
+    <value>In DaVinci Resolve esporta la timeline master: File › Esporta › Timeline…, formato «DaVinci Resolve Timeline Files (*.drt)».</value>
   </data>
   <data name="Guide_Timeline_Shot1" xml:space="preserve">
     <value>Finestra di esportazione di DaVinci Resolve</value>
@@ -987,13 +990,13 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Il file viene trascinato sull'area</value>
   </data>
   <data name="Guide_Timeline_Step3" xml:space="preserve">
-    <value>La tabella si compila da sola. Controlla Durata e Autori.</value>
+    <value>Controlla le righe aggiunte. La Durata di ogni brano è il tempo in cui si sente, sommato su tutte le sue clip; la Durata in alto diventa la lunghezza della timeline.</value>
   </data>
   <data name="Guide_Timeline_Q1" xml:space="preserve">
     <value>Mancano dei brani</value>
   </data>
   <data name="Guide_Timeline_A1" xml:space="preserve">
-    <value>Alcuni file musicali si trovano su un'unità che questo PC non raggiunge. Collega l'unità e trascina di nuovo la timeline.</value>
+    <value>I loro file sono su un'unità che questo PC non raggiunge, oppure sono stati spostati dopo l'esportazione. Collega l'unità e trascina di nuovo la timeline. Se in DaVinci Resolve le clip erano offline, ricollegale lì ed esporta di nuovo la timeline.</value>
   </data>
   <data name="Guide_Timeline_Q2" xml:space="preserve">
     <value>Il file non viene accettato</value>
@@ -1005,13 +1008,13 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>I campi restano vuoti</value>
   </data>
   <data name="Guide_Timeline_A3" xml:space="preserve">
-    <value>Il file musicale non contiene dati. Scarica di nuovo il brano dal fornitore o compila i campi nella tabella.</value>
+    <value>Il file musicale non contiene dati, oppure non è stato trovato e la riga ha solo il titolo ricavato dal nome del file. Rendi raggiungibile il file e trascina di nuovo la timeline, scarica di nuovo il brano o compila i campi nella tabella.</value>
   </data>
   <data name="Guide_Musicmedia_Label" xml:space="preserve">
     <value>musicmedia.it</value>
   </data>
   <data name="Guide_Musicmedia_Lead" xml:space="preserve">
-    <value>I brani di musicmedia.it contengono già i loro dati nel file.</value>
+    <value>I brani di musicmedia.it contengono tutti i loro dati nel file: non serve altro.</value>
   </data>
   <data name="Guide_Musicmedia_Pre1" xml:space="preserve">
     <value>File originali di musicmedia.it, non convertiti.</value>
@@ -1038,16 +1041,16 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Artlist</value>
   </data>
   <data name="Guide_Artlist_Lead" xml:space="preserve">
-    <value>Artlist fornisce i dati come cue sheet del brano.</value>
+    <value>Per ogni brano Artlist fornisce un cue sheet con i dati che servono al DCP: autori, etichetta e numero di catalogo.</value>
   </data>
   <data name="Guide_Artlist_Pre1" xml:space="preserve">
-    <value>Il cue sheet si trova accanto al brano o viene trascinato insieme a esso.</value>
+    <value>Importante: il cue sheet si trova nella stessa cartella del brano ed entrambi mantengono il nome originale del file.</value>
   </data>
   <data name="Guide_Artlist_Step1" xml:space="preserve">
     <value>Scarica brano e cue sheet da Artlist.</value>
   </data>
   <data name="Guide_Artlist_Step2" xml:space="preserve">
-    <value>Trascina entrambi i file insieme qui sotto.</value>
+    <value>Trascina il brano su «Trascina qui brani o una timeline» qui sotto. Il suo cue sheet viene preso dalla stessa cartella, oppure trascinali insieme.</value>
   </data>
   <data name="Guide_Artlist_Shot2" xml:space="preserve">
     <value>Brano e cue sheet trascinati insieme</value>
@@ -1056,7 +1059,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Viene ripreso solo il titolo</value>
   </data>
   <data name="Guide_Artlist_A1" xml:space="preserve">
-    <value>Manca il cue sheet. Mettilo accanto al brano o trascinalo insieme a esso.</value>
+    <value>Il cue sheet manca o è stato rinominato. Mettilo accanto al brano con il nome originale, oppure trascinalo insieme al brano.</value>
   </data>
   <data name="Guide_Other_Label" xml:space="preserve">
     <value>Altri fornitori</value>
@@ -1071,7 +1074,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Trascina i file qui sotto o scegli «Aggiungi…».</value>
   </data>
   <data name="Guide_Other_Step2" xml:space="preserve">
-    <value>Compila i campi mancanti nella tabella.</value>
+    <value>Compila i campi mancanti nella tabella, Durata compresa.</value>
   </data>
   <data name="Guide_Other_Q1" xml:space="preserve">
     <value>I campi restano vuoti</value>
@@ -1246,5 +1249,113 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
   </data>
   <data name="Guide_Welcome_Again" xml:space="preserve">
     <value>Puoi riaprire questa guida in qualsiasi momento: fai clic su «{0}» nell'area «{1}» in basso. Un altro clic ti riporta ai tuoi brani.</value>
+  </data>
+  <data name="Status_UploadCancelledPartly" xml:space="preserve">
+    <value>Caricamento annullato dopo che la RAI aveva salvato {0} di {1} righe. Il DCP conserva questo stato e il prossimo caricamento lo continua presso la RAI.</value>
+  </data>
+  <data name="Export_UnexpectedFailure" xml:space="preserve">
+    <value>Il caricamento si è interrotto per un errore imprevisto ({0}). Non è noto se la RAI abbia salvato parte del DCP: controlla nella ricerca DCP della RAI prima di caricare di nuovo.</value>
+  </data>
+  <data name="Rai_Cancelled" xml:space="preserve">
+    <value>Il caricamento è stato annullato.</value>
+  </data>
+  <data name="Import_TimelineUnreadable" xml:space="preserve">
+    <value>Non è una timeline di DaVinci Resolve (.drt), oppure il file è danneggiato.</value>
+  </data>
+  <data name="Import_TimelineUnsupported" xml:space="preserve">
+    <value>Questa timeline di {0} è strutturata in un modo che DCP Tool non conosce ancora, quindi non è stato aggiunto nulla. Inviare il file .drt agli sviluppatori.</value>
+  </data>
+  <data name="Import_TimelineFileMissing" xml:space="preserve">
+    <value>Non trovato su questo PC (secondo la timeline {0}). La riga ha solo il titolo ricavato dal nome del file: collegare l'unità e trascinare di nuovo la timeline.</value>
+  </data>
+  <data name="Import_TimelineAudioMissing" xml:space="preserve">
+    <value>Non trovato su questo PC (secondo la timeline {0}), quindi non si può stabilire se sia musica.</value>
+  </data>
+  <data name="Import_TimelineDurataChanged" xml:space="preserve">
+    <value>Durata {0} → {1}, il tempo in cui il brano si sente nella timeline.</value>
+  </data>
+  <data name="Import_TimelineLineGone" xml:space="preserve">
+    <value>Non è più nella timeline «{0}». Eliminare la riga se la musica è stata tagliata.</value>
+  </data>
+  <data name="Import_TimelineSummary" xml:space="preserve">
+    <value>Timeline «{0}»: durata {1}, {2} file audio, di cui {3} musica.</value>
+  </data>
+  <data name="Import_TimelineNotMusic" xml:space="preserve">
+    <value>Non aggiunti, perché non riconosciuti come musica di library: {0}.</value>
+  </data>
+  <data name="Import_TimelineDisabledOnly" xml:space="preserve">
+    <value>Non conteggiati, perché solo in clip disattivate nella timeline: {0}.</value>
+  </data>
+  <data name="Import_TimelineNestedMissing" xml:space="preserve">
+    <value>Nel file mancano delle timeline annidate: {0}. Esportare di nuovo la timeline.</value>
+  </data>
+  <data name="Import_TimelineMulticamAudio" xml:space="preserve">
+    <value>L'audio delle clip multicam non viene esaminato: {0}. Aggiungere a mano la musica che contengono.</value>
+  </data>
+  <data name="Import_TimelineUnidentified" xml:space="preserve">
+    <value>Clip audio senza file: {0}. Aggiungere a mano la musica che contengono.</value>
+  </data>
+  <data name="Status_DurataFromTimeline" xml:space="preserve">
+    <value>Durata impostata a {0}, la lunghezza della timeline «{1}».</value>
+  </data>
+  <data name="Guide_Timeline_Pre2" xml:space="preserve">
+    <value>I brani Artlist hanno il loro cue sheet accanto, nella stessa cartella. Metti brani e cue sheet con il materiale di montaggio subito dopo averli scaricati.</value>
+  </data>
+  <data name="Guide_Timeline_Pre3" xml:space="preserve">
+    <value>Crea il DCP prima che il materiale di montaggio venga spostato o archiviato.</value>
+  </data>
+  <data name="Guide_Timeline_Step4" xml:space="preserve">
+    <value>Se trascini di nuovo la timeline, o una sua esportazione più recente, i suoi brani vengono aggiornati invece di essere aggiunti due volte.</value>
+  </data>
+  <data name="Guide_Timeline_Q4" xml:space="preserve">
+    <value>Manca l'audio originale o un jingle</value>
+  </data>
+  <data name="Guide_Timeline_A4" xml:space="preserve">
+    <value>Viene aggiunta solo musica di library di musicmedia e Artlist. Gli altri file audio della timeline sono elencati nella console; la musica di altre fonti si aggiunge trascinandone il file.</value>
+  </data>
+  <data name="Guide_Timeline_Q5" xml:space="preserve">
+    <value>Come viene calcolata la Durata?</value>
+  </data>
+  <data name="Guide_Timeline_A5" xml:space="preserve">
+    <value>Dalla timeline esportata e dalle parti delle timeline annidate che mostra: un brano che si sente su due tracce contemporaneamente conta una volta, le clip disattivate in DaVinci Resolve non contano e la somma viene arrotondata per eccesso al secondo intero.</value>
+  </data>
+  <data name="Recent_ShowInFolder" xml:space="preserve">
+    <value>Mostra nella cartella</value>
+  </data>
+  <data name="Dcp_Delete" xml:space="preserve">
+    <value>Elimina…</value>
+  </data>
+  <data name="Dlg_DeleteDcp" xml:space="preserve">
+    <value>Elimina DCP</value>
+  </data>
+  <data name="Msg_RecycleDcp" xml:space="preserve">
+    <value>Spostare il DCP «{0}» nel Cestino?</value>
+  </data>
+  <data name="Msg_DeleteDcp" xml:space="preserve">
+    <value>Eliminare definitivamente il DCP «{0}»?</value>
+  </data>
+  <data name="Guide_Step_Durata" xml:space="preserve">
+    <value>Inserisci nella tabella la Durata di ogni brano: per quanto tempo si sente nel programma.</value>
+  </data>
+  <data name="Guide_Q_Durata" xml:space="preserve">
+    <value>Perché la Durata è vuota?</value>
+  </data>
+  <data name="Guide_A_Durata" xml:space="preserve">
+    <value>Un file musicale non dice quanta parte ne usa il programma. Inserisci il tempo in cui si sente, oppure aggiungi i brani con la timeline di DaVinci Resolve, che lo calcola da sola.</value>
+  </data>
+  <data name="Settings_Appearance" xml:space="preserve">
+    <value>Aspetto</value>
+  </data>
+  <data name="Settings_AppearanceLight" xml:space="preserve">
+    <value>Chiaro</value>
+  </data>
+  <data name="Settings_AppearanceDark" xml:space="preserve">
+    <value>Scuro</value>
+  </data>
+  <data name="Settings_AppearanceSystem" xml:space="preserve">
+    <value>Sistema</value>
+  </data>
+  <data name="Settings_AppearanceHint" xml:space="preserve">
+    <value>Sistema segue l’impostazione di Windows o macOS.</value>
   </data>
 </root>

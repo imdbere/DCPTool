@@ -16,12 +16,13 @@ public class MusicmediaSourceTests
 
         var line = _source.CreateLine(file, []).Line;
 
-        Assert.Equal("A BARREN WORLD A ", line.Titolo);
+        Assert.Equal("A BARREN WORLD A", line.Titolo);
         Assert.Equal([new Autore("Jeff", "Montgomery"), new Autore("Oliver", "Kobák")], line.Autori);
         Assert.Equal("Jeff Montgomery, Oliver Kobák", line.Esecutori);
         Assert.Equal("SCDV 579", line.SiglaNum);
         Assert.Equal("Sonoton", line.Marca);
-        Assert.Equal(TimeSpan.FromSeconds(180), line.Durata);
+        Assert.Equal(TimeSpan.Zero, line.Durata); // how much of it the programme uses is not in the file
+        Assert.Equal(TimeSpan.FromSeconds(180), line.Origin!.FileDuration);
         Assert.Equal("musicmedia", line.Origin!.SourceId);
         Assert.Equal("a.mp3", line.Origin.FilePath);
     }
@@ -42,20 +43,52 @@ public class MusicmediaSourceTests
         Assert.Equal("Sonoton", line.Marca);
     }
 
+    // RAI's list as a test fixes it, so the prefix logic is tested apart from marche.json, which changes
+    private static readonly HashSet<string> KnownToRai = new(["Sonoton", "Musica.it", "Cielo Music", "Score", "Intersound", "Rockshop", "Surefire", "Afro Dizzy"], StringComparer.OrdinalIgnoreCase);
+
     [Theory]
     [InlineData("SCDV 579 ", "Sonoton")]
     [InlineData("SCD 12", "Sonoton")]
     [InlineData("CNS 5", "Sonoton")]
     [InlineData("MMIT 1", "Musica.it")]
-    [InlineData("cm 7", "Sonoton")]
+    [InlineData("cm 7", "Cielo Music")] // prefixes ignore case
     [InlineData("SCORE 3", "Score")]
     [InlineData("ISCD 9", "Intersound")]
-    [InlineData("ROCK 2", "Sonoton")]
-    [InlineData("SURE 1", "Sonoton")]
-    [InlineData("XYZ 1", "Sonoton")]
+    [InlineData("ROCK 2", "Rockshop")]
+    [InlineData("SURE1", "Surefire")]
+    [InlineData("  SURE 1", "Surefire")]
+    [InlineData("XYZ 1", "Sonoton")] // unknown prefix
     [InlineData("", "Sonoton")]
     public void LabelFromCataloguePrefix(string siglaNum, string label) =>
+        Assert.Equal(label, MusicmediaSource.LabelFor(siglaNum, KnownToRai.Contains));
+
+    [Theory]
+    [InlineData("ADZ0149", "Afro Dizzy|Sonoton Music GmbH & Co. KG", "Afro Dizzy")] // a publisher RAI knows
+    [InlineData("ADZ0149", "Unknown Ltd.|Sonoton Music GmbH & Co. KG", "Sonoton")] // the company suffix goes
+    [InlineData("MMIT 1", "Afro Dizzy", "Musica.it")] // the prefix's label comes first
+    [InlineData("MSC192", "Music Sculptor GmbH", "Sonoton")] // nothing RAI knows: the label v1 always sent
+    [InlineData("MSC192", null, "Sonoton")]
+    public void MarcaIsTheFirstCandidateRaiKnows(string code, string? publishers, string expected) =>
+        Assert.Equal(expected, MusicmediaSource.MarcaFor(code, publishers, KnownToRai.Contains));
+
+    /// <summary>With RAI's real list: labels of the prefix table that RAI's form accepts today.</summary>
+    [Theory]
+    [InlineData("SCDV 579", "Sonoton")]
+    [InlineData("MMIT 1", "Musica.it")]
+    [InlineData("SCORE 3", "Score")]
+    [InlineData("ISCD 9", "Intersound")]
+    public void LabelsRaiKnows(string siglaNum, string label) =>
         Assert.Equal(label, MusicmediaSource.LabelFor(siglaNum));
+
+    /// <summary>
+    /// Pinned, not decided: the title is cut at "---" and not trimmed, as v1 sent it (doc/rewrite-notes.md, "Open decisions").
+    /// </summary>
+    [Fact]
+    public void TheTitleIsCutAtThreeDashesAndTrimmed() // trimmed since 2026-12-01; v1 sent the trailing space
+    {
+        Assert.Equal("A BARREN WORLD A", _source.CreateLine(Audio("a.mp3", title: "A BARREN WORLD A --- dark piano"), []).Line.Titolo);
+        Assert.Equal("SPACED", _source.CreateLine(Audio("a.mp3", title: " SPACED "), []).Line.Titolo);
+    }
 
     [Fact]
     public void IsTheLowPriorityFallback() =>
@@ -110,7 +143,8 @@ public class ArtlistSourceTests
         Assert.Equal("Artlist", line.Marca);
         Assert.Equal("194492126796", line.SiglaNum);
         Assert.Equal("", line.Edizione);
-        Assert.Equal(TimeSpan.FromSeconds(200), line.Durata);
+        Assert.Equal(TimeSpan.Zero, line.Durata);
+        Assert.Equal(TimeSpan.FromSeconds(200), line.Origin!.FileDuration);
         Assert.False(line.Origin!.Incomplete);
         Assert.Equal("cue.xlsx", line.Origin.SidecarFile);
     }

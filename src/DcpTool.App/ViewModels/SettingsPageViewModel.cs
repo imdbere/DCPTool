@@ -8,8 +8,17 @@ using DcpTool.Core.Settings;
 
 namespace DcpTool.App.ViewModels;
 
-/// <param name="Code">Value of <c>AppSettings.Language</c>.</param>
+/// <param name="code">Value of <c>AppSettings.Language</c>.</param>
 public sealed partial class LanguageOption(string code, string name) : ObservableObject
+{
+    public string Code { get; } = code;
+    public string Name { get; } = name;
+
+    [ObservableProperty] private bool _isSelected;
+}
+
+/// <param name="code">Value of <c>AppSettings.Theme</c> (<see cref="AppTheme"/>).</param>
+public sealed partial class AppearanceOption(string code, string name) : ObservableObject
 {
     public string Code { get; } = code;
     public string Name { get; } = name;
@@ -38,10 +47,19 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         _credentials = credentials;
         _languageAtStart = UiLanguage.Resolve(settings.Language);
         Languages = [.. UiLanguage.Available.Select(l => new LanguageOption(l.Code, l.Name))];
+        Appearances =
+        [
+            new AppearanceOption(AppTheme.Light, Loc.Get("Settings_AppearanceLight")),
+            new AppearanceOption(AppTheme.Dark, Loc.Get("Settings_AppearanceDark")),
+            new AppearanceOption(AppTheme.System, Loc.Get("Settings_AppearanceSystem")),
+        ];
         Refresh();
     }
 
     public IReadOnlyList<LanguageOption> Languages { get; }
+
+    /// <summary>Hell, Dunkel, System (the default).</summary>
+    public IReadOnlyList<AppearanceOption> Appearances { get; }
     public IReadOnlyList<Sede> Sedi { get; } = [NoSede, .. RaiCodeTables.Sedi];
     public IReadOnlyList<CodeEntry> Reti { get; } = RaiCodeTables.Reti;
     public IReadOnlyList<CodeEntry> Generi { get; } = RaiCodeTables.GeneriSiae;
@@ -91,6 +109,12 @@ public sealed partial class SettingsPageViewModel : ObservableObject
             foreach (var option in Languages)
             {
                 option.IsSelected = option.Code == language;
+            }
+
+            var theme = AppTheme.Variant(_settings.Theme);
+            foreach (var option in Appearances)
+            {
+                option.IsSelected = AppTheme.Variant(option.Code) == theme;
             }
 
             Fornitore = _settings.Company.Fornitore;
@@ -189,7 +213,25 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         Changed(() => _settings.Language = option.Code);
 
         // The texts are read once at start, so the new language needs a restart; said in the language that was chosen
-        LanguageNote = option.Code == _languageAtStart ? "" : Loc.Get("Settings_LanguageRestart", UiLanguage.UiCulture(option.Code));
+        LanguageNote = option.Code == _languageAtStart ? "" : Loc.GetIn(UiLanguage.UiCulture(option.Code), "Settings_LanguageRestart");
+    }
+
+    /// <summary>Applies at once, unlike the language: every colour follows the theme.</summary>
+    [RelayCommand]
+    private void SelectAppearance(AppearanceOption? option)
+    {
+        if (option is null)
+        {
+            return;
+        }
+
+        foreach (var o in Appearances)
+        {
+            o.IsSelected = ReferenceEquals(o, option);
+        }
+
+        Changed(() => _settings.Theme = option.Code);
+        AppTheme.Apply(Avalonia.Application.Current, option.Code);
     }
 
     partial void OnFornitoreChanged(string value) => Changed(() => _settings.Company.Fornitore = value.Trim());

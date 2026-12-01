@@ -52,9 +52,9 @@ internal static class FileManager
                     Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
                     Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException ex)
             {
-                throw new IOException("The file was not deleted.");
+                throw new IOException("The file was not deleted.", ex);
             }
 
             return;

@@ -93,6 +93,10 @@ public static class DcpWorkflow
 /// </summary>
 public static class DcpFingerprint
 {
+    /// <summary>
+    /// 16 hex digits. Stored in users' files (<see cref="UploadRecord.ContentHash"/>): a change to what goes into it makes
+    /// every uploaded DCP look changed, so it needs a migration or a version prefix (pinned by a test).
+    /// </summary>
     public static string Compute(Dcp dcp)
     {
         var text = new StringBuilder();
@@ -115,7 +119,9 @@ public static class DcpFingerprint
         {
             text.Append('\u001e');
             Add(line.Titolo);
-            Add(Autore.FormatList(line.Autori));
+            // Spelled out rather than Autore.FormatList: the fingerprint is stored in users' files and must not follow
+            // changes to how the authors are shown for editing
+            Add(string.Join("; ", line.Autori.Where(a => !a.IsEmpty).Select(a => a.FullName)));
             Add(line.Esecutori);
             // The form only takes whole seconds
             Add(WholeSeconds(line.Durata));

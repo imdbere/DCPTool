@@ -1,6 +1,5 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
 
 namespace DcpTool.App.Views.Controls;
 
@@ -22,10 +21,9 @@ public static class MenuHeader
             {
                 Text = key,
                 FontSize = 12,
-                Foreground = Res.Brush("Grey500"),
                 VerticalAlignment = VerticalAlignment.Center,
                 [Grid.ColumnProperty] = 1,
-            },
+            }.Themed(TextBlock.ForegroundProperty, "Dcp.Text3"),
         },
     };
 }

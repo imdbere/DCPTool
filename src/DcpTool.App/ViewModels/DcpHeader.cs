@@ -5,7 +5,8 @@ using DcpTool.Core.Model;
 namespace DcpTool.App.ViewModels;
 
 /// <summary>Editable view of the header fields of a <see cref="Dcp"/>. Writes straight through to the model.</summary>
-public sealed class DcpHeader(Dcp dcp, Action changed) : ObservableObject
+/// <param name="time">The clock that says which year a date typed without one ("14.03.") is in.</param>
+public sealed class DcpHeader(Dcp dcp, Action changed, TimeProvider? time = null) : ObservableObject
 {
     public IReadOnlyList<Sede> Sedi { get; } = RaiCodeTables.Sedi;
     public IReadOnlyList<CodeEntry> Reti { get; } = RaiCodeTables.Reti;
@@ -85,7 +86,7 @@ public sealed class DcpHeader(Dcp dcp, Action changed) : ObservableObject
         get => DateText.Format(dcp.DataTrasmissione);
         set
         {
-            if (DateText.TryParse(value, out var date) && date is { } d)
+            if (DateText.TryParse(value, time ?? TimeProvider.System, out var date) && date is { } d)
             {
                 Set(() => dcp.DataTrasmissione = d, nameof(DataTrasmissione));
             }
@@ -111,7 +112,7 @@ public sealed class DcpHeader(Dcp dcp, Action changed) : ObservableObject
 
     private void SetDate(string? text, Action<DateOnly?> write, string name)
     {
-        if (DateText.TryParse(text, out var date))
+        if (DateText.TryParse(text, time ?? TimeProvider.System, out var date))
         {
             Set(() => write(date), name);
         }
@@ -133,6 +134,9 @@ public sealed class DcpHeader(Dcp dcp, Action changed) : ObservableObject
         get => TimeText.FormatDuration(dcp.Durata);
         set => SetTime(value, v => dcp.Durata = v, nameof(Durata));
     }
+
+    /// <summary>Sets the programme's length from elsewhere, e.g. an imported timeline.</summary>
+    public void SetDurata(TimeSpan value) => Set(() => dcp.Durata = value, nameof(Durata));
 
     private void SetTime(string? text, Action<TimeSpan> write, string name)
     {

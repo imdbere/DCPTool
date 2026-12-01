@@ -47,23 +47,39 @@ public sealed class ImportResult
 
     public List<ImportMessage> Messages { get; } = [];
 
+    /// <summary>The editing timeline that was imported, when exactly one was: its length is the programme's Durata.</summary>
+    public ImportedTimeline? Timeline { get; set; }
+
     public bool HasErrors => Messages.Any(m => m.Severity == ImportSeverity.Error);
 }
+
+/// <param name="Name">The timeline's name in the editing application.</param>
+/// <param name="Length">Its running time, rounded up to the second.</param>
+public sealed record ImportedTimeline(string Name, TimeSpan Length);
 
 /// <summary>Turns dropped files into DCP lines, using the registered <see cref="IMusicSource"/>s.</summary>
 public interface IImportService
 {
     IReadOnlyList<IMusicSource> Sources { get; }
 
-    /// <summary>True when the path is a folder, an audio file or a sidecar file of one of the sources. For drag-over feedback and file dialogs.</summary>
+    /// <summary>
+    /// True when the path is a folder, an audio file, a sidecar file of one of the sources or an editing timeline.
+    /// For drag-over feedback and file dialogs.
+    /// </summary>
     bool CanImport(string path);
 
-    /// <summary>File name patterns for the "add files" dialog, e.g. <c>*.mp3</c>, <c>*.wav</c>, <c>*.xlsx</c>.</summary>
+    /// <summary>File name patterns for the "add files" dialog, e.g. <c>*.mp3</c>, <c>*.wav</c>, <c>*.xlsx</c>, <c>*.drt</c>.</summary>
     IReadOnlyList<string> FilePatterns { get; }
 
     /// <summary>
     /// Never throws for a bad file: problems are reported in <see cref="ImportResult.Messages"/> and the
     /// other files are still imported. Only cancellation throws.
+    /// <para>
+    /// An editing timeline adds a line for every library music file it plays, with Durata = the time it is heard. A line
+    /// that an earlier import of the same timeline (or of the same file) created is updated instead: its Durata, or the
+    /// whole line when it was incomplete. Audio that isn't library music, files not found and lines no longer in the
+    /// timeline are reported, never dropped silently.
+    /// </para>
     /// </summary>
     ImportResult Import(ImportRequest request, IProgress<ImportProgress>? progress = null, CancellationToken cancellationToken = default);
 }

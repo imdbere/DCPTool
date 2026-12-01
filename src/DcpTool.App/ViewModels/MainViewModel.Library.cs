@@ -41,6 +41,12 @@ public sealed partial class MainViewModel
     // The preset being renamed in the drawer's name box; null while a new one is named
     private PresetItem? _presetRenaming;
 
+    // The DCP a new preset is made of when it is not the open one (right-click › Als Vorlage speichern)
+    private Dcp? _presetSource;
+
+    /// <summary>Deletes a file (Windows: into the Recycle Bin). Tests replace it, so nothing lands in the real one.</summary>
+    internal Action<string> DeleteFile { get; set; } = FileManager.Delete;
+
     public ObservableCollection<PresetItem> Presets { get; } = [];
     public ObservableCollection<RecentItem> Recent { get; } = [];
 
@@ -250,7 +256,7 @@ public sealed partial class MainViewModel
             items.Insert(0, current);
         }
 
-        if (!items.Select(i => i.Signature).SequenceEqual(Recent.Select(i => i.Signature)))
+        if (!items.Select(i => i.Signature).SequenceEqual(Recent.Select(i => i.Signature), StringComparer.Ordinal))
         {
             Recent.Clear();
             foreach (var item in items)
@@ -278,7 +284,7 @@ public sealed partial class MainViewModel
             _ => LibraryUploadState.Partial,
         };
         SetLabel(item, _dcp.TitoloItaliano, _dcp.Puntata, FilePath is null ? Loc.Get("Doc_Untitled") : Path.GetFileNameWithoutExtension(FilePath));
-        var modified = FilePath is not null && !IsDirty ? LastWriteUtc(FilePath).ToLocalTime() : DateTime.Now;
+        var modified = FilePath is not null && !IsDirty ? LastWriteUtc(FilePath).ToLocalTime() : Now;
         item.Meta = Loc.Format("Recent_Meta", WhenText(modified), StateText(_dcp.Lines.Count, upload));
         item.NextEpisodeTip = NextEpisodeTip(Programme.Of(_dcp), _dcp.Puntata);
         item.CanStartNext = true;
@@ -292,20 +298,21 @@ public sealed partial class MainViewModel
         item.Label = item.TitleText + item.EpisodeText;
     }
 
-    private static string WhenText(DateTime modified)
+    private string WhenText(DateTime modified)
     {
         var day = modified.Date;
-        if (day == DateTime.Today)
+        var today = Now.Date;
+        if (day == today)
         {
             return Loc.Get("Recent_Today");
         }
 
-        if (day == DateTime.Today.AddDays(-1))
+        if (day == today.AddDays(-1))
         {
             return Loc.Get("Recent_Yesterday");
         }
 
-        return day.Year == DateTime.Today.Year
+        return day.Year == today.Year
             ? day.ToString("dd.MM.", CultureInfo.InvariantCulture)
             : day.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
     }
@@ -319,46 +326,13 @@ public sealed partial class MainViewModel
     };
 
     private string NextEpisodeTip(Programme programme, int? puntata) =>
-        NextPuntata(programme, puntata) is { } next
+        puntata is not null && NextPuntata(programme, puntata) is { } next
             ? Loc.Format("Recent_NextEpisodeNumber", next.ToString("00", CultureInfo.InvariantCulture))
             : Loc.Get("Recent_NextEpisode");
 
-    /// <summary>
-    /// Which programme a DCP belongs to: RAI's Uorg and Matricola when it has them (several programmes may share a
-    /// title), its Titolo italiano otherwise.
-    /// </summary>
-    private readonly record struct Programme(string Title, int? Uorg, int? Matricola)
-    {
-        public static Programme Of(Dcp dcp) => new(dcp.TitoloItaliano.Trim(), dcp.Uorg, dcp.Matricola);
-        public static Programme Of(LibraryEntry e) => new(e.Title.Trim(), e.Uorg, e.Matricola);
-
-        public bool Includes(Programme other) => Matricola is not null && other.Matricola is not null
-            ? Matricola == other.Matricola && Uorg == other.Uorg
-            : Title.Length > 0 && string.Equals(Title, other.Title, StringComparison.CurrentCultureIgnoreCase);
-    }
-
-    /// <summary>
-    /// The episode after the last one of this programme: the highest Puntata of its DCPs (and of
-    /// <paramref name="atLeastAfter"/>) plus one. Null when the programme has no numbered episode yet.
-    /// </summary>
-    private int? NextPuntata(Programme programme, int? atLeastAfter = null)
-    {
-        var known = _snapshot.Entries
-            .Where(e => !e.IsPreset && e.Puntata is not null && programme.Includes(Programme.Of(e)))
-            .Select(e => e.Puntata!.Value)
-            .ToList();
-        if (atLeastAfter is { } after)
-        {
-            known.Add(after);
-        }
-
-        if (_dcp.Puntata is { } open && programme.Includes(Programme.Of(_dcp)))
-        {
-            known.Add(open);
-        }
-
-        return known.Count == 0 ? null : known.Max() + 1;
-    }
+    /// <summary>The episode after the last one of this programme in the library and the open DCP, see <see cref="EpisodeNumbering"/>.</summary>
+    private int? NextPuntata(Programme programme, int? atLeastAfter = null) =>
+        EpisodeNumbering.NextPuntata(_snapshot.Entries, programme, atLeastAfter, _dcp);
 
     /// <summary>The window became active: the user may have changed files outside the app meanwhile.</summary>
     public void OnWindowActivated()
@@ -430,7 +404,8 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (NextPuntata(Programme.Of(next), next.Puntata - 1) is { } puntata)
+        // Numbered from the programme's highest episode; a DCP without a Puntata gives one without (the user's choice)
+        if (next.Puntata is not null && NextPuntata(Programme.Of(next), next.Puntata - 1) is { } puntata)
         {
             next.Puntata = puntata;
         }
@@ -452,7 +427,7 @@ public sealed partial class MainViewModel
         Dcp dcp;
         try
         {
-            dcp = DcpLibrary.CreateFromPreset(preset.Path);
+            dcp = DcpLibrary.CreateFromPreset(preset.Path, _time);
         }
         catch (DcpFileException ex)
         {
@@ -483,6 +458,7 @@ public sealed partial class MainViewModel
 
         CommitPendingEdits?.Invoke();
         _presetRenaming = null;
+        _presetSource = null;
         PresetEditorText = _dcp.TitoloItaliano.Trim();
         PresetEditorHint = Loc.Get("Presets_EditorHint");
         ArePresetsExpanded = true;
@@ -519,6 +495,7 @@ public sealed partial class MainViewModel
         }
 
         _presetRenaming = preset;
+        _presetSource = null;
         PresetEditorText = preset.Name;
         PresetEditorHint = Loc.Get("Presets_EditorHint");
         ArePresetsExpanded = true;
@@ -535,10 +512,11 @@ public sealed partial class MainViewModel
         }
 
         var renaming = _presetRenaming;
+        var source = _presetSource;
         CancelPresetEditor();
         if (renaming is null)
         {
-            SavePreset(name, replacing: false);
+            SavePreset(name, replacing: false, source);
         }
         else
         {
@@ -550,6 +528,7 @@ public sealed partial class MainViewModel
     private void CancelPresetEditor()
     {
         _presetRenaming = null;
+        _presetSource = null;
         IsPresetEditorOpen = false;
     }
 
@@ -564,7 +543,8 @@ public sealed partial class MainViewModel
         }
     }
 
-    private void SavePreset(string name, bool replacing)
+    /// <param name="source">The DCP the preset is made of; null: the open one.</param>
+    private void SavePreset(string name, bool replacing, Dcp? source = null)
     {
         if (_library is not { } library)
         {
@@ -581,13 +561,13 @@ public sealed partial class MainViewModel
 
         try
         {
-            var path = library.SavePreset(_dcp, name);
+            var path = library.SavePreset(source ?? _dcp, name);
             SetStatus(replacing ? "Status_PresetUpdated" : existed ? "Status_PresetReplaced" : "Status_PresetSaved", Path.GetFileNameWithoutExtension(path));
             ReportLegacyConverted(true, path, original);
 
             // A new DCP without a Sendung belongs to the one made from it: that is where it will be saved.
             // Not an edit of a saved DCP, so nothing becomes unsaved by this.
-            if (!replacing && FilePath is null && string.IsNullOrWhiteSpace(_dcp.Sendung))
+            if (!replacing && source is null && FilePath is null && string.IsNullOrWhiteSpace(_dcp.Sendung))
             {
                 _dcp.Sendung = Path.GetFileNameWithoutExtension(path);
             }
@@ -642,6 +622,128 @@ public sealed partial class MainViewModel
         }
 
         _ = RefreshLibraryAsync();
+    }
+
+    // ---------------------------------------------------------------- right-click on a recent DCP
+    //
+    // The same actions as the ▾ of Speichern (Kopie als neuer DCP, Als Vorlage speichern, Löschen…), on purpose: there
+    // they apply to the open DCP, here to any DCP of the list without opening it first (doc/roadmap.md, M3).
+
+    /// <summary>"Im Ordner zeigen": the file selected in Explorer or Finder.</summary>
+    [RelayCommand]
+    private void RevealRecent(RecentItem? item)
+    {
+        if (item?.Path is { } path && !IsBusy)
+        {
+            FileManager.Reveal(path);
+        }
+    }
+
+    [RelayCommand]
+    private async Task CopyRecentAsNew(RecentItem? item)
+    {
+        if (item is null || IsBusy)
+        {
+            return;
+        }
+        if (item.IsCurrent || item.Path is null)
+        {
+            await CopyAsNew();
+            return;
+        }
+
+        if (LoadForAction(item.Path) is not { } source || !await LeaveDocumentAsync())
+        {
+            return;
+        }
+
+        StartNewDocument(DcpLibrary.CreateCopy(source), dirty: true, "Status_CopiedAsNew", Path.GetFileNameWithoutExtension(item.Path));
+        Page = AppPage.Songs;
+    }
+
+    /// <summary>Names a new preset made of the DCP's programme information, like the + next to "Vorlagen".</summary>
+    [RelayCommand]
+    private void SaveRecentAsPreset(RecentItem? item)
+    {
+        if (item is null || _library is null || IsBusy)
+        {
+            return;
+        }
+        if (item.IsCurrent || item.Path is null)
+        {
+            SaveAsPreset();
+            return;
+        }
+
+        if (LoadForAction(item.Path) is not { } source)
+        {
+            return;
+        }
+
+        _presetRenaming = null;
+        _presetSource = source;
+        PresetEditorText = source.TitoloItaliano.Trim();
+        PresetEditorHint = Loc.Get("Presets_EditorHint");
+        ArePresetsExpanded = true;
+        IsPresetEditorOpen = true;
+    }
+
+    [RelayCommand]
+    private Task DeleteRecent(RecentItem? item) => item?.Path is { } path ? DeleteDcpFileAsync(path) : Task.CompletedTask;
+
+    /// <summary>"Löschen…" (▾ of Speichern): the open DCP's file.</summary>
+    [RelayCommand]
+    private Task DeleteDocument() => FilePath is { } path ? DeleteDcpFileAsync(path) : Task.CompletedTask;
+
+    /// <summary>After a confirmation; on Windows into the Recycle Bin. The open DCP's file closes it, without asking to save.</summary>
+    private async Task DeleteDcpFileAsync(string path)
+    {
+        if (IsBusy)
+        {
+            return;
+        }
+
+        var name = Path.GetFileNameWithoutExtension(path);
+        var recycle = FileManager.DeletesToRecycleBin;
+        var text = Loc.Format(recycle ? "Msg_RecycleDcp" : "Msg_DeleteDcp", name) + " " + Loc.Get(recycle ? "Msg_RecycleNote" : "Msg_DeleteNote");
+        if (!await _dialogs.Confirm(Loc.Get("Dlg_DeleteDcp"), text,
+                Loc.Get(recycle ? "Dlg_MoveToRecycleBin" : "Dlg_DeletePermanently"), Loc.Get("Common_Cancel")))
+        {
+            return;
+        }
+
+        try
+        {
+            DeleteFile(path);
+            SetStatus(recycle ? "Status_MovedToRecycleBin" : "Status_Deleted", Path.GetFileName(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Report(ConsoleLevel.Warning, "Status_NotDeleted", Path.GetFileName(path), ex.Message);
+            return;
+        }
+
+        if (FilePath is { } open && string.Equals(Path.GetFullPath(open), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
+        {
+            DiscardRecovery();
+            StartNewDocument(_settings.Company.CreateDcp(_time), dirty: false, null);
+            Page = AppPage.Songs;
+        }
+
+        _ = RefreshLibraryAsync();
+    }
+
+    private Dcp? LoadForAction(string path)
+    {
+        try
+        {
+            return DcpFile.Load(path).Dcp;
+        }
+        catch (DcpFileException ex)
+        {
+            Report(ConsoleLevel.Warning, "Status_FileProblem", ex.Message);
+            return null;
+        }
     }
 
     // ---------------------------------------------------------------- leaving a DCP
@@ -815,11 +917,6 @@ public sealed partial class MainViewModel
     }
 
     // ---------------------------------------------------------------- helpers
-
-    /// <summary>Anything worth keeping beyond the defaults a new DCP starts with.</summary>
-    private static bool HasContent(Dcp dcp) =>
-        !string.IsNullOrWhiteSpace(dcp.TitoloItaliano) || !string.IsNullOrWhiteSpace(dcp.TitoloOriginale)
-        || !string.IsNullOrWhiteSpace(dcp.Sottotitolo) || dcp.Puntata is not null || dcp.Lines.Count > 0;
 
     private static bool SamePath(string? a, string? b)
     {

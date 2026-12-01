@@ -76,7 +76,7 @@ public sealed record ArtlistCueSheet(
     }
 
     internal static string Norm(string? s) =>
-        Regex.Replace((s ?? "").Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"[^\p{L}\p{N}]+", "");
+        Regex.Replace((s ?? "").Normalize(NormalizationForm.FormKC).ToLowerInvariant(), @"[^\p{L}\p{N}]+", "", RegexOptions.None, TimeSpan.FromSeconds(1));
 }
 
 public static class ArtlistCueSheetReader
@@ -110,7 +110,7 @@ public static class ArtlistCueSheetReader
         var sections = SplitSections(grid);
 
         Dictionary<string, string?> One(string section) =>
-            sections.TryGetValue(section, out var rows) && rows.Count > 0 ? rows[0] : new();
+            sections.TryGetValue(section, out var rows) && rows.Count > 0 ? rows[0] : new(StringComparer.Ordinal);
 
         var album = One("album info");
         var song = One("song details");
@@ -140,7 +140,7 @@ public static class ArtlistCueSheetReader
         var title = Get(song, "song title")
             ?? throw new ImportException("Not an Artlist cue sheet: no Song Title found.") { Code = "not-a-cue-sheet" };
 
-        var idMatch = Regex.Match(System.IO.Path.GetFileNameWithoutExtension(path), @"_(\d+)$");
+        var idMatch = Regex.Match(System.IO.Path.GetFileNameWithoutExtension(path), @"_(\d+)$", RegexOptions.None, TimeSpan.FromSeconds(1));
 
         return new ArtlistCueSheet(
             Path: path,
@@ -188,7 +188,7 @@ public static class ArtlistCueSheetReader
     // section name (lower case) -> records (header -> value)
     private static Dictionary<string, List<Dictionary<string, string?>>> SplitSections(SortedDictionary<int, SortedDictionary<int, string>> grid)
     {
-        var result = new Dictionary<string, List<Dictionary<string, string?>>>();
+        var result = new Dictionary<string, List<Dictionary<string, string?>>>(StringComparer.Ordinal);
         List<Dictionary<string, string?>>? current = null;
         SortedDictionary<int, string>? headers = null;
 
@@ -206,7 +206,7 @@ public static class ArtlistCueSheetReader
                 continue;
             }
 
-            var rec = new Dictionary<string, string?>();
+            var rec = new Dictionary<string, string?>(StringComparer.Ordinal);
             if (headers.Count == 0)                       // section without headers (Public Domain)
             {
                 foreach (var (col, v) in cells) rec[$"col{col}"] = v;
@@ -263,7 +263,7 @@ public static class ArtlistCueSheetReader
             var type = c.Attribute("t")?.Value;
             string? text = type switch
             {
-                "s" => int.TryParse(c.Element(M + "v")?.Value, out var i) && i < shared.Count ? shared[i] : null,
+                "s" => int.TryParse(c.Element(M + "v")?.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var i) && i < shared.Count ? shared[i] : null,
                 "inlineStr" => string.Concat(c.Descendants(M + "t").Select(t => t.Value)),
                 _ => c.Element(M + "v")?.Value,
             };

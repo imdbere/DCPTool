@@ -19,63 +19,63 @@
   <Window.Styles>
     <!-- The Add area: a drop target, so its frame is dashed. Open step: accent soft fill and accent dashes. -->
     <Style Selector="Rectangle.addFrame">
-      <Setter Property="Stroke" Value="{StaticResource Grey400}" />
-      <Setter Property="Fill" Value="{StaticResource Sheet}" />
+      <Setter Property="Stroke" Value="{DynamicResource Dcp.Edge}" />
+      <Setter Property="Fill" Value="{DynamicResource Dcp.Sheet}" />
       <Setter Property="StrokeThickness" Value="2" />
       <Setter Property="StrokeDashArray" Value="3,2" />
       <Setter Property="RadiusX" Value="10" />
       <Setter Property="RadiusY" Value="10" />
     </Style>
     <Style Selector="Panel.addCard:pointerover Rectangle.addFrame">
-      <Setter Property="Stroke" Value="{StaticResource Accent}" />
-      <Setter Property="Fill" Value="{StaticResource Grey50}" />
+      <Setter Property="Stroke" Value="{DynamicResource Dcp.AccentLine}" />
+      <Setter Property="Fill" Value="{DynamicResource Dcp.BtnHover}" />
     </Style>
     <Style Selector="Panel.addCard.current Rectangle.addFrame">
-      <Setter Property="Stroke" Value="{StaticResource Accent}" />
-      <Setter Property="Fill" Value="{StaticResource AccentSoft}" />
+      <Setter Property="Stroke" Value="{DynamicResource Dcp.AccentLine}" />
+      <Setter Property="Fill" Value="{DynamicResource Dcp.AccentSoft}" />
     </Style>
     <Style Selector="Rectangle.dropFrame">
-      <Setter Property="Stroke" Value="{StaticResource Accent}" />
-      <Setter Property="Fill" Value="{StaticResource AccentDrop}" />
+      <Setter Property="Stroke" Value="{DynamicResource Dcp.AccentLine}" />
+      <Setter Property="Fill" Value="{DynamicResource Dcp.AccentDrop}" />
       <Setter Property="StrokeThickness" Value="2" />
       <Setter Property="RadiusX" Value="10" />
       <Setter Property="RadiusY" Value="10" />
     </Style>
     <Style Selector="Panel.addCard c|LineIcon.areaIcon">
-      <Setter Property="Foreground" Value="{StaticResource Grey600}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dcp.Text2}" />
     </Style>
     <Style Selector="Panel.addCard:pointerover c|LineIcon.areaIcon, Panel.addCard.current c|LineIcon.areaIcon">
-      <Setter Property="Foreground" Value="{StaticResource AccentText}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dcp.AccentText}" />
     </Style>
 
     <!-- The Export area: a place to go, so its frame is solid -->
     <Style Selector="Button.exportCard">
-      <Setter Property="Background" Value="{StaticResource Sheet}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Grey400}" />
+      <Setter Property="Background" Value="{DynamicResource Dcp.Sheet}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Dcp.Edge}" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="10" />
-      <Setter Property="Foreground" Value="{StaticResource Grey900}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dcp.Text}" />
       <Setter Property="Cursor" Value="Hand" />
     </Style>
     <Style Selector="Button.exportCard:pointerover">
-      <Setter Property="Background" Value="{StaticResource Grey50}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Grey600}" />
+      <Setter Property="Background" Value="{DynamicResource Dcp.BtnHover}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Dcp.EdgeHover}" />
     </Style>
     <Style Selector="Button.exportCard.current">
-      <Setter Property="Background" Value="{StaticResource AccentSoft}" />
-      <Setter Property="BorderBrush" Value="{StaticResource Accent}" />
+      <Setter Property="Background" Value="{DynamicResource Dcp.AccentSoft}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Dcp.AccentLine}" />
       <Setter Property="BorderThickness" Value="1.5" />
     </Style>
     <Style Selector="Button.exportCard c|LineIcon.areaIcon">
-      <Setter Property="Foreground" Value="{StaticResource Grey600}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dcp.Text2}" />
     </Style>
     <Style Selector="Button.exportCard:pointerover c|LineIcon.areaIcon, Button.exportCard.current c|LineIcon.areaIcon">
-      <Setter Property="Foreground" Value="{StaticResource AccentText}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dcp.AccentText}" />
     </Style>
 
     <!-- "Alle Felder": the chevron turns while the fields are folded out -->
     <Style Selector="Button.stripToggle.expanded /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource Grey100}" />
+      <Setter Property="Background" Value="{DynamicResource Dcp.BtnPressed}" />
     </Style>
     <Style Selector="Button.stripToggle.expanded c|LineIcon">
       <Setter Property="RenderTransform" Value="rotate(180deg)" />
@@ -94,7 +94,7 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.splitMore:flyout-open /template/ ContentPresenter#PART_ContentPresenter">
-      <Setter Property="Background" Value="{StaticResource Grey100}" />
+      <Setter Property="Background" Value="{DynamicResource Dcp.BtnPressed}" />
     </Style>
   </Window.Styles>
 
@@ -105,14 +105,14 @@
 
       <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto">
         <!-- The programme strip: the three fields that change every episode are always editable -->
-        <Border Grid.Row="0" Height="64" Background="{StaticResource Sheet}" BorderBrush="{StaticResource Grey300}" BorderThickness="0,0,0,1"
+        <Border Grid.Row="0" Height="64" Background="{DynamicResource Dcp.Sheet}" BorderBrush="{DynamicResource Dcp.Line2}" BorderThickness="0,0,0,1"
                 Padding="12,0,16,0">
           <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
             <Button Classes="icon" Command="{Binding ToggleDrawerCommand}" ToolTip.Tip="{l:Tr Strip_ToggleDrawer}"
                     AutomationProperties.Name="{l:Tr Strip_ToggleDrawer}">
               <c:LineIcon Width="18" Height="18" StrokeThickness="1.75" Data="{StaticResource Icon.PanelLeft}" />
             </Button>
-            <Rectangle Grid.Column="1" Width="1" Height="32" Fill="{StaticResource Grey300}" />
+            <Rectangle Grid.Column="1" Width="1" Height="32" Fill="{DynamicResource Dcp.Line2}" />
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center" ClipToBounds="True"
                         DataContext="{Binding Header}" x:DataType="vm:DcpHeader">
@@ -140,7 +140,7 @@
               <Button Classes="ghost stripToggle" Height="30" Padding="8,0,6,0" VerticalAlignment="Bottom" Margin="-4,0,0,0"
                       Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).ToggleStripCommand}"
                       Classes.expanded="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsStripExpanded}"
-                      Foreground="{StaticResource Grey900}">
+                      Foreground="{DynamicResource Dcp.Text}">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                   <Panel>
                     <TextBlock Text="{l:Tr Strip_AllFields}" IsVisible="{Binding !$parent[Window].((vm:MainViewModel)DataContext).IsStripExpanded}" />
@@ -170,8 +170,8 @@
         </Border>
 
         <!-- All fields of the programme, folded out -->
-        <Border Grid.Row="1" IsVisible="{Binding IsStripExpanded}" Background="{StaticResource Grey50}"
-                BorderBrush="{StaticResource Grey300}" BorderThickness="0,0,0,1" Padding="16,14,16,18">
+        <Border Grid.Row="1" IsVisible="{Binding IsStripExpanded}" Background="{DynamicResource Dcp.Band}"
+                BorderBrush="{DynamicResource Dcp.Line2}" BorderThickness="0,0,0,1" Padding="16,14,16,18">
           <WrapPanel x:Name="FieldsPanel" ItemSpacing="16" LineSpacing="10" DataContext="{Binding Header}" x:DataType="vm:DcpHeader">
             <StackPanel Spacing="3">
               <v:FieldLabel Text="Titolo italiano" Info="{l:Tr Info_TitoloItaliano}" />
@@ -235,12 +235,12 @@
           <v:ExportView IsVisible="{Binding IsExportPage}" />
           <v:SettingsView IsVisible="{Binding IsSettingsPage}" />
           <ProgressBar IsIndeterminate="True" Height="2" MinHeight="2" VerticalAlignment="Top" IsVisible="{Binding IsBusy}"
-                       Foreground="{StaticResource Accent}" Background="Transparent" />
+                       Foreground="{DynamicResource Dcp.Accent}" Background="Transparent" />
         </Panel>
 
         <!-- Step 2 and step 4: two fixed areas. The open step is a tab of the white sheet. -->
         <Grid Grid.Row="3" Height="185">
-          <c:StepSheet OpenStep="{Binding OpenStep}" Ground="{StaticResource Grey150}" Sheet="{StaticResource Sheet}" Line="{StaticResource Grey300}" />
+          <c:StepSheet OpenStep="{Binding OpenStep}" Ground="{DynamicResource Dcp.Ground}" Sheet="{DynamicResource Dcp.Sheet}" Line="{DynamicResource Dcp.Line2}" />
           <Grid ColumnDefinitions="*,*">
             <!-- Add -->
             <Panel Grid.Column="0" Margin="12,13,12,24" Classes="addCard" Classes.current="{Binding IsAddStep}">
@@ -258,11 +258,11 @@
                   <c:LineIcon Classes="areaIcon" Width="48" Height="48" StrokeThickness="1.75" Data="{StaticResource Icon.Plus}"
                               IsVisible="{Binding IsAddImporting}" />
                   <c:LineIcon Width="48" Height="48" StrokeThickness="1.75" Data="{StaticResource Icon.Check}"
-                              Foreground="{StaticResource AccentText}" IsVisible="{Binding IsAddAdded}" />
+                              Foreground="{DynamicResource Dcp.AccentText}" IsVisible="{Binding IsAddAdded}" />
                   <c:LineIcon Width="48" Height="48" StrokeThickness="1.75" Data="{StaticResource Icon.Alert}"
-                              Foreground="{StaticResource Grey900}" IsVisible="{Binding IsAddPartial}" />
+                              Foreground="{DynamicResource Dcp.Text}" IsVisible="{Binding IsAddPartial}" />
                   <c:LineIcon Width="48" Height="48" StrokeThickness="1.75" Data="{StaticResource Icon.Download}"
-                              Foreground="{StaticResource AccentText}" IsVisible="{Binding IsDraggingSongs}" />
+                              Foreground="{DynamicResource Dcp.AccentText}" IsVisible="{Binding IsDraggingSongs}" />
                 </Panel>
                 <Panel MinHeight="20" Margin="0,6,0,12" HorizontalAlignment="Center">
                   <TextBlock Text="{l:Tr Add_DropTitle}" FontSize="15" FontWeight="SemiBold" IsVisible="{Binding IsAddIdle}" IsHitTestVisible="False" />
@@ -288,7 +288,7 @@
                                  TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" TextAlignment="Center" MaxWidth="440" />
                     </Panel>
                   </DockPanel>
-                  <TextBlock Text="{l:Tr Add_Release}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentText}"
+                  <TextBlock Text="{l:Tr Add_Release}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Dcp.AccentText}"
                              IsVisible="{Binding IsDraggingSongs}" IsHitTestVisible="False" />
                 </Panel>
                 <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding ShowAddButtons}">
@@ -310,7 +310,7 @@
               <StackPanel Margin="16,14,16,0" HorizontalAlignment="Center">
                 <c:LineIcon Classes="areaIcon" Width="48" Height="48" StrokeThickness="1.75" Data="{StaticResource Icon.ToExport}" />
                 <TextBlock Margin="0,6,0,0" Height="20" Text="{l:Tr Area_ExportTitle}" FontSize="15" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                <TextBlock Margin="0,4,0,0" Text="{Binding ExportAreaSubtitle}" FontSize="13" Foreground="{StaticResource Grey600}"
+                <TextBlock Margin="0,4,0,0" Text="{Binding ExportAreaSubtitle}" FontSize="13" Foreground="{DynamicResource Dcp.Text2}"
                            HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
               </StackPanel>
             </Button>
@@ -320,15 +320,15 @@
     </Grid>
 
     <!-- A .dcp dragged over the window: release to open it -->
-    <Border IsVisible="{Binding IsDraggingDcp}" Background="#E6F6F8FA" Padding="24">
-      <Border Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{StaticResource Sheet}" CornerRadius="14"
-              BoxShadow="0 16 40 0 #2414171D">
+    <Border IsVisible="{Binding IsDraggingDcp}" Background="{DynamicResource Dcp.Overlay}" Padding="24">
+      <Border Width="440" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource Dcp.Sheet}" CornerRadius="14"
+              BoxShadow="{DynamicResource Dcp.ShadowCard}">
         <Panel>
-          <Rectangle Stroke="{StaticResource Accent}" StrokeThickness="2" StrokeDashArray="3,2" RadiusX="14" RadiusY="14" />
+          <Rectangle Stroke="{DynamicResource Dcp.AccentLine}" StrokeThickness="2" StrokeDashArray="3,2" RadiusX="14" RadiusY="14" />
           <StackPanel Margin="32,36" Spacing="10" HorizontalAlignment="Center">
-            <c:LineIcon Width="32" Height="32" StrokeThickness="1.75" Data="{StaticResource Icon.File}" Foreground="{StaticResource AccentText}"
+            <c:LineIcon Width="32" Height="32" StrokeThickness="1.75" Data="{StaticResource Icon.File}" Foreground="{DynamicResource Dcp.AccentText}"
                         HorizontalAlignment="Center" />
-            <TextBlock Text="{l:Tr Open_Release}" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource AccentText}" HorizontalAlignment="Center" />
+            <TextBlock Text="{l:Tr Open_Release}" FontSize="17" FontWeight="SemiBold" Foreground="{DynamicResource Dcp.AccentText}" HorizontalAlignment="Center" />
             <TextBlock Text="{Binding DraggedDcpName}" FontSize="14" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" />
             <TextBlock Text="{l:Tr Open_Note}" Classes="secondary" HorizontalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center" />
           </StackPanel>

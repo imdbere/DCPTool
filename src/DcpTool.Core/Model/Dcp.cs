@@ -26,7 +26,11 @@ public sealed class Dcp
     public int? Uorg { get; set; }
     public int? Matricola { get; set; }
 
-    public DateOnly DataTrasmissione { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+    /// <summary>
+    /// A new DCP is for today's broadcast. A property initializer can't take a clock: code that creates DCPs for the
+    /// user takes a <see cref="TimeProvider"/> and sets it (<c>CompanyProfile.CreateDcp</c>, <c>DcpLibrary.CreateFromPreset</c>).
+    /// </summary>
+    public DateOnly DataTrasmissione { get; set; } = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime);
 
     /// <summary>Null = not entered. See <see cref="EffectiveDataRegistrazione"/>.</summary>
     public DateOnly? DataRegistrazione { get; set; }
@@ -57,8 +61,12 @@ public sealed class Dcp
     /// <summary>What is known about the last upload of this DCP to RAI. Null = never uploaded from this file.</summary>
     public UploadRecord? Upload { get; set; }
 
-    /// <summary>The recording date RAI gets: the entered one, or five days before the broadcast (the v1 default).</summary>
-    public DateOnly EffectiveDataRegistrazione => DataRegistrazione ?? DataTrasmissione.AddDays(-5);
+    /// <summary>
+    /// The recording date RAI gets: the entered one, or five days before the broadcast (the v1 default). Never throws,
+    /// also for a damaged file's broadcast date in the first days of year 1 (the validator refuses such dates).
+    /// </summary>
+    public DateOnly EffectiveDataRegistrazione =>
+        DataRegistrazione ?? (DataTrasmissione.DayNumber >= 5 ? DataTrasmissione.AddDays(-5) : DateOnly.MinValue);
 
     /// <summary>Broadcast end as time of day. Wraps at midnight.</summary>
     public TimeSpan OraFine

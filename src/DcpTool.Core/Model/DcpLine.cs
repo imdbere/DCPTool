@@ -76,7 +76,10 @@ public sealed record LineOrigin
     /// <summary>Full path of the audio file at import time. May no longer exist.</summary>
     public string? FilePath { get; init; }
 
-    /// <summary>Full length of the audio file. <see cref="DcpLine.Durata"/> starts as this value and may be shortened to the length used.</summary>
+    /// <summary>
+    /// Full length of the audio file, for reference. <see cref="DcpLine.Durata"/> is the time used in the programme: empty
+    /// for an added file until it is entered, the time heard for a line from a timeline.
+    /// </summary>
     public TimeSpan? FileDuration { get; init; }
 
     /// <summary>File name of the cue sheet or other sidecar file the data came from.</summary>
@@ -87,6 +90,12 @@ public sealed record LineOrigin
 
     /// <summary>True while the source could not provide everything it normally does, e.g. an Artlist song without its cue sheet.</summary>
     public bool Incomplete { get; init; }
+
+    /// <summary>
+    /// Name of the editing timeline the line was imported from; <see cref="DcpLine.Durata"/> is then the time the music
+    /// is heard in it. Importing the timeline again updates the line instead of adding a second one.
+    /// </summary>
+    public string? Timeline { get; init; }
 
     public string? FileName => FilePath is null ? null : Path.GetFileName(FilePath);
 }

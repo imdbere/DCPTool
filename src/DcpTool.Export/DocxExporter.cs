@@ -213,7 +213,7 @@ internal enum LabelMatch { Exact, StartsWith, Contains }
 /// <summary>The form's table, addressed by label text instead of row/cell numbers.</summary>
 internal sealed class FormTable(Table table)
 {
-    private static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled);
+    private static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
     public List<TableRow> Rows { get; } = table.Elements<TableRow>().ToList();
 
@@ -288,7 +288,7 @@ internal sealed class FormTable(Table table)
     }
 
     private static int GridStart(List<TableCell> cells, int index) =>
-        cells.Take(index).Sum(c => (int?)c.TableCellProperties?.GridSpan?.Val?.Value ?? 1);
+        cells.Take(index).Sum(c => c.TableCellProperties?.GridSpan?.Val?.Value ?? 1);
 
     /// <summary>Ticks the content-control checkbox that follows the label cell.</summary>
     public void SetCheckbox(string label, bool on)
@@ -318,11 +318,39 @@ internal sealed class FormTable(Table table)
             p.Remove();
         }
 
-        var clean = text.Replace("\r\n", " ").Replace('\n', ' ').Replace('\r', ' ');
+        var clean = Clean(text.Replace("\r\n", " "));
         cell.Append(new Paragraph(
             new ParagraphProperties(new Justification { Val = JustificationValues.Center }),
             new Run(
                 new RunProperties(new FontSize { Val = "16" }),
                 new Text(clean) { Space = SpaceProcessingModeValues.Preserve })));
+    }
+
+    /// <summary>
+    /// One line of text that XML can hold. Values come from audio tags and can contain control characters
+    /// (U+0001..U+001F) or half an emoji, which XML 1.0 forbids: saving would throw, or Word would refuse the file.
+    /// Line breaks and other control characters become spaces, a lone surrogate the replacement character.
+    /// </summary>
+    internal static string Clean(string text)
+    {
+        var chars = text.ToCharArray();
+        for (var i = 0; i < chars.Length; i++)
+        {
+            var c = chars[i];
+            if (char.IsHighSurrogate(c) && i + 1 < chars.Length && char.IsLowSurrogate(chars[i + 1]))
+            {
+                i++; // a complete pair
+            }
+            else if (char.IsSurrogate(c) || c is '￾' or '￿')
+            {
+                chars[i] = '�';
+            }
+            else if (char.IsControl(c))
+            {
+                chars[i] = ' ';
+            }
+        }
+
+        return new string(chars);
     }
 }

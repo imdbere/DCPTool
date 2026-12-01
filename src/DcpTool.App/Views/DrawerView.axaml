@@ -14,10 +14,10 @@
       <Setter Property="Opacity" Value="1" />
     </Style>
     <Style Selector="Panel.row:pointerover > Button.drawer">
-      <Setter Property="Background" Value="{StaticResource Grey100}" />
+      <Setter Property="Background" Value="{DynamicResource Dcp.DrawerHover}" />
     </Style>
     <Style Selector="Panel.row:pointerover > Button.drawer.current">
-      <Setter Property="Background" Value="{StaticResource Sheet}" />
+      <Setter Property="Background" Value="{DynamicResource Dcp.Raised}" />
     </Style>
     <Style Selector="Button.chevron c|LineIcon">
       <Setter Property="RenderTransform" Value="rotate(-90deg)" />
@@ -28,23 +28,23 @@
     <Style Selector="TextBlock.itemMeta">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="FontWeight" Value="Normal" />
-      <Setter Property="Foreground" Value="{StaticResource Grey500}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dcp.Text3}" />
     </Style>
   </UserControl.Styles>
 
-  <Border Background="{StaticResource Grey150}" BorderBrush="{StaticResource Grey300}" BorderThickness="0,0,1,0">
+  <Border Background="{DynamicResource Dcp.Ground}" BorderBrush="{DynamicResource Dcp.Line2}" BorderThickness="0,0,1,0">
     <DockPanel>
       <!-- Always at the bottom: Explorer finds the older DCPs; the settings -->
       <StackPanel DockPanel.Dock="Bottom" Margin="8,8,8,12" Spacing="2">
         <Button Classes="plain drawer" Height="36" Padding="10,0" Command="{Binding OpenLibraryFolderCommand}" ToolTip.Tip="{Binding LibraryFolderText}">
           <StackPanel Orientation="Horizontal" Spacing="10">
-            <c:LineIcon Width="18" Height="18" StrokeThickness="1.75" Foreground="{StaticResource Grey700}" Data="{StaticResource Icon.FolderOpen}" />
+            <c:LineIcon Width="18" Height="18" StrokeThickness="1.75" Foreground="{DynamicResource Dcp.Icon}" Data="{StaticResource Icon.FolderOpen}" />
             <TextBlock Text="{l:Tr Drawer_OpenLibrary}" VerticalAlignment="Center" />
           </StackPanel>
         </Button>
         <Button Classes="plain drawer" Classes.current="{Binding IsSettingsPage}" Height="36" Padding="10,0" Command="{Binding OpenSettingsCommand}">
           <StackPanel Orientation="Horizontal" Spacing="10">
-            <c:LineIcon Width="18" Height="18" StrokeThickness="1.75" Foreground="{StaticResource Grey700}" Data="{StaticResource Icon.Settings}" />
+            <c:LineIcon Width="18" Height="18" StrokeThickness="1.75" Foreground="{DynamicResource Dcp.Icon}" Data="{StaticResource Icon.Settings}" />
             <TextBlock Text="{l:Tr Drawer_Settings}" VerticalAlignment="Center" FontWeight="Normal" />
           </StackPanel>
         </Button>
@@ -104,7 +104,7 @@
                 <Button Classes="secondary" Height="32" Padding="12,0" Content="{l:Tr Presets_ChooseLibrary}" Command="{Binding ChooseLibraryFolderCommand}" />
               </StackPanel>
 
-              <Button Classes="plain drawer" Height="34" Padding="30,0,8,0" Command="{Binding NewDcpCommand}" Foreground="{StaticResource Grey500}">
+              <Button Classes="plain drawer" Height="34" Padding="30,0,8,0" Command="{Binding NewDcpCommand}" Foreground="{DynamicResource Dcp.Text3}">
                 <TextBlock Text="{l:Tr Presets_Blank}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
               </Button>
             </StackPanel>

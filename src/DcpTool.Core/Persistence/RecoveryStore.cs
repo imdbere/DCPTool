@@ -16,29 +16,34 @@ public sealed record RecoveredSession(Dcp Dcp, string? FilePath, bool HasUnsaved
 /// normally or the user discards the changes ("Nicht speichern"), so only an abnormal end leaves one behind. The
 /// user's own .dcp file is only written by Speichern.
 /// </summary>
-public sealed class RecoveryStore(AppPaths paths)
+public sealed class RecoveryStore(AppPaths paths, TimeProvider? time = null)
 {
-    private static readonly JsonSerializerOptions MetaOptions = new()
+    private static readonly JsonSerializerOptions SnapshotOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true,
     };
 
-    private string DcpFilePath => Path.Combine(paths.RecoveryFolder, "session" + DcpFile.Extension);
-    private string MetaFilePath => Path.Combine(paths.RecoveryFolder, "session.json");
+    /// <summary>The DCP and what belongs to it in one file, so a crash while writing can never pair one DCP with another's file path.</summary>
+    private string SnapshotPath => Path.Combine(paths.RecoveryFolder, "snapshot.json");
+
+    // Versions up to 2.0.0-beta.6 wrote the DCP and its meta data as two files. Still read once, then replaced.
+    private string OldDcpFilePath => Path.Combine(paths.RecoveryFolder, "session" + DcpFile.Extension);
+    private string OldMetaFilePath => Path.Combine(paths.RecoveryFolder, "session.json");
 
     /// <summary>Throws <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> when the snapshot can't be written.</summary>
     public void Write(Dcp dcp, string? filePath, bool hasUnsavedChanges)
     {
-        // The DCP first: a meta file without its DCP is ignored by TryRead, the other way round would restore stale data
-        AtomicFile.WriteAllText(DcpFilePath, DcpFile.Serialize(dcp));
-        var meta = new Meta
+        using var dcpJson = JsonDocument.Parse(DcpFile.Serialize(dcp));
+        var snapshot = new Snapshot
         {
             FilePath = filePath,
             HasUnsavedChanges = hasUnsavedChanges || filePath is null,
-            SavedAt = DateTimeOffset.Now,
+            SavedAt = (time ?? TimeProvider.System).GetLocalNow(),
+            Dcp = dcpJson.RootElement,
         };
-        AtomicFile.WriteAllText(MetaFilePath, JsonSerializer.Serialize(meta, MetaOptions));
+        AtomicFile.WriteAllText(SnapshotPath, JsonSerializer.Serialize(snapshot, SnapshotOptions));
+        DeleteOldFiles();
     }
 
     /// <summary>
@@ -49,19 +54,31 @@ public sealed class RecoveryStore(AppPaths paths)
     {
         try
         {
-            if (!File.Exists(DcpFilePath) || !File.Exists(MetaFilePath))
+            if (File.Exists(SnapshotPath))
+            {
+                var snapshot = JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(SnapshotPath), SnapshotOptions);
+                if (snapshot is null || snapshot.Dcp.ValueKind != JsonValueKind.Object)
+                {
+                    return null;
+                }
+
+                var dcp = DcpFile.Parse(snapshot.Dcp.GetRawText()).Dcp;
+                return new RecoveredSession(dcp, snapshot.FilePath, snapshot.HasUnsavedChanges || snapshot.FilePath is null, snapshot.SavedAt);
+            }
+
+            if (!File.Exists(OldDcpFilePath) || !File.Exists(OldMetaFilePath))
             {
                 return null;
             }
 
-            var meta = JsonSerializer.Deserialize<Meta>(File.ReadAllText(MetaFilePath), MetaOptions);
+            var meta = JsonSerializer.Deserialize<Snapshot>(File.ReadAllText(OldMetaFilePath), SnapshotOptions);
             if (meta is null)
             {
                 return null;
             }
 
-            var dcp = DcpFile.Load(DcpFilePath).Dcp;
-            return new RecoveredSession(dcp, meta.FilePath, meta.HasUnsavedChanges || meta.FilePath is null, meta.SavedAt);
+            var oldDcp = DcpFile.Load(OldDcpFilePath).Dcp;
+            return new RecoveredSession(oldDcp, meta.FilePath, meta.HasUnsavedChanges || meta.FilePath is null, meta.SavedAt);
         }
         catch (Exception ex) when (ex is DcpFileException or JsonException or IOException or UnauthorizedAccessException)
         {
@@ -72,23 +89,35 @@ public sealed class RecoveryStore(AppPaths paths)
     /// <summary>Removes the snapshot. Never throws.</summary>
     public void Clear()
     {
-        foreach (var file in new[] { MetaFilePath, DcpFilePath })
+        Delete(SnapshotPath);
+        DeleteOldFiles();
+    }
+
+    private void DeleteOldFiles()
+    {
+        Delete(OldMetaFilePath);
+        Delete(OldDcpFilePath);
+    }
+
+    private static void Delete(string file)
+    {
+        try
         {
-            try
-            {
-                File.Delete(file);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // A leftover snapshot is only restored once more
-            }
+            File.Delete(file);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // A leftover snapshot is only restored once more
         }
     }
 
-    private sealed class Meta
+    private sealed class Snapshot
     {
         public string? FilePath { get; set; }
         public bool HasUnsavedChanges { get; set; }
         public DateTimeOffset SavedAt { get; set; }
+
+        /// <summary>The DCP as a .dcp file's content. Absent in the meta file of the old two-file snapshot.</summary>
+        public JsonElement Dcp { get; set; }
     }
 }

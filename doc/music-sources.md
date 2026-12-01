@@ -87,10 +87,10 @@ It then matches:
 | Titolo | cue sheet *Song Title*, upper case | title tag, upper case |
 | Autori | every *Writers* row, *Full Legal Name* (last word = Cognome) | **empty**, a warning is shown and the upload is refused |
 | Esecutori | *Primary Artist/s* + *Featured Artist/s* | artist tag |
-| Durata | audio file | audio file |
+| Durata | empty: the user enters the time used, or a timeline import fills it (the file's length is kept as `LineOrigin.FileDuration`) | same |
 | Marca | *Label* (`Artlist Original`, uploaded as `ARTLIST ORIGINAL`) | `Artlist` |
 | Sigla / numero | *Album UPC*, else the song ID from the file name | empty |
-| Edizione | *Publisher Name* | empty |
+| Edizione | empty: RAI refused Artlist's publisher on 2026-11-16 (see "Edizione" below) | empty |
 
 Not used (no field for them in the RAI form): ISRC, ISWC (always empty so far), IPI numbers, PRO affiliations, splits, the writer role. `ArtlistWriter.DcpRole` already maps the role to the paper form's codes (C/A/CA → `A`, AR → `arr`, AD/TR/SR → `E`, other → `Y`) in case the rewrite needs it.
 
@@ -112,6 +112,19 @@ Upload refuses any DCP where a line has no Autori ("Autori missing on: …"). Th
 - The license doesn't pay collecting societies. In Italy RAI pays SIAE, and SIAE splits the money using the DCP, so correct writer names matter. Artlist's writers are BMI/ASCAP members, paid through SIAE's agreements with those societies.
 - **Cue sheets can only be downloaded while the subscription is active.** Download and archive the cue sheet for every song used, together with the project.
 - Get the license points confirmed by Artlist in writing before selling a product built on them.
+
+## Edizione
+
+Edizione is the music publisher (edizione musicale, Musikverlag): SIAE pays the publisher's share of the royalties to
+it. RAI's form checks it against RAI's own publisher list and refuses an unknown one ("L'edizione dell'opera 6 non è
+valida", 2026-11-16, for Artlist's publisher). It is **not required**: lines without an Edizione have always been
+accepted (v1 never sent one for musicmedia), so every source leaves it empty. The library publishers in the tags
+(Sonoton Music GmbH & Co. KG, Music Sculptor GmbH, Red Igloo International, Artlist) are not in RAI's list; their
+Italian sub-publishers might be, but the files don't name them.
+
+`RaiEdizioni` embeds the part of RAI's list collected from the form's publisher search (about 1,900 names,
+`TestingEquipment/merge_lookup.py edizione` adds more). The validator warns before an upload only for an Edizione
+that is not in it. Whoever types an Edizione by hand should use RAI's spelling (RAI shortens names to 30 characters).
 
 ## Adding another source
 

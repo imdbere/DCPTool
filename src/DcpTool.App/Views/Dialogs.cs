@@ -14,8 +14,44 @@ public enum SaveChoice
     Cancel,
 }
 
+/// <summary>
+/// Everything the view model asks the user or hands to the system: message boxes, file pickers, the clipboard and the
+/// browser window. <see cref="Dialogs"/> in the app; tests answer with a script.
+/// </summary>
+public interface IDialogs
+{
+    Task Message(string title, string text);
+
+    /// <summary>True for <paramref name="yes"/>; false for <paramref name="no"/> and for a closed window.</summary>
+    Task<bool> Confirm(string title, string text, string yes, string no);
+
+    /// <summary>Before leaving a DCP with unsaved changes: Speichern / Nicht speichern / Abbrechen. Closing the window cancels.</summary>
+    Task<SaveChoice> AskToSave(string title, string text, string save, string dontSave, string cancel);
+
+    /// <summary>False when the built-in browser could not be created.</summary>
+    Task<bool> ShowBrowser(Uri uri, IRaiClient client);
+
+    /// <summary>The .dcp to open, or null when the user cancelled.</summary>
+    Task<string?> PickOpenDcp(string? folder);
+
+    Task<IReadOnlyList<string>> PickMusicFiles(string? folder, IReadOnlyList<string> patterns);
+
+    /// <summary>The file to write, with <paramref name="extension"/> added when the user typed none; null when cancelled.</summary>
+    Task<string?> PickSave(string title, string suggestedName, string extension, string typeName, string? folder);
+
+    /// <param name="title">Title of the picker.</param>
+    /// <param name="typeName">Name of the file type in the picker.</param>
+    /// <param name="pattern">E.g. <c>*.docx</c>.</param>
+    /// <param name="folder">Where the picker starts.</param>
+    Task<string?> PickFile(string title, string typeName, string pattern, string? folder);
+
+    Task<string?> PickFolder(string title);
+
+    Task CopyText(string text);
+}
+
 /// <summary>Message boxes, file pickers and the dialog windows, all owned by the main window.</summary>
-public sealed class Dialogs
+public sealed class Dialogs : IDialogs
 {
     public Window? Owner { get; set; }
 
@@ -38,7 +74,6 @@ public sealed class Dialogs
     public async Task<bool> Confirm(string title, string text, string yes, string no) =>
         await Show<int?>(new MessageWindow(title, text, [yes, no])) == 0;
 
-    /// <summary>Before leaving a DCP with unsaved changes: Speichern / Nicht speichern / Abbrechen. Closing the window cancels.</summary>
     public async Task<SaveChoice> AskToSave(string title, string text, string save, string dontSave, string cancel) =>
         await Show<int?>(new MessageWindow(title, text, [save, dontSave, cancel])) switch
         {
@@ -47,7 +82,6 @@ public sealed class Dialogs
             _ => SaveChoice.Cancel,
         };
 
-    /// <summary>False when the built-in browser could not be created.</summary>
     public async Task<bool> ShowBrowser(Uri uri, IRaiClient client)
     {
         BrowserWindow window;
@@ -110,7 +144,6 @@ public sealed class Dialogs
         return path is not null && Path.GetExtension(path).Length == 0 ? path + extension : path;
     }
 
-    /// <param name="pattern">E.g. <c>*.docx</c>.</param>
     public async Task<string?> PickFile(string title, string typeName, string pattern, string? folder)
     {
         var files = await Storage!.OpenFilePickerAsync(new FilePickerOpenOptions

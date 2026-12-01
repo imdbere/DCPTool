@@ -22,9 +22,10 @@ public sealed class CompanyProfile
     /// <summary>"Responsabile Rai del Programma" new DCPs start with.</summary>
     public string DefaultResponsabileRai { get; set; } = "";
 
-    /// <summary>A new DCP with this profile's defaults.</summary>
-    public Dcp CreateDcp() => new()
+    /// <summary>A new DCP with this profile's defaults, for today's broadcast.</summary>
+    public Dcp CreateDcp(TimeProvider? time = null) => new()
     {
+        DataTrasmissione = DateOnly.FromDateTime((time ?? TimeProvider.System).GetLocalNow().DateTime),
         Sede = DefaultSede,
         Rete = string.IsNullOrWhiteSpace(DefaultRete) ? "TV1" : DefaultRete,
         ResponsabileRai = DefaultResponsabileRai,
@@ -70,6 +71,12 @@ public sealed class AppSettings
     /// English), "de", "it" or "en". Read at start, so a change takes effect after a restart.
     /// </summary>
     public string Language { get; set; } = "";
+
+    /// <summary>
+    /// Light or dark look (Einstellungen › Erscheinungsbild): "" follows the system, also while the app runs (the default),
+    /// "light" or "dark". Applies at once.
+    /// </summary>
+    public string Theme { get; set; } = "";
 
     public bool CheckForUpdates { get; set; } = true;
 

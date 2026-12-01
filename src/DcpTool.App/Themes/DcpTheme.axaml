@@ -1,0 +1,180 @@
+<!--
+  DCP Tool themes · generated from dcp-theme-tokens.json (Themes board on the design canvas), plus Dcp.FocusRing and
+  the Fluent/DataGrid resources the app shows. ThemeTests checks every Dcp.* value against dcp-theme-tokens.json.
+  Same keys in Light and Dark. Use every brush as {DynamicResource Dcp.…}, never StaticResource.
+  Theme switch: Application.RequestedThemeVariant = Default (System) | Light (Hell) | Dark (Dunkel).
+  Check the BoxShadows entries compile in your Avalonia version; if not, set Border.BoxShadow to these strings in a style.
+-->
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+      <ResourceDictionary x:Key="Light">
+        <!-- Surfaces -->
+        <SolidColorBrush x:Key="Dcp.Ground" Color="#E6EAEE" />
+        <SolidColorBrush x:Key="Dcp.Sheet" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Dcp.Band" Color="#F6F8FA" />
+        <SolidColorBrush x:Key="Dcp.Panel" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="Dcp.Raised" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Dcp.Input" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Dcp.Popover" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Dcp.Seg" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Dcp.Emphasis" Color="#14171D" />
+        <!-- Interaction -->
+        <SolidColorBrush x:Key="Dcp.Btn" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Dcp.BtnHover" Color="#F6F8FA" />
+        <SolidColorBrush x:Key="Dcp.BtnPressed" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="Dcp.IconBtnOpen" Color="#DCE0E6" />
+        <SolidColorBrush x:Key="Dcp.DrawerHover" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="Dcp.MenuHover" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="Dcp.RowHover" Color="#F6F8FA" />
+        <SolidColorBrush x:Key="Dcp.RowSelected" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="Dcp.DisabledBg" Color="#DCE0E6" />
+        <!-- Lines -->
+        <SolidColorBrush x:Key="Dcp.Line1" Color="#DCE0E6" />
+        <SolidColorBrush x:Key="Dcp.Line2" Color="#BCC1C9" />
+        <SolidColorBrush x:Key="Dcp.Edge" Color="#8A919B" />
+        <SolidColorBrush x:Key="Dcp.EdgeHover" Color="#4B525B" />
+        <!-- Text -->
+        <SolidColorBrush x:Key="Dcp.Text" Color="#14171D" />
+        <SolidColorBrush x:Key="Dcp.Text2" Color="#4B525B" />
+        <SolidColorBrush x:Key="Dcp.Text3" Color="#5A616B" />
+        <SolidColorBrush x:Key="Dcp.Icon" Color="#363C45" />
+        <SolidColorBrush x:Key="Dcp.Log" Color="#252B32" />
+        <SolidColorBrush x:Key="Dcp.TextDisabled" Color="#8A919B" />
+        <SolidColorBrush x:Key="Dcp.OnDisabled" Color="#5A616B" />
+        <SolidColorBrush x:Key="Dcp.OnEmphasis" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Dcp.OnAccent" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Dcp.Err" Color="#B42318" />
+        <!-- Accent -->
+        <SolidColorBrush x:Key="Dcp.Accent" Color="#2563EB" />
+        <SolidColorBrush x:Key="Dcp.AccentHover" Color="#2157CF" />
+        <SolidColorBrush x:Key="Dcp.AccentPressed" Color="#1C4AB0" />
+        <SolidColorBrush x:Key="Dcp.AccentLine" Color="#2563EB" />
+        <SolidColorBrush x:Key="Dcp.AccentText" Color="#2157CF" />
+        <SolidColorBrush x:Key="Dcp.AccentSoft" Color="#EEF3FD" />
+        <SolidColorBrush x:Key="Dcp.AccentDrop" Color="#D8E3FB" />
+        <SolidColorBrush x:Key="Dcp.FocusGlow" Color="#C2D3F9" />
+        <!-- Effects -->
+        <SolidColorBrush x:Key="Dcp.Overlay" Color="#E6F6F8FA" />
+        <BoxShadows x:Key="Dcp.ShadowSm">0 1 2 0 #1F14171D</BoxShadows>
+        <BoxShadows x:Key="Dcp.ShadowPop">0 10 30 0 #2914171D</BoxShadows>
+        <BoxShadows x:Key="Dcp.ShadowCard">0 16 40 0 #2414171D</BoxShadows>
+        <!-- Focus ring of a field being edited: 2 px focusGlow -->
+        <BoxShadows x:Key="Dcp.FocusRing">0 0 0 2 #C2D3F9</BoxShadows>
+        <!-- Fluent and DataGrid resources, in the tokens' colours (exception: stock controls) -->
+        <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#2563EB" />
+        <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="DataGridColumnHeaderForegroundBrush" Color="#4B525B" />
+        <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#BCC1C9" />
+        <SolidColorBrush x:Key="DataGridRowBackgroundBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="DataGridCellFocusVisualPrimaryBrush" Color="#2563EB" />
+        <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#5A616B" />
+        <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#5A616B" />
+        <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#5A616B" />
+        <SolidColorBrush x:Key="TextControlPlaceholderForegroundDisabled" Color="#8A919B" />
+        <SolidColorBrush x:Key="ComboBoxForeground" Color="#14171D" />
+        <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="#5A616B" />
+        <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#363C45" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#BCC1C9" />
+        <SolidColorBrush x:Key="ComboBoxItemForeground" Color="#14171D" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#BCC1C9" />
+        <SolidColorBrush x:Key="ToolTipBackground" Color="#14171D" />
+        <SolidColorBrush x:Key="ToolTipForeground" Color="#FFFFFF" />
+        <Color x:Key="DataGridRowHoveredBackgroundColor">#F6F8FA</Color>
+      </ResourceDictionary>
+      <ResourceDictionary x:Key="Dark">
+        <!-- Surfaces -->
+        <SolidColorBrush x:Key="Dcp.Ground" Color="#0F1217" />
+        <SolidColorBrush x:Key="Dcp.Sheet" Color="#1C2127" />
+        <SolidColorBrush x:Key="Dcp.Band" Color="#252B32" />
+        <SolidColorBrush x:Key="Dcp.Panel" Color="#252B32" />
+        <SolidColorBrush x:Key="Dcp.Raised" Color="#2D333B" />
+        <SolidColorBrush x:Key="Dcp.Input" Color="#14171D" />
+        <SolidColorBrush x:Key="Dcp.Popover" Color="#252B32" />
+        <SolidColorBrush x:Key="Dcp.Seg" Color="#363C45" />
+        <SolidColorBrush x:Key="Dcp.Emphasis" Color="#363C45" />
+        <!-- Interaction -->
+        <SolidColorBrush x:Key="Dcp.Btn" Color="#252B32" />
+        <SolidColorBrush x:Key="Dcp.BtnHover" Color="#2D333B" />
+        <SolidColorBrush x:Key="Dcp.BtnPressed" Color="#363C45" />
+        <SolidColorBrush x:Key="Dcp.IconBtnOpen" Color="#363C45" />
+        <SolidColorBrush x:Key="Dcp.DrawerHover" Color="#1C2127" />
+        <SolidColorBrush x:Key="Dcp.MenuHover" Color="#2D333B" />
+        <SolidColorBrush x:Key="Dcp.RowHover" Color="#252B32" />
+        <SolidColorBrush x:Key="Dcp.RowSelected" Color="#2D333B" />
+        <SolidColorBrush x:Key="Dcp.DisabledBg" Color="#363C45" />
+        <!-- Lines -->
+        <SolidColorBrush x:Key="Dcp.Line1" Color="#363C45" />
+        <SolidColorBrush x:Key="Dcp.Line2" Color="#4B525B" />
+        <SolidColorBrush x:Key="Dcp.Edge" Color="#8A919B" />
+        <SolidColorBrush x:Key="Dcp.EdgeHover" Color="#BCC1C9" />
+        <!-- Text -->
+        <SolidColorBrush x:Key="Dcp.Text" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="Dcp.Text2" Color="#BCC1C9" />
+        <SolidColorBrush x:Key="Dcp.Text3" Color="#A3A9B2" />
+        <SolidColorBrush x:Key="Dcp.Icon" Color="#DCE0E6" />
+        <SolidColorBrush x:Key="Dcp.Log" Color="#DCE0E6" />
+        <SolidColorBrush x:Key="Dcp.TextDisabled" Color="#5A616B" />
+        <SolidColorBrush x:Key="Dcp.OnDisabled" Color="#8A919B" />
+        <SolidColorBrush x:Key="Dcp.OnEmphasis" Color="#F6F8FA" />
+        <SolidColorBrush x:Key="Dcp.OnAccent" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Dcp.Err" Color="#FF8A80" />
+        <!-- Accent -->
+        <SolidColorBrush x:Key="Dcp.Accent" Color="#2563EB" />
+        <SolidColorBrush x:Key="Dcp.AccentHover" Color="#2157CF" />
+        <SolidColorBrush x:Key="Dcp.AccentPressed" Color="#1C4AB0" />
+        <SolidColorBrush x:Key="Dcp.AccentLine" Color="#5182EF" />
+        <SolidColorBrush x:Key="Dcp.AccentText" Color="#92B1F5" />
+        <SolidColorBrush x:Key="Dcp.AccentSoft" Color="#1E2D49" />
+        <SolidColorBrush x:Key="Dcp.AccentDrop" Color="#203665" />
+        <SolidColorBrush x:Key="Dcp.FocusGlow" Color="#1C4AB0" />
+        <!-- Effects -->
+        <SolidColorBrush x:Key="Dcp.Overlay" Color="#E00F1217" />
+        <BoxShadows x:Key="Dcp.ShadowSm">0 1 2 0 #73000000</BoxShadows>
+        <BoxShadows x:Key="Dcp.ShadowPop">0 12 32 0 #8C000000</BoxShadows>
+        <BoxShadows x:Key="Dcp.ShadowCard">0 16 40 0 #80000000</BoxShadows>
+        <!-- Focus ring of a field being edited: 2 px focusGlow -->
+        <BoxShadows x:Key="Dcp.FocusRing">0 0 0 2 #1C4AB0</BoxShadows>
+        <!-- Fluent and DataGrid resources, in the tokens' colours (exception: stock controls) -->
+        <SolidColorBrush x:Key="SystemControlFocusVisualPrimaryBrush" Color="#5182EF" />
+        <SolidColorBrush x:Key="SystemControlFocusVisualSecondaryBrush" Color="#1C2127" />
+        <SolidColorBrush x:Key="DataGridColumnHeaderForegroundBrush" Color="#BCC1C9" />
+        <SolidColorBrush x:Key="DataGridGridLinesBrush" Color="#4B525B" />
+        <SolidColorBrush x:Key="DataGridRowBackgroundBrush" Color="#1C2127" />
+        <SolidColorBrush x:Key="DataGridRowSelectedBackgroundBrush" Color="#2D333B" />
+        <SolidColorBrush x:Key="DataGridRowSelectedHoveredBackgroundBrush" Color="#2D333B" />
+        <SolidColorBrush x:Key="DataGridRowSelectedUnfocusedBackgroundBrush" Color="#2D333B" />
+        <SolidColorBrush x:Key="DataGridRowSelectedHoveredUnfocusedBackgroundBrush" Color="#2D333B" />
+        <SolidColorBrush x:Key="DataGridCellFocusVisualPrimaryBrush" Color="#5182EF" />
+        <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#A3A9B2" />
+        <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#A3A9B2" />
+        <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#A3A9B2" />
+        <SolidColorBrush x:Key="TextControlPlaceholderForegroundDisabled" Color="#5A616B" />
+        <SolidColorBrush x:Key="ComboBoxForeground" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="#A3A9B2" />
+        <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#DCE0E6" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#252B32" />
+        <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#4B525B" />
+        <SolidColorBrush x:Key="ComboBoxItemForeground" Color="#EFF1F4" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#2D333B" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundPressed" Color="#363C45" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#2D333B" />
+        <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#2D333B" />
+        <SolidColorBrush x:Key="MenuFlyoutPresenterBackground" Color="#252B32" />
+        <SolidColorBrush x:Key="MenuFlyoutPresenterBorderBrush" Color="#4B525B" />
+        <SolidColorBrush x:Key="ToolTipBackground" Color="#363C45" />
+        <SolidColorBrush x:Key="ToolTipForeground" Color="#F6F8FA" />
+        <Color x:Key="DataGridRowHoveredBackgroundColor">#252B32</Color>
+      </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

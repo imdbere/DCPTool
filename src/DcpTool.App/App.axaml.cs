@@ -33,6 +33,7 @@ public partial class App : Application
 
             // Before any window exists: every text is read in this language, so a change needs a restart
             UiLanguage.Apply(settings.Language);
+            AppTheme.Apply(this, settings.Theme);
             ICredentialStore credentials = OperatingSystem.IsWindows()
                 ? new DpapiCredentialStore(paths)
                 : new MemoryCredentialStore();

@@ -28,4 +28,8 @@
     <ProjectReference Include="..\DcpTool.Rai\DcpTool.Rai.csproj" />
     <ProjectReference Include="..\DcpTool.Export\DcpTool.Export.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- The view-model tests reach the internal commands and state -->
+    <InternalsVisibleTo Include="DcpTool.App.Tests" />
+  </ItemGroup>
 </Project>

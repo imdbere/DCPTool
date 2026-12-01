@@ -49,6 +49,27 @@ public sealed record ValidationIssue(
 /// </summary>
 public static class DcpValidator
 {
+    /// <summary>
+    /// The dates a DCP can plausibly have. Anything outside comes from a typo or a damaged file, and dates near the
+    /// ends of <see cref="DateOnly"/> would make the upload's date arithmetic fail.
+    /// </summary>
+    public static readonly DateOnly EarliestDate = new(1950, 1, 1);
+
+    /// <inheritdoc cref="EarliestDate"/>
+    public static readonly DateOnly LatestDate = new(2100, 12, 31);
+
+    /// <summary>Every <see cref="ValidationIssue.Code"/> <see cref="Validate"/> can report, so the UI can word each one and tests can check all of them.</summary>
+    public static IReadOnlyList<string> Codes { get; } =
+    [
+        "titolo-missing", "sede-missing", "sede-unknown", "rete-missing", "rete-unknown", "no-lines", "uorg-missing",
+        "matricola-missing", "already-uploaded", "changed-since-upload", "durata-missing", "durata-too-long",
+        "trasmissione-out-of-range", "registrazione-out-of-range", "registrazione-after-trasmissione",
+        "line-titolo-missing", "line-autori-missing", "line-autore-cognome-missing", "line-durata-missing",
+        "line-durata-too-long", "line-durata-exceeds-programme", "line-genere-missing", "line-genere-unknown",
+        "line-ruolo-missing", "line-ruolo-unknown", "line-tipo-generazione-missing", "line-tipo-generazione-unknown",
+        "line-marca-missing", "line-marca-unknown", "line-edizione-unknown",
+    ];
+
     public static IReadOnlyList<ValidationIssue> Validate(Dcp dcp, ValidationPurpose purpose)
     {
         var issues = new List<ValidationIssue>();
@@ -75,7 +96,8 @@ public static class DcpValidator
                 upload ? IssueSeverity.Error : IssueSeverity.Warning,
                 "sede-unknown",
                 $"Sede \"{dcp.Sede}\" is not one of the known RAI offices.",
-                nameof(Dcp.Sede)) { Args = [dcp.Sede] });
+                nameof(Dcp.Sede))
+            { Args = [dcp.Sede] });
         }
 
         if (upload)
@@ -136,7 +158,18 @@ public static class DcpValidator
             Error("durata-too-long", "The programme's Durata must be shorter than 24 hours.", nameof(Dcp.Durata));
         }
 
-        if (dcp.DataRegistrazione is { } registrazione && registrazione > dcp.DataTrasmissione)
+        if (dcp.DataTrasmissione < EarliestDate || dcp.DataTrasmissione > LatestDate)
+        {
+            Error("trasmissione-out-of-range", $"Data trasmissione {dcp.DataTrasmissione:yyyy-MM-dd} is not between {EarliestDate:yyyy} and {LatestDate:yyyy}.",
+                nameof(Dcp.DataTrasmissione), dcp.DataTrasmissione, EarliestDate.Year, LatestDate.Year);
+        }
+
+        if (dcp.DataRegistrazione is { } entered && (entered < EarliestDate || entered > LatestDate))
+        {
+            Error("registrazione-out-of-range", $"Data registrazione {entered:yyyy-MM-dd} is not between {EarliestDate:yyyy} and {LatestDate:yyyy}.",
+                nameof(Dcp.DataRegistrazione), entered, EarliestDate.Year, LatestDate.Year);
+        }
+        else if (dcp.DataRegistrazione is { } registrazione && registrazione > dcp.DataTrasmissione)
         {
             Warning("registrazione-after-trasmissione", "Data registrazione is after Data trasmissione.", nameof(Dcp.DataRegistrazione));
         }
@@ -208,10 +241,12 @@ public static class DcpValidator
             Add(IssueSeverity.Warning, "line-marca-unknown", $"Marca \"{line.Marca.Trim()}\" is not in RAI's list of labels. RAI may reject it.", nameof(DcpLine.Marca), line.Marca.Trim());
         }
 
-        if (upload && !string.IsNullOrWhiteSpace(line.Edizione))
+        if (upload && !string.IsNullOrWhiteSpace(line.Edizione) && !RaiEdizioni.Contains(line.Edizione))
         {
-            // RAI checks Edizione against a publisher list we don't have. It rejected Artlist's publisher on 2026-11-16.
-            Add(IssueSeverity.Warning, "line-edizione-set", "Edizione is filled in. RAI only accepts publishers it knows, leave it empty if in doubt.", nameof(DcpLine.Edizione));
+            // RAI checks Edizione against its publisher list, of which we know a part. It rejected Artlist's publisher on 2026-11-16.
+            Add(IssueSeverity.Warning, "line-edizione-unknown",
+                $"Edizione \"{line.Edizione.Trim()}\" is not among the publishers DCP Tool knows from RAI's list. RAI refuses publishers it doesn't know; leave it empty if in doubt.",
+                nameof(DcpLine.Edizione), line.Edizione.Trim());
         }
 
         void CheckCode(string value, IReadOnlyList<CodeEntry> table, string label, string code, string field)

@@ -40,6 +40,26 @@ contains nothing else. Installed apps check it on start and update themselves.
 A tag with a suffix (`v2.1.0-beta.1`) is published as a pre-release. Only users who ticked
 "Include pre-releases" in the settings receive it. Use this to try a fix on one machine first.
 
+## Checking the RAI upload against the real portal
+
+The tests never contact RAI (every upload there creates a real DCP), so the portal is checked by hand. Do this
+before a release that changes `src/DcpTool.Rai`, and whenever RAI's portal or form looks different:
+
+- [ ] Upload a test DCP with **9 or more lines** from the release candidate, with the user's agreement and a
+      DCP that may exist at RAI (delete it there afterwards).
+- [ ] Look at the DCP in RAI's form: every line, the authors, Marca, Durata and the header fields.
+- [ ] Right after the upload, save the console of the export page ("Save…"): it writes the diagnostics
+      zip (`dcptool-rai-diagnostics-*.zip`) next to the log.
+- [ ] Compare the zip with `doc/rai-dcp-upload.md` ("What the portal answers"): status codes, redirect targets,
+      the code in `Label_CodiceDCP`. Note anything new there.
+- [ ] Turn new page shapes into tests: a page RAI has not shown before goes to
+      `tests/DcpTool.Rai.Tests/Fixtures/real` with a test in `RealPageTests`; a new login or portal page becomes
+      a synthetic page in `Fixtures/portal`, modelled on its structure. The repository is public: check every
+      page for names, personnel numbers, IP addresses and tokens before committing it, and prefer a synthetic
+      page to a captured one. `Redactor` removes most of them, not necessarily all.
+- [ ] Still open: a page after the second save (rows `_ctl10` and later), and what RAI does with rows beyond
+      the end after lines were deleted (`doc/rai-dcp-upload.md`, open questions).
+
 ## Pushing an urgent fix
 
 Commit the fix, tag the next patch version (`v2.0.1`), push the tag. From push to "available to users" is

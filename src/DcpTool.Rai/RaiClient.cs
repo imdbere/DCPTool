@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -11,13 +12,14 @@ namespace DcpTool.Rai;
 /// Talks to RAI's DCP web app by posting its ASP.NET form through the portal's SSL-VPN, like v1 did.
 /// One instance = one portal session. Not thread-safe.
 /// </summary>
-public sealed class RaiClient : IRaiClient, IDisposable
+public sealed partial class RaiClient : IRaiClient, IDisposable
 {
     private const string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
     private const int MaxRedirects = 10;
     private static readonly string[] AspNetFields = ["__VIEWSTATE", "__VIEWSTATEGENERATOR", "__EVENTVALIDATION"];
 
     private readonly RaiPortalOptions _options;
+    private readonly TimeProvider _time;
     private readonly HttpClient _http;
     private readonly DiagnosticsLog _log = new();
     private readonly Redactor _redactor = new();
@@ -27,9 +29,10 @@ public sealed class RaiClient : IRaiClient, IDisposable
 
     private sealed record Page(Uri Uri, string Body, HttpStatusCode Status);
 
-    public RaiClient(RaiPortalOptions? options = null, HttpMessageHandler? handler = null)
+    public RaiClient(RaiPortalOptions? options = null, HttpMessageHandler? handler = null, TimeProvider? time = null)
     {
         _options = options ?? new RaiPortalOptions();
+        _time = time ?? TimeProvider.System;
 
         // Cookies and redirects are handled here, not by the handler: the session cookie is set during
         // a redirect of the login, and tests can then use a plain fake handler.
@@ -181,7 +184,7 @@ public sealed class RaiClient : IRaiClient, IDisposable
         {
             var batches = BatchCount(dcp);
             sb.AppendLine("Nothing is sent by this preview. An upload would do this:");
-            sb.AppendLine($"GET {GetPageUri(RaiPage.DettaglioDcp)}");
+            sb.AppendLine(CultureInfo.InvariantCulture, $"GET {GetPageUri(RaiPage.DettaglioDcp)}");
             var body = new FormBody();
             body.SetRange(DcpFormMapper.Header(dcp));
             for (var i = 0; i < batches; i++)
@@ -192,10 +195,10 @@ public sealed class RaiClient : IRaiClient, IDisposable
                     body.Set(f, "<copied from the previous page>");
                 }
 
-                sb.AppendLine().AppendLine($"POST {i + 1} of {batches} to {(i == 0 ? GetPageUri(RaiPage.DettaglioDcp).ToString() : "the address of the previous answer")}");
+                sb.AppendLine().AppendLine(CultureInfo.InvariantCulture, $"POST {i + 1} of {batches} to {(i == 0 ? GetPageUri(RaiPage.DettaglioDcp).ToString() : "the address of the previous answer")}");
                 foreach (var kv in body.Items)
                 {
-                    sb.AppendLine($"  {kv.Key} = {kv.Value}");
+                    sb.AppendLine(CultureInfo.InvariantCulture, $"  {kv.Key} = {kv.Value}");
                 }
             }
         }
@@ -238,9 +241,25 @@ public sealed class RaiClient : IRaiClient, IDisposable
         {
             formUri = draft;
         }
+        else if (dcp.Upload is { Complete: false, LinesSaved: > 0 })
+        {
+            // RAI has part of this DCP, but the record doesn't say where (no DCP number, or not an address of
+            // RAI's form on this portal). Starting a new DCP here would silently create a second one at RAI.
+            throw new RaiException(RaiErrorKind.UnexpectedPage,
+                "The DCP that an earlier upload saved at RAI can't be found again: the address stored with it is not that of a DCP in RAI's form. " +
+                "Nothing was sent. Check the DCP in RAI; then choose \"Forget the earlier upload\" and upload again to create a new one.")
+            { Code = RaiException.DraftNotFound };
+        }
 
         progress?.Report(new UploadProgress(0, total, draft is null ? "Opening RAI's form" : "Opening the DCP saved earlier"));
         var last = await GetPageAsync(formUri, cancellationToken);
+        if ((int)last.Status >= 400)
+        {
+            // Before the draft check: a server error must not look like a deleted draft, whose advice
+            // ("forget the earlier upload") would lead to a second DCP.
+            throw new RaiException(RaiErrorKind.UnexpectedPage,
+                $"RAI's DCP form could not be opened (HTTP status {(int)last.Status}). Nothing was sent; try again later.");
+        }
 
         var form = new FormBody();
         form.SetRange(DcpFormMapper.Header(dcp));
@@ -250,7 +269,7 @@ public sealed class RaiClient : IRaiClient, IDisposable
         var (codice, stato) = (dcp.Upload?.Codice, dcp.Upload?.Stato);
         UploadRecord Record(bool complete) => new()
         {
-            UploadedAt = DateTimeOffset.Now, Url = url.ToString(), LinesSaved = saved, Complete = complete, Codice = codice, Stato = stato,
+            UploadedAt = _time.GetLocalNow(), Url = url.ToString(), LinesSaved = saved, Complete = complete, Codice = codice, Stato = stato,
             ContentHash = DcpTool.Core.Workflow.DcpFingerprint.Compute(dcp),
         };
 
@@ -261,7 +280,8 @@ public sealed class RaiClient : IRaiClient, IDisposable
             {
                 throw new RaiException(RaiErrorKind.UnexpectedPage,
                     "The DCP that an earlier upload saved was not found at RAI (it may have been deleted there). " +
-                    "Choose \"Forget the earlier upload\" and upload again to create a new one.") { Code = RaiException.DraftNotFound };
+                    "Choose \"Forget the earlier upload\" and upload again to create a new one.")
+                { Code = RaiException.DraftNotFound };
             }
 
             (codice, stato) = (foundCodice, foundStato);
@@ -300,16 +320,7 @@ public sealed class RaiClient : IRaiClient, IDisposable
                 CopyAspNetFields(last.Body, form);
 
                 var res = await SendAsync(HttpMethod.Post, url, form.Items, cancellationToken);
-                if (IsSignInPage(res))
-                {
-                    throw new RaiException(RaiErrorKind.SessionExpired, "The portal session ended during the upload.");
-                }
-
-                var error = ReadFormError(res.Body);
-                if (error is not null)
-                {
-                    throw new RaiException(RaiErrorKind.FormRejected, "RAI rejected the DCP: " + error) { PortalMessage = error, PortalMessages = ReadFormErrors(res.Body) };
-                }
+                CheckSaveAnswer(res);
 
                 last = res;
                 url = res.Uri;
@@ -329,6 +340,17 @@ public sealed class RaiClient : IRaiClient, IDisposable
                     PartialUpload = Record(false),
                 };
             }
+            catch (OperationCanceledException e) when (saved > 0 && cancellationToken.IsCancellationRequested)
+            {
+                // RAI keeps what it has saved, so the record must survive the cancellation like any other
+                // failure, or the next upload creates a second DCP. The cancelled POST may have reached RAI
+                // too: "saved" is a lower bound, and resuming saves that block again.
+                throw new RaiException(RaiErrorKind.Cancelled,
+                    $"The upload was cancelled. RAI has already saved at least {saved} of {total} lines of this DCP; uploading again continues it.", e)
+                {
+                    PartialUpload = Record(false),
+                };
+            }
         }
 
         var warnings = new List<string>();
@@ -337,18 +359,84 @@ public sealed class RaiClient : IRaiClient, IDisposable
     }
 
     /// <summary>
+    /// Throws unless the answer to a save is RAI's form showing the DCP. Anything else is a failure before
+    /// the block counts as saved: an error status (a 500 has no message bar and would otherwise pass), the
+    /// portal's sign-in page, RAI's message bar, or a page that isn't the form at all (a VPN notice, an
+    /// error page with status 200), on which nobody can tell whether RAI saved the lines.
+    /// </summary>
+    private static void CheckSaveAnswer(Page res)
+    {
+        if (IsSignInPage(res))
+        {
+            throw new RaiException(RaiErrorKind.SessionExpired, "The portal session ended during the upload.");
+        }
+
+        if ((int)res.Status >= 400)
+        {
+            throw new RaiException(RaiErrorKind.UnexpectedPage,
+                $"RAI's DCP form answered the save with HTTP status {(int)res.Status}, so these lines were probably not saved.");
+        }
+
+        var error = ReadFormError(res.Body);
+        if (error is not null)
+        {
+            throw new RaiException(RaiErrorKind.FormRejected, "RAI rejected the DCP: " + error) { PortalMessage = error, PortalMessages = ReadFormErrors(res.Body) };
+        }
+
+        var viewState = Parse(res.Body).GetElementbyId("__VIEWSTATE")?.GetAttributeValue("value", null);
+        if (string.IsNullOrEmpty(viewState) && ReadDcpInfo(res.Body).Codice is null)
+        {
+            throw new RaiException(RaiErrorKind.UnexpectedPage,
+                "The portal answered the save with a page that is not RAI's DCP form, so it is unknown whether these lines were saved. Look at the DCP in RAI.");
+        }
+    }
+
+    /// <summary>
     /// The address of the draft an earlier, incomplete upload left behind, or null to start a new DCP.
-    /// Only addresses on the portal itself count: the value comes from a .dcp file, and the form data
-    /// must never be posted anywhere else.
     /// </summary>
     private Uri? DraftToResume(Dcp dcp) =>
         dcp.Upload is { Complete: false, LinesSaved: > 0 } record
         && Uri.TryCreate(record.Url, UriKind.Absolute, out var uri)
-        && uri.Scheme == PortalUri.Scheme
-        && string.Equals(uri.Host, PortalUri.Host, StringComparison.OrdinalIgnoreCase)
-        && uri.Query.Contains("codice_dcp=", StringComparison.OrdinalIgnoreCase)
+        && IsDraftAddress(uri)
             ? uri
             : null;
+
+    /// <summary>
+    /// True for the address of a DCP in RAI's form on this portal: <c>/,DanaInfo=&lt;host&gt;+DettaglioDCP.aspx?codice_dcp=&lt;n&gt;</c>.
+    /// The value comes from a .dcp file, and the form data must never be posted anywhere else: not to another
+    /// host or port, and not to another intranet host behind the VPN, which the portal takes from the path.
+    /// The host there is RAI's DCP server, plain (as RAI's redirects write it) or masked (as this client does).
+    /// </summary>
+    internal bool IsDraftAddress(Uri uri)
+    {
+        if (uri.Scheme != PortalUri.Scheme
+            || !string.Equals(uri.Host, PortalUri.Host, StringComparison.OrdinalIgnoreCase)
+            || uri.Port != PortalUri.Port
+            || uri.UserInfo.Length > 0
+            || !DraftQuery().IsMatch(uri.Query))
+        {
+            return false;
+        }
+
+        var path = DraftPath().Match(uri.AbsolutePath);
+        if (!path.Success)
+        {
+            return false;
+        }
+
+        // The portal may add options after the host (",DanaInfo=host,SSL+..."): only the host counts
+        var host = path.Groups[1].Value.Split(',')[0];
+        var token = _options.DanaToken;
+        return string.Equals(host, _options.BackendHost, StringComparison.OrdinalIgnoreCase)
+               || string.Equals("." + host.TrimStart('.'), token, StringComparison.Ordinal)
+               || string.Equals(DanaInfoEncoder.Encode(host), token, StringComparison.Ordinal);
+    }
+
+    [GeneratedRegex(@"^/,DanaInfo=([^+/]+)\+DettaglioDCP\.aspx$", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex DraftPath();
+
+    [GeneratedRegex(@"^\?(?:[^&]*&)*codice_dcp=\d+(?:&|$)", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex DraftQuery();
 
     /// <summary>
     /// The field names in <paramref name="sent"/> that the page has no input, select or textarea for.
@@ -398,12 +486,12 @@ public sealed class RaiClient : IRaiClient, IDisposable
             return [];
         }
 
-        static string Clean(string s) => Regex.Replace(HtmlEntity.DeEntitize(s), @"\s+", " ").Trim();
+        static string Clean(string s) => Regex.Replace(HtmlEntity.DeEntitize(s), @"\s+", " ", RegexOptions.None, TimeSpan.FromSeconds(1)).Trim();
         var cells = (table.SelectNodes(".//td") ?? Enumerable.Empty<HtmlNode>())
             .Where(td => td.SelectNodes(".//td") is null)
             // Several messages share a cell, separated by <br>
-            .SelectMany(td => Regex.Split(td.InnerHtml, @"<br\s*/?>", RegexOptions.IgnoreCase))
-            .Select(part => Clean(Regex.Replace(part, "<[^>]+>", " ")))
+            .SelectMany(td => Regex.Split(td.InnerHtml, @"<br\s*/?>", RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1)))
+            .Select(part => Clean(Regex.Replace(part, "<[^>]+>", " ", RegexOptions.None, TimeSpan.FromSeconds(1))))
             .Where(t => t.Length > 0)
             .ToList();
         if (cells.Count > 0)
@@ -434,14 +522,17 @@ public sealed class RaiClient : IRaiClient, IDisposable
         }
     }
 
-    /// <summary>Checks that the grid RAI returned contains the uploaded titles. Never fails the upload.</summary>
-    private static bool Verify(Dcp dcp, string html, List<string> warnings)
+    /// <summary>
+    /// Checks that the grid RAI returned contains the uploaded titles. Never fails the upload. RAI shows the titles
+    /// as they were sent (diagnostics of 2026-11-16: mixed case and commas came back unchanged).
+    /// </summary>
+    internal static bool Verify(Dcp dcp, string html, List<string> warnings)
     {
         var shown = new HashSet<string>(StringComparer.Ordinal);
         var inputs = Parse(html).DocumentNode.SelectNodes("//input[@name]");
         foreach (var input in inputs ?? Enumerable.Empty<HtmlNode>())
         {
-            if (Regex.IsMatch(input.GetAttributeValue("name", ""), @"^DataGrid1:_ctl\d+:TextBox_TitoloOpera$"))
+            if (Regex.IsMatch(input.GetAttributeValue("name", ""), @"^DataGrid1:_ctl\d+:TextBox_TitoloOpera$", RegexOptions.None, TimeSpan.FromSeconds(1)))
             {
                 shown.Add(HtmlEntity.DeEntitize(input.GetAttributeValue("value", "")).Trim());
             }
@@ -453,7 +544,7 @@ public sealed class RaiClient : IRaiClient, IDisposable
             return false;
         }
 
-        var missing = dcp.Lines.Select(l => l.Titolo.Trim()).Where(t => t.Length > 0 && !shown.Contains(t)).Distinct().ToList();
+        var missing = dcp.Lines.Select(l => l.Titolo.Trim()).Where(t => t.Length > 0 && !shown.Contains(t)).Distinct(StringComparer.Ordinal).ToList();
         if (missing.Count == 0)
         {
             return true;
@@ -528,7 +619,7 @@ public sealed class RaiClient : IRaiClient, IDisposable
                     var end = sc.IndexOf(';');
                     if (eq > 0)
                     {
-                        _redactor.AddSecret(sc[(eq + 1)..(end > eq ? end : sc.Length)]);
+                        _redactor.AddCookie(sc[..eq].Trim(), sc[(eq + 1)..(end > eq ? end : sc.Length)]);
                     }
                 }
 
@@ -536,8 +627,15 @@ public sealed class RaiClient : IRaiClient, IDisposable
                 Record(method, uri, req, form, resp, body);
 
                 var status = (int)resp.StatusCode;
-                if (status is 301 or 302 or 303 or 307 or 308 && resp.Headers.Location is { } loc && hop < MaxRedirects)
+                if (status is 301 or 302 or 303 or 307 or 308 && resp.Headers.Location is { } loc)
                 {
+                    if (hop >= MaxRedirects)
+                    {
+                        // Otherwise the last redirect would be read as a page, and an empty page after a save
+                        // must not count as saved
+                        throw new RaiException(RaiErrorKind.UnexpectedPage, $"The portal redirected more than {MaxRedirects} times in a row.");
+                    }
+
                     uri = new Uri(uri, loc);
                     if (status is 301 or 302 or 303)
                     {
@@ -569,7 +667,7 @@ public sealed class RaiClient : IRaiClient, IDisposable
         var responseHeaders = Headers(resp.Headers);
         responseHeaders.AddRange(Headers(resp.Content.Headers));
         _log.Add(new Exchange(
-            DateTimeOffset.Now,
+            _time.GetLocalNow(),
             method.Method,
             _redactor.Text(uri.ToString()),
             Headers(req.Headers),
@@ -582,8 +680,8 @@ public sealed class RaiClient : IRaiClient, IDisposable
     public async Task<string> SaveDiagnosticsAsync(string directory, CancellationToken cancellationToken = default)
     {
         Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, $"dcptool-rai-diagnostics-{DateTime.Now:yyyyMMdd-HHmmss}.zip");
-        await File.WriteAllBytesAsync(path, _log.BuildZip(_options), cancellationToken);
+        var path = Path.Combine(directory, $"dcptool-rai-diagnostics-{_time.GetLocalNow():yyyyMMdd-HHmmss}.zip");
+        await File.WriteAllBytesAsync(path, _log.BuildZip(_options, _time.GetLocalNow()), cancellationToken);
         return path;
     }
 

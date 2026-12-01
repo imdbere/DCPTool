@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -30,6 +31,15 @@ internal sealed partial class Redactor
         "__VIEWSTATE", "__VIEWSTATEGENERATOR", "__EVENTVALIDATION",
     };
 
+    /// <summary>
+    /// The portal's cookies that say nothing about the user or the session: the sign-in page's name (its value
+    /// "url_56" is also part of the login address) and two time stamps.
+    /// </summary>
+    private static readonly HashSet<string> PlainCookies = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "DSSIGNIN", "DSFirstAccess", "DSLastAccess",
+    };
+
     /// <summary>A value (password, user name, cookie value) to remove wherever it shows up.</summary>
     public void AddSecret(string? value)
     {
@@ -37,6 +47,19 @@ internal sealed partial class Redactor
         if (value is { Length: >= 3 } && !_secrets.Contains(value, StringComparer.Ordinal))
         {
             _secrets.Add(value);
+        }
+    }
+
+    /// <summary>
+    /// A cookie the portal set. Its value is removed wherever it shows up, except for plain cookies and short
+    /// values ("1", "true"): those would shred the log (the login address, every "true#false") and hide nothing.
+    /// Session tokens are long. Cookie headers themselves are always masked (<see cref="Header"/>).
+    /// </summary>
+    public void AddCookie(string name, string value)
+    {
+        if (value.Length >= 8 && !PlainCookies.Contains(name))
+        {
+            AddSecret(value);
         }
     }
 
@@ -102,10 +125,11 @@ internal sealed partial class Redactor
     internal static string People(string html)
     {
         html = System.Text.RegularExpressions.Regex.Replace(
-            html, @"(<option[^>]*value="")P\d+(""[^>]*>)[^<]*(</option>)", "$1P000000$2[person]$3");
+            html, @"(<option[^>]*value="")P\d+(""[^>]*>)[^<]*(</option>)", "$1P000000$2[person]$3",
+            System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1));
         html = System.Text.RegularExpressions.Regex.Replace(
             html, @"(<span[^>]*id=""[^""]*(?:Wellcome|Welcome|Compilatore|Utente)[^""]*""[^>]*>)[^<]*(</span>)", "$1[person]$2",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase, TimeSpan.FromSeconds(1));
         return html;
     }
 
@@ -115,16 +139,16 @@ internal sealed partial class Redactor
 
     private static string Truncate(string v) => v.Length <= 40 ? v : v[..40] + $"...[{v.Length - 40} more characters]";
 
-    [GeneratedRegex(@"\b(DSID|xsauth|FormDataStr|DSIDFormDataStr|postfixSID)=[^&\s""'<>;]*", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(DSID|xsauth|FormDataStr|DSIDFormDataStr|postfixSID)=[^&\s""'<>;]*", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex TokenParam();
 
-    [GeneratedRegex(@"<input\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    [GeneratedRegex(@"<input\b[^>]*>", RegexOptions.IgnoreCase | RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex InputTag();
 
-    [GeneratedRegex(@"\b(?:name|id)\s*=\s*[""']([^""']*)[""']", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(?:name|id)\s*=\s*[""']([^""']*)[""']", RegexOptions.IgnoreCase, matchTimeoutMilliseconds: 1000)]
     private static partial Regex AttrName();
 
-    [GeneratedRegex(@"(\bvalue\s*=\s*)([""'])(.*?)\2", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    [GeneratedRegex(@"(\bvalue\s*=\s*)([""'])(.*?)\2", RegexOptions.IgnoreCase | RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex ValueAttr();
 }
 
@@ -134,7 +158,7 @@ internal sealed class DiagnosticsLog
     private const int MaxExchanges = 40;
     private const int MaxBodyChars = 2_000_000;
     private readonly Queue<Exchange> _items = new();
-    private readonly object _lock = new();
+    private readonly Lock _lock = new();
 
     public void Add(Exchange e)
     {
@@ -150,7 +174,7 @@ internal sealed class DiagnosticsLog
 
     public static string Clip(string body) => body.Length <= MaxBodyChars ? body : body[..MaxBodyChars] + "\n[cut]";
 
-    public byte[] BuildZip(RaiPortalOptions options)
+    public byte[] BuildZip(RaiPortalOptions options, DateTimeOffset created)
     {
         Exchange[] items;
         lock (_lock)
@@ -163,8 +187,8 @@ internal sealed class DiagnosticsLog
         {
             var summary = new StringBuilder();
             summary.AppendLine("DCP Tool, RAI portal diagnostics");
-            summary.AppendLine($"Created: {DateTimeOffset.Now:O}");
-            summary.AppendLine($"Portal: {options.BaseUrl}, login {options.LoginPath}, realm {options.Realm}, batch size {options.BatchSize}");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"Created: {created:O}");
+            summary.AppendLine(CultureInfo.InvariantCulture, $"Portal: {options.BaseUrl}, login {options.LoginPath}, realm {options.Realm}, batch size {options.BatchSize}");
             summary.AppendLine("Passwords, user names, cookies and session tokens were removed; __VIEWSTATE values are shortened.");
             summary.AppendLine();
 
@@ -172,10 +196,10 @@ internal sealed class DiagnosticsLog
             {
                 var e = items[i];
                 var n = $"{i + 1:00}";
-                summary.AppendLine($"{n}  {e.At:HH:mm:ss}  {e.Method} {e.Url} -> {e.Status}");
+                summary.AppendLine(CultureInfo.InvariantCulture, $"{n}  {e.At:HH:mm:ss}  {e.Method} {e.Url} -> {e.Status}");
 
                 var sb = new StringBuilder();
-                sb.AppendLine($"{e.Method} {e.Url}");
+                sb.AppendLine(CultureInfo.InvariantCulture, $"{e.Method} {e.Url}");
                 foreach (var h in e.RequestHeaders)
                 {
                     sb.AppendLine(h);
@@ -190,7 +214,7 @@ internal sealed class DiagnosticsLog
                     }
                 }
 
-                sb.AppendLine().AppendLine($"Response: {e.Status}");
+                sb.AppendLine().AppendLine(CultureInfo.InvariantCulture, $"Response: {e.Status}");
                 foreach (var h in e.ResponseHeaders)
                 {
                     sb.AppendLine(h);

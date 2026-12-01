@@ -48,6 +48,37 @@ A product needs a **company profile** (supplier name, representative, default se
 6. Does `DanaInfo` depend on the account?
 7. Does RAI allow automated access to the intranet form by third-party software? **Ask before selling.**
 
+## Decisions taken
+
+2026-12-01, by the user (the split rules were left to the developers):
+
+| What | Now | Pinned by |
+|---|---|---|
+| A one-word author | The Nome, without a Cognome (`Madonna` → Nome Madonna), as in v1. The validator still notes the missing Cognome before an upload | `AutoreTests.ParsesAuthors`, `DcpFileTests.AutoriStringAloneIsSplitTheV1Way` (`DP`) |
+| `"Madonna, Prince"` | One author, Cognome Madonna, Nome Prince: two parts whose first is a surname read as `Cognome, Nome`, the way Sonoton writes composers. `"Jeff Montgomery, Prince"` stays two authors; `Madonna; Prince` is two | `AutoreTests.ParsesAuthors` |
+| A surname of several words | `Autore.FromFullName` starts the Cognome at a surname particle after the first word (de, di, da, del, della, van, von, der, du, dos, la, le, lo …): `Jean de la Tour` → Jean / de la Tour, `Giuseppe Di Stefano` → Giuseppe / Di Stefano. Otherwise the last word is the Cognome. Also `de la Tour, Jean` and `van der Berg, Jan` read as one author. v1 made `Jean de la` / `Tour`; such names stored that way read back unchanged | `AutoreTests` |
+| The title of a musicmedia file | Cut at `---` and trimmed: `"A BARREN WORLD A --- dark piano"` → `"A BARREN WORLD A"` (v1 sent the trailing space) | `MusicmediaSourceTests.TheTitleIsCutAtThreeDashesAndTrimmed` |
+| Next episode without a Puntata | Gets no Puntata either, also from the drawer's +, which otherwise counts on from the programme's highest episode: numbering is the user's | `LibraryTests.NextEpisode`, `LibraryViewModelTests.TheNextEpisodeOfOneWithoutPuntataHasNone` |
+| `+`, `#` and `%` in author names | Sent unescaped, as v1 did | `Fixtures/parity/authors-with-separators.txt` |
+| The draft address of a partial upload | Continued only when it is the address of a DCP in RAI's form on this portal (host, port, page and `codice_dcp`); any other address stops the upload before anything is sent, with "check the DCP in RAI, then forget the earlier upload". Never posted elsewhere, never a silent new DCP | `RaiClientTests.APartialRecordThatDoesNotLeadToItsDcpIsRefused`, `AddressesOfADcpInRaisFormAreResumed` |
+
+## Open decisions
+
+v1 behaviour that v2 keeps, so far without a decision. Each is pinned by a test, so a change is deliberate: decide, then change the test with it.
+
+| What | Today | Pinned by | Notes |
+|---|---|---|---|
+| 0.x files of 2019 with `Struttura` | `Sede` wins: `"Sede":14, "Struttura":"BZ/16"` opens as BZ/14 and `Struttura` is ignored | `DcpFileTests.The2019FileWithStruttura` | In 2019 v1 sent `Textbox_Committente = Struttura` and `DropDownList_SediPool = Sede` (git `a9ef27d`), so these DCPs went to BZ/16 at RAI. A re-upload goes to another office than the original. Probably `Struttura` should win when present; three files in the user's archive have it |
+| `tz_offset=60` in the login | Sent all year, also in summer time | `DcpFormMapper`, parity tests | Probably harmless (see Known bugs, 10) |
+| The 0.x title `"Kompass - "` | Kept as it is; only `" - "` (the old getter's value with both parts empty) becomes empty | `DcpFileTests.TheEmptyCombinedTitleIsDropped` | One file in the archive has a title ending in `" -"` |
+| Properties a newer 2.x writes | Dropped when this version saves the file again | `DcpFileTests.UnknownPropertiesAreDroppedOnSave` | `[JsonExtensionData]` on the model would keep them. Matters once a 2.x adds an optional field without raising the format version |
+| `DcpFingerprint` and the split of a name | Nome `Jean de la` + Cognome `Tour` and Nome `Jean` + Cognome `de la Tour` are both `Jean de la Tour` in the fingerprint, so moving words between Nome and Cognome after an upload doesn't count as "changed since upload" although RAI got the other split | `WorkflowTests.TheFingerprintIsPinned` | The fingerprint is stored in users' files: changing what goes into it needs a version prefix |
+
+Limitations known and accepted:
+
+- The library cache (`DcpLibrary`) keys files by last write time and size. FAT, exFAT and some network shares keep the write time in 2-second steps, so two saves of the same size within one step would look unchanged. Files written less than `DcpLibrary.UncachedAge` (5 s) before a scan are therefore read again on every scan; this fails only when the file server's clock is more than that behind the PC's.
+- Windows reserves device names (`AUX`, `CON`, `NUL`, `COM1` …) as file and folder names. `DcpLibrary.SafeFileName` adds `_` to them (`AUX_`) on every system, because libraries are synced between them.
+
 ## Recommendations
 
 ### Platform

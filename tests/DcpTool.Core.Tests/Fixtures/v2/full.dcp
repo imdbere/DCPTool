@@ -1,0 +1,85 @@
+{
+  "format": "dcp-tool",
+  "version": 2,
+  "savedWith": "x.y.z",
+  "dcp": {
+    "sendung": "Kinderwelt",
+    "titoloItaliano": "KINDERWELT 2026 - IL MONDO DEI BAMBINI",
+    "titoloOriginale": "KINDERWELT 2026 - DIE WELT DER KINDER",
+    "sottotitolo": "Folge 12: Süße Träume",
+    "puntata": 12,
+    "serie": 3,
+    "uorg": 9016,
+    "matricola": 123456,
+    "dataTrasmissione": "2026-11-18",
+    "dataRegistrazione": "2026-11-10",
+    "durata": "00:28:38",
+    "oraInizio": "18:15:00",
+    "sede": "BZ/15",
+    "rete": "TV4",
+    "numeroContratto": "1234567890/01",
+    "dataContratto": "2026-01-08",
+    "responsabileRai": "Maria Beispiel",
+    "lines": [
+      {
+        "id": "11111111-2222-3333-4444-555555555555",
+        "titolo": "MORGENLICHT A",
+        "autori": [
+          {
+            "nome": "Jean",
+            "cognome": "de la Tour"
+          },
+          {
+            "nome": "Anna Maria",
+            "cognome": "Muster"
+          }
+        ],
+        "esecutori": "Jean de la Tour, Anna Maria Muster",
+        "durata": "00:03:34.8060000",
+        "genereSiae": "MC",
+        "ruolo": "PP",
+        "tipoGenerazione": "1",
+        "marca": "Sonoton",
+        "edizione": "Beispiel Edizioni",
+        "siglaNum": "SCDV 579",
+        "origin": {
+          "sourceId": "musicmedia",
+          "filePath": "C:\\Musik\\Morgenlicht.mp3",
+          "fileDuration": "00:05:01.2500000",
+          "sidecarFile": "cue_sheet_Morgenlicht_123.xlsx",
+          "isrc": "DEX000000001",
+          "iswc": "T-000.000.001-0",
+          "incomplete": true,
+          "timeline": "Master Kinderwelt 12"
+        }
+      },
+      {
+        "id": "66666666-7777-8888-9999-000000000000",
+        "titolo": "Abendrot",
+        "autori": [
+          {
+            "nome": "",
+            "cognome": "Rossi"
+          }
+        ],
+        "esecutori": "",
+        "durata": "00:01:12",
+        "genereSiae": "ML",
+        "ruolo": "SF",
+        "tipoGenerazione": "9",
+        "marca": "Artlist",
+        "edizione": "",
+        "siglaNum": ""
+      }
+    ],
+    "upload": {
+      "uploadedAt": "2026-11-16T10:30:05+01:00",
+      "url": "https://portal.invalid/,DanaInfo=.abc+DettaglioDCP.aspx?codice_dcp=100000100",
+      "linesSaved": 4,
+      "complete": true,
+      "codice": "1000001-00",
+      "stato": "Bozza",
+      "contentHash": "0123456789ABCDEF"
+    }
+  }
+}

@@ -7,15 +7,18 @@ using DcpTool.App.ViewModels;
 
 namespace DcpTool.App.Views;
 
-/// <summary>The drawer (step 1): "Sendungen" (presets), "Zuletzt bearbeitet", the library folder and the settings.</summary>
+/// <summary>
+/// The drawer (step 1): "Vorlagen" (presets), "Zuletzt bearbeitet" (with a right-click menu), the library folder and the
+/// settings.
+/// </summary>
 public partial class DrawerView : UserControl
 {
-    private TextBox PresetEditorBox = null!;
+    private TextBox _presetEditorBox = null!;
 
     private void InitializeComponent()
     {
         AvaloniaXamlLoader.Load(this);
-        PresetEditorBox = this.FindControl<TextBox>("PresetEditorBox")!;
+        _presetEditorBox = this.FindControl<TextBox>("PresetEditorBox")!;
     }
 
     public DrawerView()
@@ -38,6 +41,28 @@ public partial class DrawerView : UserControl
             }
         }, RoutingStrategies.Bubble);
 
+        // Right-click on a recent DCP: the actions of the ▾ of Speichern, for that DCP (see MainViewModel.Library)
+        AddHandler(ContextRequestedEvent, (_, e) =>
+        {
+            if (e.Source is Control { DataContext: RecentItem item } control && Vm is { } vm && !vm.IsBusy)
+            {
+                var hasFile = item.Path is not null;
+                var menu = new MenuFlyout
+                {
+                    Items =
+                    {
+                        new MenuItem { Header = Loc.Get("Recent_ShowInFolder"), Command = vm.RevealRecentCommand, CommandParameter = item, IsEnabled = hasFile },
+                        new MenuItem { Header = Loc.Get("Save_CopyAsNew"), Command = vm.CopyRecentAsNewCommand, CommandParameter = item },
+                        new MenuItem { Header = Loc.Get("Save_AsPreset"), Command = vm.SaveRecentAsPresetCommand, CommandParameter = item, IsEnabled = vm.HasLibrary },
+                        new Separator(),
+                        new MenuItem { Header = Loc.Get("Dcp_Delete"), Command = vm.DeleteRecentCommand, CommandParameter = item, IsEnabled = hasFile },
+                    },
+                };
+                menu.ShowAt(control, showAtPointer: true);
+                e.Handled = true;
+            }
+        }, RoutingStrategies.Bubble);
+
         DataContextChanged += (_, _) =>
         {
             if (Vm is { } vm)
@@ -48,8 +73,8 @@ public partial class DrawerView : UserControl
                     {
                         Dispatcher.UIThread.Post(() =>
                         {
-                            PresetEditorBox.Focus();
-                            PresetEditorBox.SelectAll();
+                            _presetEditorBox.Focus();
+                            _presetEditorBox.SelectAll();
                         }, DispatcherPriority.Background);
                     }
                 };

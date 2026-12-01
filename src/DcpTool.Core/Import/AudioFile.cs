@@ -54,4 +54,7 @@ public sealed class ImportException(string message, Exception? inner = null) : E
 {
     /// <summary>Stable identifier of the problem, passed on as <see cref="ImportMessage.Code"/>. Null when there is none.</summary>
     public string? Code { get; init; }
+
+    /// <summary>The values the message is built from, passed on as <see cref="ImportMessage.Args"/>.</summary>
+    public IReadOnlyList<object> Args { get; init; } = [];
 }
