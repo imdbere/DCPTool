@@ -28,7 +28,7 @@ public sealed class MediaLocatorTests : IDisposable
     }
 
     private static MediaUse Use(params string[] storedPaths) =>
-        new(TimelineAnalysis.FileNameOf(storedPaths[0])!, storedPaths, 10, ["Master"]);
+        new(TimelineAnalysis.FileNameOf(storedPaths[0])!, storedPaths, [new TimeRange(0, 10)], ["Master"]);
 
     private IReadOnlyDictionary<string, string> Locate(IReadOnlyList<MediaUse> media, string? timeline = null,
         TimeSpan? budget = null, IEnumerable<string>? volumes = null) =>

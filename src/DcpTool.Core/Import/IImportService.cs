@@ -54,7 +54,7 @@ public sealed class ImportResult
 }
 
 /// <param name="Name">The timeline's name in the editing application.</param>
-/// <param name="Length">Its running time, rounded up to the second.</param>
+/// <param name="Length">Its running time in whole seconds, as Resolve shows it (frames left out).</param>
 public sealed record ImportedTimeline(string Name, TimeSpan Length);
 
 /// <summary>Turns dropped files into DCP lines, using the registered <see cref="IMusicSource"/>s.</summary>

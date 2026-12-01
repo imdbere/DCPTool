@@ -56,6 +56,17 @@ public sealed class TimelineAnalysisTests
     }
 
     [Fact]
+    public void TheHeardRangesAreJoinedAndSorted()
+    {
+        var root = Sequence("Master", 60, Audio(Music("/m/a.wav", 20, 5), Music("/m/a.wav", 0, 10)), Audio(Music("/m/a.wav", 5, 10)));
+
+        var media = Assert.Single(Analyse(root).Media);
+
+        Assert.Equal([new TimeRange(0, 15), new TimeRange(20, 25)], media.Heard);
+        Assert.Equal([new TimeRange(0, 30)], TimelineAnalysis.Union([new(10, 30), new(0, 10), new(5, 6), new(40, 40)]));
+    }
+
+    [Fact]
     public void OnlyThePartANestedTimelineShowsCounts()
     {
         // The nested timeline plays music from its 5th to its 65th second; the master shows its seconds 20 to 40

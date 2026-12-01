@@ -70,6 +70,29 @@ public sealed class DrtSampleTests
         Assert.Equal(27.3, Seconds(Analyse("Master Science Slam.drt"), "SCDV1364_TK31.0"), 0.05);
     }
 
+    /// <summary>
+    /// Sportzeit 18, compared with the DCP the editor made by hand and uploaded: the same six pieces, the cut-down and
+    /// the main mix of HEY YEAH on one line, the programme 15:08 long. The hand-made durations were estimates; these are
+    /// the timeline's (checked against an independent count of the clips).
+    /// </summary>
+    [Fact]
+    public void SportzeitEighteenGivesTheHandMadeLines()
+    {
+        var drt = Path.Combine(TestPaths.LocalSamplesFolder("Timelines"), "SpoZi 18_26 copy.drt");
+        Assert.SkipUnless(File.Exists(drt), "SpoZi 18_26 copy.drt is not available");
+        var service = new ImportService(new AtlAudioFileReader(), [new ArtlistSource(), new MusicmediaSource()], [new DrtReader()],
+            new MediaLocator(() => [], TimeSpan.FromSeconds(2)));
+
+        var result = service.Import(new Core.Import.ImportRequest([drt], [], Core.Model.LineDefaults.Standard),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(TimeSpan.FromSeconds(908), result.Timeline!.Length); // 908.28 s: 15:08, as written by hand
+        Assert.Equal(
+            ["HEY YEAH 3:24", "SWEDISH PROGRESSION A 1:34", "FIGHT THE COMPETITION 1:44", "ACTION INTERLUDE A 3:06",
+             "GAME DAY WARRIOR (A) 2:53", "CHAMPIONS OF THE WORLD (A) 2:00"],
+            result.NewLines.Select(l => $"{l.Titolo.ToUpperInvariant()} {(int)l.Durata.TotalMinutes}:{l.Durata.Seconds:00}"));
+    }
+
     [Fact]
     public void WindowsEditedTimeline()
     {

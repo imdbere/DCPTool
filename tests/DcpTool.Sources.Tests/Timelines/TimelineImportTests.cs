@@ -51,14 +51,15 @@ public sealed class TimelineImportTests : IDisposable
     }
 
     /// <summary>A file heard for <paramref name="seconds"/> from second <paramref name="at"/>. The file exists when it has tags.</summary>
-    private string Heard(string name, double at, double seconds, string[]? composers = null, string? copyright = null, bool exists = true)
+    private string Heard(string name, double at, double seconds, string[]? composers = null, string? copyright = null, bool exists = true,
+        string? title = null, string album = "MSC067 Urban")
     {
         var path = Path.Combine(_temp.Path, "Musik", name);
         if (exists)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.WriteAllText(path, "x");
-            _audio.Files[path] = Audio(path, title: Path.GetFileNameWithoutExtension(name), composers: composers, album: "MSC067 Urban",
+            _audio.Files[path] = Audio(path, title: title ?? Path.GetFileNameWithoutExtension(name), composers: composers, album: album,
                 copyright: copyright, seconds: 240);
         }
         _timelines.Clips.Add(new TimelineClip { Name = name, FilePath = path, Start = (3600 + at) * 50, Duration = seconds * 50 });
@@ -85,10 +86,10 @@ public sealed class TimelineImportTests : IDisposable
         Assert.Equal(TimeSpan.FromSeconds(240), line.Origin!.FileDuration);
         Assert.Equal(Name, line.Origin.Timeline);
         Assert.Equal(("PP", "MC", "1"), (line.Ruolo, line.GenereSiae, line.TipoGenerazione));
-        Assert.Equal(new ImportedTimeline(Name, TimeSpan.FromSeconds(3561)), result.Timeline);
+        Assert.Equal(new ImportedTimeline(Name, TimeSpan.FromSeconds(3560)), result.Timeline); // 3560.54 s: 59:20 as Resolve shows it
 
         Assert.Equal(["OT Mahler.m4a"], Message(result, "timeline-not-music").Args);
-        Assert.Equal([Name, "59:21", 2, 1], Message(result, "timeline-summary").Args);
+        Assert.Equal([Name, "59:20", 2, 1], Message(result, "timeline-summary").Args);
         Assert.False(result.HasErrors);
     }
 
@@ -249,6 +250,65 @@ public sealed class TimelineImportTests : IDisposable
         Assert.Contains("*.drt", _service.FilePatterns);
         Assert.Contains("*.drt", SourcesRegistration.CreateDefault().FilePatterns);
     }
+
+    /// <summary>
+    /// Sportzeit 18: the 18-second cut-down "HEY YEAH" and the main mix "HEY YEAH A" of album SCD0869 are one piece of
+    /// music, so one line with the time either is heard; a moment both play counts once.
+    /// </summary>
+    [Fact]
+    public void VersionsOfOnePieceShareALine()
+    {
+        Heard("SCD0869_TK19.2_HEY_YEAH_18sec.mp3", 0, 18.04, composers: ["Lee, Andy"], title: "HEY YEAH", album: "SCD0869 Big Beats");
+        Heard("SCD0869_TK17.0_HEY_YEAH_A_3min.mp3", 10, 100, composers: ["Lee, Andy|Loopmasters"], title: "HEY YEAH A", album: "SCD0869 Big Beats");
+        Heard("SCD0870_TK17.0_HEY_YEAH_A_3min.mp3", 300, 10, composers: ["Lee, Andy"], title: "HEY YEAH A", album: "SCD0870 Other Album");
+
+        var result = Import();
+
+        Assert.Equal(2, result.NewLines.Count);
+        var line = result.NewLines[0];
+        Assert.Equal(("HEY YEAH", TimeSpan.FromSeconds(110)), (line.Titolo, line.Durata)); // 0 to 110 s
+        Assert.Equal(["Andy Lee", "Loopmasters"], line.Autori.Select(a => a.FullName));
+        Assert.Equal("SCD0869_TK19.2_HEY_YEAH_18sec.mp3", line.Origin!.FileName);
+        Assert.Equal(["HEY YEAH", "SCD0869_TK19.2_HEY_YEAH_18sec.mp3, SCD0869_TK17.0_HEY_YEAH_A_3min.mp3"], Message(result, "timeline-versions-merged").Args);
+        Assert.Equal("HEY YEAH A", result.NewLines[1].Titolo); // another album: another piece
+    }
+
+    [Fact]
+    public void ImportingAgainFindsTheLineOfAllVersions()
+    {
+        var cut = Heard("SCD0869_TK19.2_HEY_YEAH_18sec.mp3", 0, 18, composers: ["Lee, Andy"], title: "HEY YEAH", album: "SCD0869 Big Beats");
+        Heard("SCD0869_TK17.0_HEY_YEAH_A_3min.mp3", 100, 100, composers: ["Lee, Andy"], title: "HEY YEAH A", album: "SCD0869 Big Beats");
+        var existing = new DcpLine { Titolo = "HEY YEAH", Durata = TimeSpan.FromSeconds(18), Origin = new LineOrigin { FilePath = cut, Timeline = Name } };
+
+        var result = Import([existing]);
+
+        Assert.Empty(result.NewLines);
+        Assert.Equal((existing.Id, TimeSpan.FromSeconds(118)), (Assert.Single(result.CompletedLines).Id, result.CompletedLines[0].Durata));
+    }
+
+    [Fact]
+    public void MissingVersionsShareALineToo()
+    {
+        Heard("SCD0869_TK19.2_HEY_YEAH_18sec.mp3", 0, 18, exists: false);
+        Heard("SCD0869_TK17.0_HEY_YEAH_A_3min.mp3", 100, 100, exists: false);
+
+        var line = Assert.Single(Import().NewLines);
+
+        Assert.Equal(("HEY YEAH", "SCD0869", TimeSpan.FromSeconds(118)), (line.Titolo, line.SiglaNum, line.Durata));
+    }
+
+    [Theory]
+    [InlineData("HEY YEAH A", "HEY YEAH")]
+    [InlineData("HEY YEAH", "HEY YEAH")]
+    [InlineData("HEY YEAH 18sec", "HEY YEAH")]
+    [InlineData("HEY YEAH (30 sec)", "HEY YEAH")]
+    [InlineData("Champions Of The World (a)", "Champions Of The World")]
+    [InlineData("FORCEFIELDS 2", "FORCEFIELDS 2")]
+    [InlineData("TAKE 5", "TAKE 5")]
+    [InlineData("A", "A")]
+    [InlineData("Fight the Competition", "Fight the Competition")]
+    public void VersionMarksAreLeftOutOfTheTitle(string title, string expected) =>
+        Assert.Equal(expected, ImportService.BaseTitle(title));
 
     [Theory]
     [InlineData(42.0, 42)]

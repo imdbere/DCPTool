@@ -96,6 +96,7 @@ public static class MessageText
             "timeline-nested-missing" when a.Count == 1 => "Import_TimelineNestedMissing",
             "timeline-multicam-audio" when a.Count == 1 => "Import_TimelineMulticamAudio",
             "timeline-unidentified" when a.Count == 1 => "Import_TimelineUnidentified",
+            "timeline-versions-merged" when a.Count == 2 => "Import_TimelineVersionsMerged",
             _ => null,
         };
         var text = key is null ? message.Text : Loc.Format(key, [.. a]);

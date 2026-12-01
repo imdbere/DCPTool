@@ -41,7 +41,10 @@ public sealed partial class MusicmediaSource : MusicSourceBase
     public override bool IsLibraryMusic(AudioFile file, IReadOnlyList<ISidecar> sidecars) =>
         SplitValues(file.Tags.Composers).Any() || LibraryFileName().IsMatch(file.FileName);
 
-    /// <summary>The title is the upper-case words after the track number: <c>MSC67_TK014_CONSISTENCY_AND_COHERENCE_Johannes_…</c>.</summary>
+    /// <summary>
+    /// The title is the upper-case words after the track number, the catalogue code the album before it:
+    /// <c>MSC67_TK014_CONSISTENCY_AND_COHERENCE_Johannes_…</c>.
+    /// </summary>
     public override SourceLine? CreateLineFromFileName(string path)
     {
         var name = Core.Timeline.TimelineAnalysis.FileNameOf(path) ?? "";
@@ -57,12 +60,13 @@ public sealed partial class MusicmediaSource : MusicSourceBase
         var line = new DcpLine
         {
             Titolo = words.Count > 0 ? string.Join(' ', words) : Path.GetFileNameWithoutExtension(name),
+            SiglaNum = match.Groups["album"].Value.Replace('_', ' '),
             Origin = new LineOrigin { SourceId = Id, FilePath = path, Incomplete = true },
         };
         return new SourceLine(line);
     }
 
-    [GeneratedRegex(@"^[A-Za-z]+[ _]?\d+_TK\d+(\.\d+)?_(?<rest>.+)\.[A-Za-z0-9]{2,5}$", RegexOptions.None, 1000)]
+    [GeneratedRegex(@"^(?<album>[A-Za-z]+[ _]?\d+)_TK\d+(\.\d+)?_(?<rest>.+)\.[A-Za-z0-9]{2,5}$", RegexOptions.None, 1000)]
     private static partial Regex LibraryFileName();
 
     public override SourceLine CreateLine(AudioFile file, IReadOnlyList<ISidecar> sidecars)

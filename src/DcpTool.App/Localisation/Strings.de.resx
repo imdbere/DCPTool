@@ -1317,7 +1317,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Wie wird die Durata berechnet?</value>
   </data>
   <data name="Guide_Timeline_A5" xml:space="preserve">
-    <value>Aus der exportierten Timeline und den Teilen der verschachtelten Timelines, die sie zeigt: Ein Song, der auf zwei Spuren gleichzeitig läuft, zählt einmal, in DaVinci Resolve deaktivierte Clips zählen nicht, und die Summe wird auf volle Sekunden aufgerundet.</value>
+    <value>Aus der exportierten Timeline und den Teilen der verschachtelten Timelines, die sie zeigt: Ein Song, der auf zwei Spuren gleichzeitig läuft, zählt einmal, in DaVinci Resolve deaktivierte Clips zählen nicht, und die Summe wird auf volle Sekunden aufgerundet. Fassungen derselben Musik aus demselben Album (Hauptfassung, Kürzungen wie „18sec“) teilen sich eine Zeile. Die Durata oben ist die Länge der Timeline, wie DaVinci Resolve sie anzeigt, ohne die Frames.</value>
   </data>
   <data name="Recent_ShowInFolder" xml:space="preserve">
     <value>Im Ordner zeigen</value>
@@ -1357,5 +1357,8 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
   </data>
   <data name="Settings_AppearanceHint" xml:space="preserve">
     <value>System folgt der Einstellung von Windows oder macOS.</value>
+  </data>
+  <data name="Import_TimelineVersionsMerged" xml:space="preserve">
+    <value>Eine Zeile für „{0}“: Fassungen derselben Musik ({1}).</value>
   </data>
 </root>

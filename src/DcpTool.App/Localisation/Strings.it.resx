@@ -1317,7 +1317,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Come viene calcolata la Durata?</value>
   </data>
   <data name="Guide_Timeline_A5" xml:space="preserve">
-    <value>Dalla timeline esportata e dalle parti delle timeline annidate che mostra: un brano che si sente su due tracce contemporaneamente conta una volta, le clip disattivate in DaVinci Resolve non contano e la somma viene arrotondata per eccesso al secondo intero.</value>
+    <value>Dalla timeline esportata e dalle parti delle timeline annidate che mostra: un brano che si sente su due tracce contemporaneamente conta una volta, le clip disattivate in DaVinci Resolve non contano e la somma viene arrotondata per eccesso al secondo intero. Le versioni della stessa musica dello stesso album (versione principale, tagli come «18sec») condividono una riga. La Durata in alto è la lunghezza della timeline come la mostra DaVinci Resolve, senza i fotogrammi.</value>
   </data>
   <data name="Recent_ShowInFolder" xml:space="preserve">
     <value>Mostra nella cartella</value>
@@ -1357,5 +1357,8 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
   </data>
   <data name="Settings_AppearanceHint" xml:space="preserve">
     <value>Sistema segue l’impostazione di Windows o macOS.</value>
+  </data>
+  <data name="Import_TimelineVersionsMerged" xml:space="preserve">
+    <value>Una riga per «{0}»: versioni della stessa musica ({1}).</value>
   </data>
 </root>

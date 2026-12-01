@@ -66,8 +66,21 @@ nested timeline shows. Every heard interval goes onto the exported timeline's cl
 same moment (left and right on two tracks, two nested copies) counts once, and a nested timeline shown twice counts
 twice. Video tracks are silent. Disabled clips don't count. Multicam clips are not followed (the export doesn't say
 which angle plays) and are reported. A line's Durata is the result rounded up to the second; the programme's Durata
-is the timeline's length rounded up. Checked against the Ablauf builder's prototype on five real exports
-(`DrtSampleTests`, local only): equal within 0.05 s.
+is the timeline's length as Resolve shows it, whole seconds without the frames (00:15:08:14 → 15:08), which is what
+editors write down. Checked against the Ablauf builder's prototype on five real exports (`DrtSampleTests`, local
+only): equal within 0.05 s.
+
+Versions of one piece of music share a line: same source, same catalogue code (album) and the same title without
+version marks (a mix letter " A" / "(a)", a cut-down length "18sec" / "(30 sec)"). Sportzeit 18 used the 18-second
+cut-down "HEY YEAH" and the main mix "HEY YEAH A" of SCD0869; the hand-made DCP had one line for them, and so does
+the import, with the time either is heard (a moment both play counts once), the title without the mark and the
+authors of both. Music without a catalogue code is never joined.
+
+Compared with the DCP of Sportzeit 18 made by hand and uploaded (`DrtSampleTests.SportzeitEighteenGivesTheHandMadeLines`):
+the same pieces and titles; the import's catalogue codes are clean (`SCD0869`, not `SCD0869 ` or the album name),
+authors of several names are split right ("Oliver Spink, Ben Howells", by hand Nome "Ben Howells" Cognome "Oliver
+Spink"), and Score music gets the label Score, which RAI knows. The hand-made durations differ by up to a minute; an
+independent count of the clips confirms the import's, so they were estimates.
 
 Not modelled: speed changes inside nested timelines (assumed 1:1), the half transition a cross-fade adds beyond a
 clip's end (under a second), muted tracks.

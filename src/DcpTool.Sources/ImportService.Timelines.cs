@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using DcpTool.Core.Import;
 using DcpTool.Core.Model;
 using DcpTool.Core.Timeline;
@@ -7,6 +8,9 @@ namespace DcpTool.Sources;
 
 public sealed partial class ImportService
 {
+    /// <summary>A library music file of the timeline and the line made from it.</summary>
+    private sealed record HeardMusic(MediaUse Use, DcpLine Line);
+
     /// <param name="Found">The path on this computer per <see cref="TimelineAnalysis.NameKey"/>, for the files that were found.</param>
     private sealed record TimelinePlan(string Path, TimelineAnalysis Analysis, IReadOnlyDictionary<string, string> Found);
 
@@ -29,8 +33,9 @@ public sealed partial class ImportService
     }
 
     /// <summary>
-    /// A line per library music file the timeline plays, with Durata = the time it is heard. Lines of an earlier import
-    /// of the timeline (or of the same file) are updated instead of added again.
+    /// A line per piece of library music the timeline plays, with Durata = the time it is heard; versions of one piece
+    /// (main mix, cut-downs) share a line. Lines of an earlier import of the timeline (or of the same file) are updated
+    /// instead of added again.
     /// </summary>
     private void ImportTimeline(TimelinePlan plan, ImportRequest request,
         List<(IMusicSource Source, ISidecar Sidecar, bool Dropped)> sidecars, HashSet<ISidecar> used, ImportResult result,
@@ -38,8 +43,7 @@ public sealed partial class ImportService
     {
         var analysis = plan.Analysis;
         var notMusic = new List<string>();
-        var music = 0;
-        var handled = new HashSet<Guid>();
+        var music = new List<HeardMusic>();
         foreach (var use in analysis.Media)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -88,17 +92,33 @@ public sealed partial class ImportService
                 continue;
             }
 
-            music++;
             var line = sourceLine.Line;
             request.Defaults.ApplyTo(line);
-            line.Durata = ToDurata(use.Seconds);
             line.Origin = (line.Origin ?? new LineOrigin()) with { Timeline = analysis.Name };
             if (sourceLine.Warning is not null)
             {
                 Add(result, ImportSeverity.Warning, use.FileName, sourceLine.Warning, sourceLine.WarningCode);
             }
+            music.Add(new HeardMusic(use, line));
+        }
 
-            var existing = request.ExistingLines.FirstOrDefault(l => !handled.Contains(l.Id) && SameFile(l, use.FileName, analysis.Name));
+        var handled = new HashSet<Guid>();
+        foreach (var piece in Pieces(music))
+        {
+            var line = piece[0].Line;
+            var use = piece[0].Use;
+            var files = piece.Select(p => p.Use.FileName).ToList();
+            line.Durata = ToDurata(TimelineAnalysis.Union(piece.SelectMany(p => p.Use.Heard)).Sum(r => r.Length));
+            if (piece.Count > 1)
+            {
+                line.Titolo = BaseTitle(line.Titolo);
+                line.Autori = [.. piece.SelectMany(p => p.Line.Autori).DistinctBy(a => a.FullName, StringComparer.OrdinalIgnoreCase)];
+                Add(result, ImportSeverity.Info, use.FileName,
+                    $"One line for \"{line.Titolo}\": versions of the same music ({string.Join(", ", files)}).",
+                    "timeline-versions-merged", line.Titolo, string.Join(", ", files));
+            }
+
+            var existing = request.ExistingLines.FirstOrDefault(l => !handled.Contains(l.Id) && files.Any(f => SameFile(l, f, analysis.Name)));
             if (existing is null)
             {
                 result.NewLines.Add(line);
@@ -106,7 +126,7 @@ public sealed partial class ImportService
             }
 
             handled.Add(existing.Id);
-            if (existing.Origin?.Incomplete == true && line.Origin.Incomplete != true)
+            if (existing.Origin?.Incomplete == true && line.Origin?.Incomplete != true)
             {
                 line.Id = existing.Id;
                 result.CompletedLines.Add(line);
@@ -134,15 +154,61 @@ public sealed partial class ImportService
                 $"No longer in the timeline \"{analysis.Name}\". Delete the line if the music was cut.", "timeline-line-gone", analysis.Name);
         }
 
-        ReportTimeline(plan, notMusic, music, result);
+        ReportTimeline(plan, notMusic, music.Count, result);
     }
+
+    /// <summary>
+    /// The music grouped into pieces: versions of one piece come from the same source and album (catalogue code) and
+    /// have the same title once version marks are left out, e.g. "HEY YEAH A" and the 18-second cut-down "HEY YEAH" of
+    /// SCD0869. Music without a catalogue code is a piece of its own. In the order each piece is first heard.
+    /// </summary>
+    private static List<List<HeardMusic>> Pieces(List<HeardMusic> music)
+    {
+        var pieces = new List<List<HeardMusic>>();
+        var byKey = new Dictionary<string, List<HeardMusic>>(StringComparer.Ordinal);
+        foreach (var m in music)
+        {
+            var code = m.Line.SiglaNum.Trim();
+            if (code.Length == 0)
+            {
+                pieces.Add([m]);
+                continue;
+            }
+
+            var key = string.Join('\u0001', m.Line.Origin?.SourceId ?? "", code.ToUpperInvariant(), TimelineAnalysis.NameKey(BaseTitle(m.Line.Titolo)));
+            if (!byKey.TryGetValue(key, out var piece))
+            {
+                byKey[key] = piece = [];
+                pieces.Add(piece);
+            }
+            piece.Add(m);
+        }
+        return pieces;
+    }
+
+    /// <summary>
+    /// A library title without its version marks: a mix letter ("HEY YEAH A", "Champions Of The World (a)") and a
+    /// cut-down length ("HEY YEAH 18sec", "(30 sec)").
+    /// </summary>
+    internal static string BaseTitle(string title)
+    {
+        var current = title.Trim();
+        while (VersionMark().Match(current) is { Success: true } mark && mark.Index > 0)
+        {
+            current = current[..mark.Index].TrimEnd();
+        }
+        return current;
+    }
+
+    [GeneratedRegex(@"\s+(\(\s*[A-Za-z]\s*\)|[A-Z]|\(?\d+\s*(s|sec|secs|seconds)\)?)$|(?<=\D)\d+\s*(s|sec|secs|seconds)$", RegexOptions.IgnoreCase, 1000)]
+    private static partial Regex VersionMark();
 
     private static void ReportTimeline(TimelinePlan plan, List<string> notMusic, int music, ImportResult result)
     {
         var a = plan.Analysis;
         Add(result, ImportSeverity.Info, plan.Path,
-            $"Timeline \"{a.Name}\": {Clock(ToDurata(a.LengthSeconds))} long, {a.Media.Count} audio files, {music} of them music.",
-            "timeline-summary", a.Name, Clock(ToDurata(a.LengthSeconds)), a.Media.Count, music);
+            $"Timeline \"{a.Name}\": {Clock(ProgrammeLength(a.LengthSeconds))} long, {a.Media.Count} audio files, {music} of them music.",
+            "timeline-summary", a.Name, Clock(ProgrammeLength(a.LengthSeconds)), a.Media.Count, music);
         if (notMusic.Count > 0)
         {
             Add(result, ImportSeverity.Info, plan.Path,
@@ -184,6 +250,13 @@ public sealed partial class ImportService
     /// <summary>Rounded up to the second, so music is never under-reported; a thousandth above a second still counts as that second.</summary>
     internal static TimeSpan ToDurata(double seconds) =>
         TimeSpan.FromSeconds(Math.Ceiling(Math.Round(seconds, 3)));
+
+    /// <summary>
+    /// The programme's length as Resolve shows the timeline's duration: whole seconds, the frames left out
+    /// (00:15:08:14 → 15:08), which is what editors write down.
+    /// </summary>
+    internal static TimeSpan ProgrammeLength(double seconds) =>
+        TimeSpan.FromSeconds(Math.Floor(Math.Round(seconds, 3)));
 
     private static string Clock(TimeSpan t) =>
         string.Create(CultureInfo.InvariantCulture, $"{(int)t.TotalMinutes}:{t.Seconds:00}");

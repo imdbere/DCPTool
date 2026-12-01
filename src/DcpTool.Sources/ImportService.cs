@@ -169,7 +169,7 @@ public sealed partial class ImportService : IImportService
         progress?.Report(new ImportProgress(total, total, null));
         if (timelines.Count == 1)
         {
-            result.Timeline = new ImportedTimeline(timelines[0].Analysis.Name, ToDurata(timelines[0].Analysis.LengthSeconds));
+            result.Timeline = new ImportedTimeline(timelines[0].Analysis.Name, ProgrammeLength(timelines[0].Analysis.LengthSeconds));
         }
 
         CompleteExistingLines(request, sidecars.Where(s => s.Dropped && !used.Contains(s.Sidecar)).ToList(), result);

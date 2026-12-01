@@ -1,13 +1,25 @@
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace DcpTool.Core.Timeline;
 
+/// <summary>A stretch of the exported timeline, in seconds from its start: from <see cref="From"/> up to <see cref="To"/>.</summary>
+[StructLayout(LayoutKind.Auto)]
+public readonly record struct TimeRange(double From, double To)
+{
+    public double Length => To - From;
+}
+
 /// <summary>One media file the timeline plays, with the time it is heard.</summary>
 /// <param name="FileName">The file's name, as the timeline stores it.</param>
 /// <param name="StoredPaths">The paths the timeline stores for it, as written on the editing machine. Empty when it only has a name.</param>
-/// <param name="Seconds">How long it is heard in the exported timeline: every use counted, overlaps (e.g. left and right on two tracks) once.</param>
+/// <param name="Heard">When it is heard, every use, overlaps (e.g. left and right on two tracks) joined: sorted, none overlapping.</param>
 /// <param name="UsedIn">The parts it plays in: the nested timelines directly in the exported one, or the exported one itself.</param>
-public sealed record MediaUse(string FileName, IReadOnlyList<string> StoredPaths, double Seconds, IReadOnlyList<string> UsedIn);
+public sealed record MediaUse(string FileName, IReadOnlyList<string> StoredPaths, IReadOnlyList<TimeRange> Heard, IReadOnlyList<string> UsedIn)
+{
+    /// <summary>How long it is heard in the exported timeline.</summary>
+    public double Seconds => Heard.Sum(h => h.Length);
+}
 
 /// <summary>What a timeline plays, worked out from its audio clips.</summary>
 /// <param name="Name">Name of the exported timeline.</param>
@@ -38,10 +50,10 @@ public sealed record TimelineAnalysis(
     {
         var walk = new Walk(document);
         var root = document.Root;
-        walk.Visit(root, [new Interval(root.StartSeconds, root.StartSeconds + root.DurationSeconds)], -root.StartSeconds, null, 0);
+        walk.Visit(root, [new TimeRange(root.StartSeconds, root.StartSeconds + root.DurationSeconds)], -root.StartSeconds, null, 0);
 
         var media = walk.Heard.Values
-            .Select(h => (h.FirstHeard, Use: new MediaUse(h.FileName, h.Paths, UnionLength(h.Intervals), h.UsedIn)))
+            .Select(h => (h.FirstHeard, Use: new MediaUse(h.FileName, h.Paths, Union(h.Intervals), h.UsedIn)))
             .Where(m => m.Use.Seconds > 0)
             .OrderBy(m => m.FirstHeard)
             .Select(m => m.Use)
@@ -75,34 +87,29 @@ public sealed record TimelineAnalysis(
         return extension.Length is >= 2 and <= 6 && extension.Skip(1).All(char.IsAsciiLetterOrDigit);
     }
 
-    private static double UnionLength(List<Interval> intervals)
+    /// <summary>The ranges joined where they overlap or touch, sorted: what is heard at least once.</summary>
+    public static IReadOnlyList<TimeRange> Union(IEnumerable<TimeRange> ranges)
     {
-        intervals.Sort((a, b) => a.From.CompareTo(b.From));
-        var total = 0.0;
-        double? from = null, to = null;
-        foreach (var i in intervals)
+        var joined = new List<TimeRange>();
+        foreach (var r in ranges.Where(r => r.To > r.From).OrderBy(r => r.From))
         {
-            if (from is null || i.From > to)
+            if (joined.Count > 0 && r.From <= joined[^1].To)
             {
-                total += (to - from) ?? 0;
-                (from, to) = (i.From, i.To);
+                joined[^1] = joined[^1] with { To = Math.Max(joined[^1].To, r.To) };
             }
-            else if (i.To > to)
+            else
             {
-                to = i.To;
+                joined.Add(r);
             }
         }
-        return total + ((to - from) ?? 0);
+        return joined;
     }
-
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Auto)]
-    private readonly record struct Interval(double From, double To);
 
     private sealed class Heard(string fileName)
     {
         public string FileName { get; } = fileName;
         public List<string> Paths { get; } = [];
-        public List<Interval> Intervals { get; } = [];
+        public List<TimeRange> Intervals { get; } = [];
         public List<string> UsedIn { get; } = [];
         public double FirstHeard { get; set; } = double.MaxValue;
     }
@@ -121,7 +128,7 @@ public sealed record TimelineAnalysis(
         /// <param name="windows">The parts of it that are heard, in its own seconds.</param>
         /// <param name="toRoot">Added to its seconds gives the seconds of the exported timeline, counted from its start.</param>
         /// <param name="part">The nested timeline directly in the exported one this is inside, null for the exported one.</param>
-        public void Visit(TimelineSequence sequence, List<Interval> windows, double toRoot, string? part, int depth)
+        public void Visit(TimelineSequence sequence, List<TimeRange> windows, double toRoot, string? part, int depth)
         {
             _stack.Add(sequence.Id);
             foreach (var clip in sequence.Tracks.Where(t => t.Kind == TrackKind.Audio).SelectMany(t => t.Clips))
@@ -134,7 +141,7 @@ public sealed record TimelineAnalysis(
                 var from = sequence.ToSeconds(clip.Start);
                 var to = sequence.ToSeconds(clip.End);
                 var heard = windows
-                    .Select(w => new Interval(Math.Max(w.From, from), Math.Min(w.To, to)))
+                    .Select(w => new TimeRange(Math.Max(w.From, from), Math.Min(w.To, to)))
                     .Where(i => i.To > i.From)
                     .ToList();
                 if (heard.Count == 0)
@@ -178,14 +185,14 @@ public sealed record TimelineAnalysis(
                 }
                 foreach (var i in heard)
                 {
-                    h.Intervals.Add(new Interval(i.From + toRoot, i.To + toRoot));
+                    h.Intervals.Add(new TimeRange(i.From + toRoot, i.To + toRoot));
                     h.FirstHeard = Math.Min(h.FirstHeard, i.From + toRoot);
                 }
             }
             _stack.Remove(sequence.Id);
         }
 
-        private void VisitNested(TimelineSequence sequence, TimelineClip clip, string nestedId, List<Interval> heard,
+        private void VisitNested(TimelineSequence sequence, TimelineClip clip, string nestedId, List<TimeRange> heard,
             double clipFrom, double toRoot, string? part, int depth)
         {
             if (!clip.Enabled)
@@ -210,7 +217,7 @@ public sealed record TimelineAnalysis(
             // The nested sequence's second that plays at this sequence's second t: its start, plus In, plus how far
             // the clip has run. In is in this sequence's frames.
             var shift = nested.StartSeconds + sequence.ToSeconds(clip.In) - clipFrom;
-            var windows = heard.Select(i => new Interval(i.From + shift, i.To + shift)).ToList();
+            var windows = heard.Select(i => new TimeRange(i.From + shift, i.To + shift)).ToList();
             Visit(nested, windows, toRoot - shift, part ?? nested.Name, depth + 1);
         }
     }

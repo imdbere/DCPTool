@@ -1317,7 +1317,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>How is Durata worked out?</value>
   </data>
   <data name="Guide_Timeline_A5" xml:space="preserve">
-    <value>From the exported timeline and the parts of nested timelines it shows: a song heard on two tracks at once counts once, clips switched off in DaVinci Resolve don't count, and the sum is rounded up to the full second.</value>
+    <value>From the exported timeline and the parts of nested timelines it shows: a song heard on two tracks at once counts once, clips switched off in DaVinci Resolve don't count, and the sum is rounded up to the full second. Versions of one piece of music from the same album (main mix, cut-downs such as &quot;18sec&quot;) share one line. Durata at the top is the timeline's length as DaVinci Resolve shows it, without the frames.</value>
   </data>
   <data name="Recent_ShowInFolder" xml:space="preserve">
     <value>Show in folder</value>
@@ -1357,5 +1357,8 @@ Placeholder – to be confirmed: where exactly to find them.</value>
   </data>
   <data name="Settings_AppearanceHint" xml:space="preserve">
     <value>System follows the setting of Windows or macOS.</value>
+  </data>
+  <data name="Import_TimelineVersionsMerged" xml:space="preserve">
+    <value>One line for &quot;{0}&quot;: versions of the same music ({1}).</value>
   </data>
 </root>
