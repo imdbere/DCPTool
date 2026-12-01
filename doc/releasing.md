@@ -20,7 +20,10 @@ contains nothing else. Installed apps check it on start and update themselves.
 
 ## Making a release
 
-1. Make sure `master` (or the branch you release from) is green in GitHub Actions.
+1. Push the commit to its branch first and wait until that run is green in GitHub Actions; tag only then. A
+   tag on an untested commit that fails leaves a tag without a release behind (that happened to
+   `v2.0.0-beta.7`). To check locally what CI checks, run its command with `CI=true` and `-c Release`:
+   `global.json` pins the same .NET 10 SDK here and on the runners.
 2. Tag and push:
 
    ```bash
@@ -67,6 +70,13 @@ the workflow's run time, a few minutes. Version numbers must always increase: an
 moves to a lower version.
 
 ## Things to know
+
+- GitHub sometimes has no macOS runner free. The job then ends as "cancelled" with "The job was not acquired by
+  Runner of type hosted even after multiple attempts", and the release waits, because it needs every test job.
+  Re-run only those jobs: `gh run rerun <run id> --failed` (the release follows when they pass). The time-zone
+  tests run on Linux for this reason; one test job still uses macOS for its file system.
+- The runners carry several SDKs, newer ones included. `global.json` pins the highest .NET 10 one; each job prints
+  it (`dotnet --version`). Before 2026-12-01 CI built with SDK 11.0.100 without anyone noticing.
 
 - The builds are not code-signed yet, so Windows shows "Windows protected your PC" on first install
   (More info → Run anyway). Updates of an installed app are not affected.

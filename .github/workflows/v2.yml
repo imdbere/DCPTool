@@ -23,10 +23,12 @@ jobs:
         include:
           - os: windows-latest
           - os: macos-latest
-          # The users' culture, and a time zone far from UTC: date and number bugs show up here first
+          # The users' culture, and a time zone far from UTC: date and number bugs show up here first.
+          # The time zone runs on Linux, where .NET reads TZ too: GitHub often has no macOS runner free, and a
+          # release waits for every test job.
           - os: windows-latest
             culture: it-IT
-          - os: macos-latest
+          - os: ubuntu-latest
             tz: Pacific/Kiritimati
     name: test (${{ matrix.os }}${{ matrix.culture && format(', {0}', matrix.culture) || '' }}${{ matrix.tz && format(', {0}', matrix.tz) || '' }})
     runs-on: ${{ matrix.os }}
@@ -37,6 +39,8 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
+      # The SDK global.json picks (the runners also carry newer ones), for the log
+      - run: dotnet --version
       # Tests that need licensed or private samples (trait LocalSamples) can't run here; any other skip fails.
       # Warnings are errors (CI=true). TRX results and Cobertura coverage go to TestResults/.
       - name: Test
@@ -65,6 +69,8 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
+      # The SDK global.json picks (the runners also carry newer ones), for the log
+      - run: dotnet --version
       - run: dotnet format whitespace . --folder --verify-no-changes --exclude DCP-Tool
       - if: always()
         run: dotnet format style DcpTool.sln --verify-no-changes --exclude DCP-Tool --severity warn
@@ -84,6 +90,8 @@ jobs:
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: '10.0.x'
+      # The SDK global.json picks (the runners also carry newer ones), for the log
+      - run: dotnet --version
 
       - name: Publish
         shell: pwsh

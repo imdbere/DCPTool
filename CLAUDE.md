@@ -65,7 +65,7 @@ dotnet test --solution DcpTool.sln
 dotnet run --project src/DcpTool.App
 ```
 
-Targets `net10.0`. On a machine with only an older SDK set the environment variable `DCPTOOL_TFM=net9.0`.
+Targets `net10.0` and builds with the .NET 10 SDK pinned in `global.json` (highest installed 10.0.x, never a preview or .NET 11), locally and in CI: GitHub's runners also carry newer SDKs, whose compiler and analyzers judge the same code differently. CI builds `-c Release` with `CI=true`; the same command here is representative.
 
 Linting: the .NET analyzers (`AnalysisLevel` 10.0-recommended), Meziantou.Analyzer and the style rules in `.editorconfig` run in every build. Locally they are warnings; in CI (`CI=true`) `TreatWarningsAsErrors` makes any warning fail the build, so keep the build at zero warnings. The libraries (Core, Sources, Rai, Export) may not use `DateTime.Now`/`Today`/`UtcNow` or the `DateTimeOffset` ones (`src/BannedSymbols.txt`): take a `TimeProvider` (default `TimeProvider.System`). Formatting: `dotnet format whitespace . --folder --exclude DCP-Tool` and `dotnet format style DcpTool.sln --exclude DCP-Tool` (CI checks both with `--verify-no-changes`); a Claude Code hook (`.claude/hooks/format_cs.py`) formats each C# file after an edit. All text files are LF (`.gitattributes`, `.editorconfig`).
 
