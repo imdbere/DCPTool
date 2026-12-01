@@ -1,6 +1,3 @@
-using System.Runtime.Versioning;
-using System.Security.AccessControl;
-using System.Security.Principal;
 using DcpTool.Core.Import;
 using DcpTool.Core.Model;
 using DcpTool.Tests.Shared;
@@ -95,14 +92,21 @@ public sealed class ImportServiceTests : IDisposable
         Assert.Equal((ImportSeverity.Warning, "unsupported-file-type"), (Assert.Single(result.Messages).Severity, result.Messages[0].Code));
     }
 
+    /// <summary>
+    /// The listing fails as for a folder without read access. Faked: an access rule that denies listing doesn't stop an
+    /// elevated account such as GitHub's Windows runners.
+    /// </summary>
     [Fact]
     public void AFolderThatCantBeListedIsAnError()
     {
         var locked = Path.Combine(_dir, "locked");
         Directory.CreateDirectory(locked);
-        using var _ = DenyListing(locked);
+        var service = new ImportService(_reader, [new ArtlistSource(), new MusicmediaSource()])
+        {
+            ListDirectory = path => throw new UnauthorizedAccessException($"Access to the path '{path}' is denied."),
+        };
 
-        var result = Import([locked]);
+        var result = Import([locked], service: service);
 
         Assert.Empty(result.NewLines);
         var message = Assert.Single(result.Messages);
@@ -259,38 +263,6 @@ public sealed class ImportServiceTests : IDisposable
     }
 
     /// <summary>Takes the right to list the folder away until disposed.</summary>
-    private static Restore DenyListing(string folder) =>
-        OperatingSystem.IsWindows() ? DenyOnWindows(folder) : DenyOnUnix(folder);
-
-    [UnsupportedOSPlatform("windows")]
-    private static Restore DenyOnUnix(string folder)
-    {
-        var mode = File.GetUnixFileMode(folder);
-        File.SetUnixFileMode(folder, UnixFileMode.None);
-        return new Restore(() => File.SetUnixFileMode(folder, mode));
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static Restore DenyOnWindows(string folder)
-    {
-        var info = new DirectoryInfo(folder);
-        var rule = new FileSystemAccessRule(WindowsIdentity.GetCurrent().User!, FileSystemRights.ListDirectory, AccessControlType.Deny);
-        var security = info.GetAccessControl();
-        security.AddAccessRule(rule);
-        info.SetAccessControl(security);
-        return new Restore(() =>
-        {
-            var current = info.GetAccessControl();
-            current.RemoveAccessRule(rule);
-            info.SetAccessControl(current);
-        });
-    }
-
-    private sealed class Restore(Action undo) : IDisposable
-    {
-        public void Dispose() => undo();
-    }
-
     /// <summary>A source that recognises every file with a fixed score.</summary>
     private sealed class FixedSource(string id, int score) : MusicSourceBase
     {

@@ -28,6 +28,9 @@ public sealed partial class ImportService : IImportService
 
     public IReadOnlyList<IMusicSource> Sources => _sources;
 
+    /// <summary>Lists the files of a dropped folder. Tests replace it to fail the way an unreadable folder does.</summary>
+    internal Func<string, string[]> ListDirectory { get; init; } = Directory.GetFiles;
+
     public IReadOnlyList<string> FilePatterns { get; }
 
     public bool CanImport(string path) =>
@@ -263,11 +266,11 @@ public sealed partial class ImportService : IImportService
         }
     }
 
-    private static string[] ListFiles(string dir, ImportResult result)
+    private string[] ListFiles(string dir, ImportResult result)
     {
         try
         {
-            return Directory.GetFiles(dir);
+            return ListDirectory(dir);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

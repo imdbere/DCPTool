@@ -113,7 +113,8 @@ public sealed class MediaLocatorTests : IDisposable
 
         var found = Locate([Use("/Volumes/N/Erna/OT übersetzungen.wav".Normalize(NormalizationForm.FormD))]);
 
-        Assert.Equal(path, Found(found, "OT übersetzungen.wav"));
+        // Windows finds the composed spelling; macOS treats both spellings as the same name and keeps the one asked for
+        Assert.Equal(path.Normalize(NormalizationForm.FormC), Found(found, "OT übersetzungen.wav")?.Normalize(NormalizationForm.FormC));
     }
 
     [Fact]
