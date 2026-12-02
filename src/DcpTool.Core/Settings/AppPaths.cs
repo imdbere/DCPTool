@@ -31,8 +31,11 @@ public sealed class AppPaths
 
     public string LogFolder => Path.Combine(Root, "logs");
 
-    /// <summary>The user's replacement for the built-in Word template of Allegato B; absent when the built-in one is used.</summary>
-    public string DocumentTemplateFile => Path.Combine(Root, "templates", "allegato-b.docx");
+    /// <summary>
+    /// The user's replacements for the built-in Word templates, one file per document under its
+    /// <c>DocumentDescriptor.TemplateFileName</c> (Allegato B: <c>allegato-b.docx</c>); a document without one uses the built-in template.
+    /// </summary>
+    public string TemplatesFolder => Path.Combine(Root, "templates");
 
     /// <summary>Protected password file of the Windows credential store.</summary>
     public string CredentialsFile => Path.Combine(Root, "credentials.bin");

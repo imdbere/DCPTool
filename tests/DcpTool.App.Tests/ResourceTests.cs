@@ -55,19 +55,31 @@ public class ResourceTests
     private static IEnumerable<int> Placeholders(string text) =>
         Regex.Matches(text, @"\{(\d+)(?:[,:][^}]*)?\}").Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).Distinct().Order();
 
+    /// <summary>
+    /// The documents' descriptions in Core name the keys of their labels, help texts and headings, which the app shows
+    /// (<c>Loc.Get(field.LabelKey)</c>).
+    /// </summary>
+    private static readonly string DocumentDescriptions = Path.Combine(TestPaths.RepositoryRoot(), "src", "DcpTool.Core", "Export", "DocumentCatalog.cs");
+
+    /// <summary>
+    /// Keys with this prefix are a form's own terms (Titel, Regie, Fornitore del Programma …): the same in every language,
+    /// like the RAI terms the views write literally.
+    /// </summary>
+    private const string FormTermPrefix = "Form_";
+
     private static IEnumerable<string> SourceFiles(string extension) =>
         Directory.EnumerateFiles(AppFolder, "*" + extension, SearchOption.AllDirectories)
             .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                         && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
     /// <summary>
-    /// The string literals of the app's C# code (Roslyn: a key in a comment doesn't count) and the keys of its XAML's
-    /// <c>{l:Tr Key}</c> outside XML comments.
+    /// The string literals of the app's C# code and of the documents' descriptions (Roslyn: a key in a comment doesn't
+    /// count) and the keys of its XAML's <c>{l:Tr Key}</c> outside XML comments.
     /// </summary>
     private static HashSet<string> UsedStrings()
     {
         var used = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var file in SourceFiles(".cs"))
+        foreach (var file in SourceFiles(".cs").Append(DocumentDescriptions))
         {
             var root = CSharpSyntaxTree.ParseText(File.ReadAllText(file), new CSharpParseOptions(LanguageVersion.Preview)).GetRoot();
             foreach (var token in root.DescendantTokens())
@@ -166,9 +178,23 @@ public class ResourceTests
             var other = Read(file);
             var same = english.Where(e => other.TryGetValue(e.Key, out var t) && string.Equals(t.Trim(), e.Value.Trim(), StringComparison.Ordinal))
                 .Select(e => e.Key)
+                .Where(k => !k.StartsWith(FormTermPrefix, StringComparison.Ordinal))
                 .Except(SameAsEnglish[file])
                 .Order(StringComparer.Ordinal);
             Assert.Empty(same.Select(k => $"{file}: {k} is the English text \"{english[k]}\""));
+        }
+    }
+
+    [Fact]
+    public void AFormsTermsReadTheSameInEveryLanguage()
+    {
+        var english = Read("Strings.resx");
+        var terms = english.Where(e => e.Key.StartsWith(FormTermPrefix, StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(terms);
+        foreach (var file in Files[1..])
+        {
+            var other = Read(file);
+            Assert.All(terms, t => Assert.Equal(t.Value, other[t.Key]));
         }
     }
 

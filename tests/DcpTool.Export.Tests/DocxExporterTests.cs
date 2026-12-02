@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using DcpTool.Core.Export;
 using DcpTool.Core.Model;
-using DcpTool.Core.Settings;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
@@ -13,17 +12,13 @@ namespace DcpTool.Export.Tests;
 
 public partial class DocxExporterTests
 {
-    private static readonly CompanyProfile Company = new()
-    {
-        Fornitore = "Müller Produktionen GmbH",
-        Compilatore = "Anna Öttl",
-        LegaleRappresentante = "Karl Größer",
-    };
-
     private static Dcp MakeDcp(int lines)
     {
         var dcp = new Dcp
         {
+            Fornitore = "Müller Produktionen GmbH",
+            Compilatore = "Anna Öttl",
+            LegaleRappresentante = "Karl Größer",
             TitoloItaliano = "Pensieri sul silenzio",
             TitoloOriginale = "Gedanken über Stille",
             Sottotitolo = "Süße Träume",
@@ -56,7 +51,7 @@ public partial class DocxExporterTests
     private static byte[] Export(Dcp dcp)
     {
         using var ms = new MemoryStream();
-        new DocxExporter().Export(dcp, Company, ms);
+        Assert.Empty(new DocxExporter().Export(dcp, ms).MissingLabels);
         return ms.ToArray();
     }
 
@@ -371,18 +366,23 @@ public partial class DocxExporterTests
     }
 
     [Fact]
-    public void MissingLabelNamesTheLabel()
+    public void AMissingLabelIsNotedAndOnlyTheMusicRowsAreIndispensable()
     {
         var table = new Table(new TableRow(new TableCell(new Paragraph(new Run(new Text("Something else"))))));
-        var ex = Assert.Throws<ExportException>(() => new FormTable(table).SetAfter("Uorg", "1", LabelMatch.Exact));
-        Assert.Contains("Uorg", ex.Message);
+        var form = new FormTable(table);
+
+        Assert.False(form.SetAfter("Uorg", "1", LabelMatch.Exact));
+        Assert.False(form.SetBelow("Num. Pag.", "1"));
+        Assert.False(form.SetCheckbox("Opere musicali", true));
+        Assert.Equal(["Uorg", "Num. Pag.", "Opere musicali"], form.Missing);
+        Assert.Contains("N. progr.", Assert.Throws<ExportException>(() => form.FindRow("N. progr.", LabelMatch.StartsWith)).Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public void ExporterMetadata()
     {
         var e = new DocxExporter();
-        Assert.Equal("docx", e.Id);
+        Assert.Same(DocumentCatalog.DcpForm, e.Document);
         Assert.Equal(".docx", e.FileExtension);
     }
 
@@ -414,7 +414,7 @@ public partial class DocxExporterTests
         var dcp = MakeDcp(3);
         using var output = new MemoryStream();
 
-        new DocxExporter().Export(dcp, Company, output, template);
+        Assert.Empty(new DocxExporter().Export(dcp, output, template).MissingLabels);
 
         var rows = RowsOf(Tables(output.ToArray())[0]);
         Assert.Equal(["Müller Produktionen GmbH", ""], rows[1][..2]);
@@ -428,17 +428,46 @@ public partial class DocxExporterTests
         Assert.Equal(["4", "", "", ""], music[3][..4]);
     }
 
+    /// <summary>
+    /// A user's template that lacks a label (here "Uorg", renamed): the rest of the form is filled, and the label is
+    /// named once, however many pages repeat the form, so the app can say which value is not in the document.
+    /// </summary>
     [Fact]
-    public void ATemplateWithoutALabelNamesTheLabel()
+    public void ATemplateWithoutALabelIsFilledAndNamesTheLabel()
     {
         using var template = ChangedTemplate(table =>
         {
             var uorg = table.Descendants<TableCell>().First(c => Norm(c.InnerText) == "Uorg");
             uorg.Descendants<Text>().First().Text = "Codice";
         });
+        using var output = new MemoryStream();
 
-        var ex = Assert.Throws<ExportException>(() => new DocxExporter().Export(MakeDcp(1), Company, new MemoryStream(), template));
-        Assert.Contains("\"Uorg\"", ex.Message, StringComparison.Ordinal);
+        var result = new DocxExporter().Export(MakeDcp(25), output, template);
+
+        Assert.Equal(["Uorg"], result.MissingLabels);
+        var tables = Tables(output.ToArray());
+        Assert.Equal(3, tables.Count);
+        var rows = RowsOf(tables[0]);
+        Assert.Equal("996851", After(rows, "Matricola"));
+        Assert.Equal("Pensieri sul silenzio", After(rows, "Titolo italiano"));
+        Assert.Equal("Täg Ölé 021", MusicRows(tables[2])[0][3]);
+        Assert.DoesNotContain("9016", string.Concat(rows.SelectMany(r => r)), StringComparison.Ordinal);
+    }
+
+    /// <summary>A template without the music rows is no Allegato B: refused, naming what it lacks.</summary>
+    [Fact]
+    public void ATemplateWithoutMusicRowsIsRefused()
+    {
+        using var template = ChangedTemplate(table =>
+        {
+            foreach (var text in RowWith(table, "N. progr.").Descendants<Text>())
+            {
+                text.Text = "";
+            }
+        });
+
+        var ex = Assert.Throws<ExportException>(() => new DocxExporter().Export(MakeDcp(1), new MemoryStream(), template));
+        Assert.Contains("\"N. progr.\"", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -448,7 +477,7 @@ public partial class DocxExporterTests
         using (var template = typeof(DocxExporter).Assembly.GetManifestResourceStream("DcpTool.Export.dcp-template.docx")!)
         using (var output = new MemoryStream())
         {
-            new DocxExporter().Export(dcp, Company, output, template);
+            new DocxExporter().Export(dcp, output, template);
             var replaced = Tables(output.ToArray());
             var builtIn = Tables(Export(dcp));
             Assert.Equal(builtIn.Count, replaced.Count);
@@ -456,6 +485,27 @@ public partial class DocxExporterTests
         }
 
         using var notWord = new MemoryStream("this is not a Word document"u8.ToArray());
-        Assert.Throws<ExportException>(() => new DocxExporter().Export(dcp, Company, new MemoryStream(), notWord));
+        Assert.Throws<ExportException>(() => new DocxExporter().Export(dcp, new MemoryStream(), notWord));
+    }
+
+    /// <summary>
+    /// Card "test editing document templates": a template the user changed in Word (here a row of their own above the
+    /// form's header and another font for the title) is the one that is filled, not the built-in one.
+    /// </summary>
+    [Fact]
+    public void TheUsersEditedTemplateIsTheOneThatIsFilled()
+    {
+        using var template = ChangedTemplate(table =>
+        {
+            table.InsertBefore(new TableRow(new TableCell(new Paragraph(new Run(new Text("Produktion: Müller"))))), table.Elements<TableRow>().First());
+        });
+        using var output = new MemoryStream();
+
+        new DocxExporter().Export(MakeDcp(2), output, template);
+
+        var rows = RowsOf(Tables(output.ToArray())[0]);
+        Assert.Equal("Produktion: Müller", rows[0][0]);
+        Assert.Equal("Müller Produktionen GmbH", rows[2][0]);
+        Assert.Equal("Pensieri sul silenzio", After(rows, "Titolo italiano"));
     }
 }

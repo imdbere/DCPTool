@@ -94,12 +94,6 @@ public sealed class DcpHeader(Dcp dcp, Action changed, TimeProvider? time = null
         set => SetDate(value, d => dcp.DataRegistrazione = d, nameof(DataRegistrazione));
     }
 
-    public string DataContratto
-    {
-        get => DateText.Format(dcp.DataContratto);
-        set => SetDate(value, d => dcp.DataContratto = d, nameof(DataContratto));
-    }
-
     private void SetDate(string? text, Action<DateOnly?> write, string name)
     {
         if (DateText.TryParse(text, time ?? TimeProvider.System, out var date))
@@ -165,15 +159,5 @@ public sealed class DcpHeader(Dcp dcp, Action changed, TimeProvider? time = null
         }
     }
 
-    public string NumeroContratto
-    {
-        get => dcp.NumeroContratto;
-        set => Set(() => dcp.NumeroContratto = value ?? "", nameof(NumeroContratto));
-    }
-
-    public string ResponsabileRai
-    {
-        get => dcp.ResponsabileRai;
-        set => Set(() => dcp.ResponsabileRai = value ?? "", nameof(ResponsabileRai));
-    }
+    // Numero contratto, Data contratto and Responsabile RAI are among the DCP form's fields (DocumentSection)
 }

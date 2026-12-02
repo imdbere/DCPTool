@@ -35,6 +35,16 @@ internal static class TestData
         NumeroContratto = "1234567890/01",
         DataContratto = new DateOnly(2026, 1, 8),
         ResponsabileRai = "Maria Beispiel",
+        Fornitore = "Beispiel Film GmbH",
+        Compilatore = "Anna Muster",
+        LegaleRappresentante = "Karl Muster",
+        DocumentFields = new(StringComparer.Ordinal)
+        {
+            ["abnahme.regie"] = "Jean de la Tour",
+            ["abnahme.redaktion"] = "Maria Beispiel",
+            ["abnahme.sprecher"] = "Anna Maria Muster",
+            ["abnahme.trailer"] = "true",
+        },
         Upload = new UploadRecord
         {
             UploadedAt = new DateTimeOffset(2026, 11, 16, 10, 30, 5, TimeSpan.FromHours(1)),
@@ -106,6 +116,11 @@ internal static class TestData
             {
                 AssertSameContent(property.GetValue(expected), property.GetValue(actual), path + "." + property.Name);
             }
+        }
+        else if (expected is IDictionary<string, string> values && actual is IDictionary<string, string> otherValues)
+        {
+            Assert.True(values.OrderBy(v => v.Key, StringComparer.Ordinal).SequenceEqual(otherValues.OrderBy(v => v.Key, StringComparer.Ordinal)),
+                $"{path}: expected {string.Join(", ", values)}, got {string.Join(", ", otherValues)}");
         }
         else if (expected is IList list && actual is IList other)
         {

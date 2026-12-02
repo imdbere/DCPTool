@@ -1,3 +1,4 @@
+using DcpTool.Core.Export;
 using DcpTool.Core.Model;
 using DcpTool.Core.Persistence;
 
@@ -381,7 +382,7 @@ public sealed partial class DcpLibrary(string folder, TimeProvider? time = null)
 
     /// <summary>
     /// Saves the header of <paramref name="dcp"/> as a preset: no lines, no upload, no episode, no dates, no Durata
-    /// (they belong to one episode).
+    /// (they belong to one episode), and of the documents' values only the programme's (<see cref="FieldScope.Series"/>).
     /// Returns the preset's path. An existing preset of the same name is replaced.
     /// </summary>
     public string SavePreset(Dcp dcp, string name)
@@ -394,6 +395,7 @@ public sealed partial class DcpLibrary(string folder, TimeProvider? time = null)
         preset.DataRegistrazione = null;
         preset.DataTrasmissione = null;
         preset.Durata = TimeSpan.Zero;
+        preset.DocumentFields = DocumentCatalog.SeriesValues(preset.DocumentFields);
 
         // A preset is named by its file; the DCPs started from it take that name
         preset.Sendung = "";
@@ -407,7 +409,9 @@ public sealed partial class DcpLibrary(string folder, TimeProvider? time = null)
 
     /// <summary>
     /// A new DCP with the preset's programme information, without a broadcast date and a Durata (presets saved before
-    /// they were left out may have them). Its <see cref="Dcp.Sendung"/> is the preset's name. Not saved yet.
+    /// they were left out may have them). Its <see cref="Dcp.Sendung"/> is the preset's name. It keeps all the documents'
+    /// values the preset has: those of the programme, and episode values filled in the preset as every episode's start.
+    /// Not saved yet.
     /// </summary>
     public static Dcp CreateFromPreset(string presetPath)
     {

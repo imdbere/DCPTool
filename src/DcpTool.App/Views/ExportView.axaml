@@ -153,40 +153,54 @@
 
       <Rectangle Height="1" Fill="{DynamicResource Dcp.Line1}" />
 
-      <!-- Documents: a fixed set of exports; each template can be replaced -->
+      <!-- Documents: one row each, each with its own template. A document with an empty required field reads
+           "Konfigurieren" instead of "Exportieren" and leads to that field -->
       <StackPanel Spacing="12">
         <TextBlock Classes="h2" Text="{l:Tr Docs_Title}" />
-        <Border BorderBrush="{DynamicResource Dcp.Line1}" BorderThickness="0,1" Padding="0,12">
-          <Grid ColumnDefinitions="36,*,Auto,Auto" ColumnSpacing="12">
-            <Border Width="36" Height="36" CornerRadius="8" Background="{DynamicResource Dcp.Panel}">
-              <c:LineIcon Width="18" Height="18" StrokeThickness="1.75" Foreground="{DynamicResource Dcp.Icon}" Data="{StaticResource Icon.FileText}" />
-            </Border>
-            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-              <TextBlock Text="{l:Tr Docs_Name}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-              <WrapPanel>
-                <TextBlock Text="{Binding DocumentMeta}" Classes="secondary" VerticalAlignment="Center" />
-                <StackPanel Orientation="Horizontal" IsVisible="{Binding IsDocumentExported}">
-                  <TextBlock Text=" · " Classes="secondary" VerticalAlignment="Center" />
-                  <Button Classes="link" Command="{Binding OpenExportedDocumentCommand}">
-                    <TextBlock Text="{l:Tr Docs_Open}" FontSize="13" />
-                  </Button>
-                  <TextBlock Text=" · " Classes="secondary" VerticalAlignment="Center" />
-                  <Button Classes="link" Command="{Binding ShowExportedDocumentCommand}">
-                    <TextBlock Text="{l:Tr Docs_ShowInFolder}" FontSize="13" />
-                  </Button>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" IsVisible="{Binding HasCustomTemplate}">
-                  <TextBlock Text=" · " Classes="secondary" VerticalAlignment="Center" />
-                  <Button Classes="link" Command="{Binding UseOriginalTemplateCommand}">
-                    <TextBlock Text="{l:Tr Docs_UseOriginal}" FontSize="13" />
-                  </Button>
-                </StackPanel>
-              </WrapPanel>
-            </StackPanel>
-            <Button Grid.Column="2" Classes="ghost" Content="{l:Tr Docs_ReplaceTemplate}" Command="{Binding ReplaceTemplateCommand}" VerticalAlignment="Center" />
-            <Button Grid.Column="3" Classes="secondary" Padding="14,0" Content="{l:Tr Docs_Export}" Command="{Binding ExportDocumentCommand}"
-                    VerticalAlignment="Center" IsEnabled="{Binding !IsBusy}" />
-          </Grid>
+        <Border BorderBrush="{DynamicResource Dcp.Line1}" BorderThickness="0,0,0,1">
+          <ItemsControl x:Name="DocumentList" ItemsSource="{Binding DocumentExports}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:DocumentExport">
+                <Border BorderBrush="{DynamicResource Dcp.Line1}" BorderThickness="0,1,0,0" Padding="0,12">
+                  <Grid ColumnDefinitions="36,*,Auto,Auto" ColumnSpacing="12">
+                    <Border Width="36" Height="36" CornerRadius="8" Background="{DynamicResource Dcp.Panel}">
+                      <c:LineIcon Width="18" Height="18" StrokeThickness="1.75" Foreground="{DynamicResource Dcp.Icon}" Data="{StaticResource Icon.FileText}" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+                      <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                      <WrapPanel>
+                        <TextBlock Text="{Binding Meta}" Classes="secondary" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" IsVisible="{Binding IsExported}">
+                          <TextBlock Text=" · " Classes="secondary" VerticalAlignment="Center" />
+                          <Button Classes="link" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenExportedDocumentCommand}"
+                                  CommandParameter="{Binding}">
+                            <TextBlock Text="{l:Tr Docs_Open}" FontSize="13" />
+                          </Button>
+                          <TextBlock Text=" · " Classes="secondary" VerticalAlignment="Center" />
+                          <Button Classes="link" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ShowExportedDocumentCommand}"
+                                  CommandParameter="{Binding}">
+                            <TextBlock Text="{l:Tr Docs_ShowInFolder}" FontSize="13" />
+                          </Button>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" IsVisible="{Binding HasCustomTemplate}">
+                          <TextBlock Text=" · " Classes="secondary" VerticalAlignment="Center" />
+                          <Button Classes="link" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).UseOriginalTemplateCommand}"
+                                  CommandParameter="{Binding}">
+                            <TextBlock Text="{l:Tr Docs_UseOriginal}" FontSize="13" />
+                          </Button>
+                        </StackPanel>
+                      </WrapPanel>
+                    </StackPanel>
+                    <Button Grid.Column="2" Classes="ghost" Content="{l:Tr Docs_ReplaceTemplate}" VerticalAlignment="Center"
+                            Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ReplaceTemplateCommand}" CommandParameter="{Binding}" />
+                    <Button Grid.Column="3" Classes="secondary" Padding="14,0" Content="{Binding ActionText}" ToolTip.Tip="{Binding ActionTip}"
+                            Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).ExportDocumentCommand}" CommandParameter="{Binding}"
+                            VerticalAlignment="Center" IsEnabled="{Binding !$parent[UserControl].((vm:MainViewModel)DataContext).IsBusy}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
         </Border>
       </StackPanel>
     </StackPanel>

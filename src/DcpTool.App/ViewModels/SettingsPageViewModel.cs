@@ -72,9 +72,6 @@ public sealed partial class SettingsPageViewModel : ObservableObject
     [ObservableProperty] private string _raiPassword = "";
     [ObservableProperty] private string _testResult = "";
     [ObservableProperty] private string _languageNote = "";
-    [ObservableProperty] private string _fornitore = "";
-    [ObservableProperty] private string _compilatore = "";
-    [ObservableProperty] private string _legaleRappresentante = "";
     [ObservableProperty] private Sede? _defaultSede;
     [ObservableProperty] private CodeEntry? _defaultRete;
     [ObservableProperty] private string _defaultResponsabileRai = "";
@@ -117,9 +114,8 @@ public sealed partial class SettingsPageViewModel : ObservableObject
                 option.IsSelected = AppTheme.Variant(option.Code) == theme;
             }
 
-            Fornitore = _settings.Company.Fornitore;
-            Compilatore = _settings.Company.Compilatore;
-            LegaleRappresentante = _settings.Company.LegaleRappresentante;
+            // Fornitore, Compilatore and Legale rappresentante belong to the programme now (the DCP form's fields in the
+            // fold-out); the values still in the settings only fill DCPs that have none (CompanyProfile.FillCompany)
             DefaultSede = RaiCodeTables.FindSede(_settings.Company.DefaultSede) ?? NoSede;
             DefaultRete = RaiCodeTables.Find(Reti, _settings.Company.DefaultRete) ?? Reti[0];
             DefaultResponsabileRai = _settings.Company.DefaultResponsabileRai;
@@ -234,9 +230,6 @@ public sealed partial class SettingsPageViewModel : ObservableObject
         AppTheme.Apply(Avalonia.Application.Current, option.Code);
     }
 
-    partial void OnFornitoreChanged(string value) => Changed(() => _settings.Company.Fornitore = value.Trim());
-    partial void OnCompilatoreChanged(string value) => Changed(() => _settings.Company.Compilatore = value.Trim());
-    partial void OnLegaleRappresentanteChanged(string value) => Changed(() => _settings.Company.LegaleRappresentante = value.Trim());
     partial void OnDefaultSedeChanged(Sede? value) => Changed(() => _settings.Company.DefaultSede = value?.Code ?? "");
     partial void OnDefaultReteChanged(CodeEntry? value) => Changed(() => _settings.Company.DefaultRete = value?.Code ?? "TV1");
     partial void OnDefaultResponsabileRaiChanged(string value) => Changed(() => _settings.Company.DefaultResponsabileRai = value.Trim());

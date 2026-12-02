@@ -1,9 +1,11 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using DcpTool.App.Localisation;
 using DcpTool.App.ViewModels;
 using DcpTool.App.Views.Controls;
@@ -20,9 +22,14 @@ public partial class MainWindow : Window
     private const double FieldMinWidth = 180;
     private const double FieldSpacing = 16;
 
+    /// <summary>The width of each field in the fold-out, the same for the general fields and the documents' sections.</summary>
+    public static readonly StyledProperty<double> FieldWidthProperty = AvaloniaProperty.Register<MainWindow, double>(nameof(FieldWidth), double.NaN);
+
     private Button _saveMoreButton = null!;
     private TextBox _broadcastDateBox = null!;
     private WrapPanel _fieldsPanel = null!;
+    private ScrollViewer _fieldsScroll = null!;
+    private ItemsControl _documentSections = null!;
     private SongsView _songs = null!;
     private readonly DispatcherTimer _dragLeave = new() { Interval = TimeSpan.FromMilliseconds(120) };
 
@@ -36,7 +43,15 @@ public partial class MainWindow : Window
         _saveMoreButton = this.FindControl<Button>("SaveMoreButton")!;
         _broadcastDateBox = this.FindControl<TextBox>("BroadcastDateBox")!;
         _fieldsPanel = this.FindControl<WrapPanel>("FieldsPanel")!;
+        _fieldsScroll = this.FindControl<ScrollViewer>("FieldsScroll")!;
+        _documentSections = this.FindControl<ItemsControl>("DocumentSectionList")!;
         _songs = this.FindControl<SongsView>("Songs")!;
+    }
+
+    public double FieldWidth
+    {
+        get => GetValue(FieldWidthProperty);
+        set => SetValue(FieldWidthProperty, value);
     }
 
     public MainWindow()
@@ -59,8 +74,9 @@ public partial class MainWindow : Window
         Activated += (_, _) => Vm?.OnWindowActivated();
         _saveMoreButton.Click += (_, _) => ShowSaveMenu();
 
-        // The programme's fields fill the width in columns of at least 180 px
+        // The programme's fields fill the width in columns of at least 180 px; the fold-out takes at most half the window
         _fieldsPanel.SizeChanged += (_, _) => LayOutFields();
+        SizeChanged += (_, e) => _fieldsScroll.MaxHeight = Math.Max(160, Math.Floor(e.NewSize.Height / 2));
         DataContextChanged += (_, _) =>
         {
             if (Vm is not { } vm)
@@ -82,6 +98,9 @@ public partial class MainWindow : Window
                 _broadcastDateBox.Focus();
                 _broadcastDateBox.SelectAll();
             }, DispatcherPriority.Background);
+
+            // After the fold-out has opened and laid out: its section at the top, the cursor in its first marked field
+            vm.ShowDocumentSection = section => Dispatcher.UIThread.Post(() => ShowSection(section), DispatcherPriority.Background);
         };
     }
 
@@ -97,10 +116,25 @@ public partial class MainWindow : Window
 
         var columns = Math.Max(1, (int)((width + FieldSpacing) / (FieldMinWidth + FieldSpacing)));
         var itemWidth = Math.Floor((width - (columns - 1) * FieldSpacing) / columns);
-        if (double.IsNaN(_fieldsPanel.ItemWidth) || Math.Abs(_fieldsPanel.ItemWidth - itemWidth) > 0.5)
+        if (double.IsNaN(FieldWidth) || Math.Abs(FieldWidth - itemWidth) > 0.5)
         {
-            _fieldsPanel.ItemWidth = itemWidth;
+            FieldWidth = itemWidth;
         }
+    }
+
+    /// <summary>"Konfigurieren": scrolls the fold-out so the document's section starts at its top and focuses its first marked field.</summary>
+    private void ShowSection(DocumentSection section)
+    {
+        UpdateLayout();
+        if (_documentSections.ContainerFromItem(section) is not { } container
+            || container.TranslatePoint(default, _fieldsScroll.Content as Visual ?? _fieldsScroll) is not { } at)
+        {
+            return;
+        }
+
+        _fieldsScroll.Offset = new Vector(_fieldsScroll.Offset.X, Math.Max(0, at.Y));
+        var marked = container.GetVisualDescendants().OfType<TextBox>().FirstOrDefault(t => t.Classes.Contains("missing") && t.IsEffectivelyVisible);
+        marked?.Focus();
     }
 
     /// <summary>

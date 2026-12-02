@@ -7,5 +7,6 @@
     <PackageReference Include="DocumentFormat.OpenXml" />
     <InternalsVisibleTo Include="DcpTool.Export.Tests" />
     <EmbeddedResource Include="Templates\dcp-template.docx" LogicalName="DcpTool.Export.dcp-template.docx" />
+    <EmbeddedResource Include="Templates\abnahmeprotokoll-template.docx" LogicalName="DcpTool.Export.abnahmeprotokoll-template.docx" />
   </ItemGroup>
 </Project>

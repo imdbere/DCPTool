@@ -2,70 +2,45 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using DcpTool.Core.Export;
 using DcpTool.Core.Model;
-using DcpTool.Core.Settings;
 using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Office2010.Word;
-using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 
 namespace DcpTool.Export;
 
 /// <summary>
-/// Fills the paper form "Allegato B, MOD. 2017" (an embedded Word template). Cells are found by the text of
-/// their label, so a reworked template keeps working as long as the labels stay. The form has room for
-/// ten music lines: more lines repeat the whole form on further pages.
+/// Fills the paper form "Allegato B, MOD. 2017" (an embedded Word template, <see cref="DocumentCatalog.DcpForm"/>). Cells
+/// are found by the text of their label, so a reworked template keeps working as long as the labels stay; a label it
+/// lacks leaves that value out and is reported, only the music rows are indispensable. The form has room for ten music
+/// lines: more lines repeat the whole form on further pages.
 /// </summary>
 public sealed class DocxExporter : IDocumentExporter
 {
     private const int LinesPerPage = 10;
     private const string TemplateResource = "DcpTool.Export.dcp-template.docx";
 
-    public string Id => "docx";
-    public string DisplayName => "Word document";
+    public DocumentDescriptor Document => DocumentCatalog.DcpForm;
     public string FileExtension => ".docx";
 
-    public void Export(Dcp dcp, CompanyProfile company, Stream output, Stream? template = null)
+    public DocumentExportResult Export(Dcp dcp, Stream output, Stream? template = null)
     {
         ArgumentNullException.ThrowIfNull(dcp);
-        ArgumentNullException.ThrowIfNull(company);
         ArgumentNullException.ThrowIfNull(output);
 
-        using var buffer = new MemoryStream();
-        if (template is not null)
+        using var buffer = WordTemplate.Load(template, TemplateResource);
+        var missing = new List<string>();
+        using (var doc = WordTemplate.Open(buffer))
         {
-            template.CopyTo(buffer);
-            buffer.Position = 0;
-        }
-        else
-        {
-            using var builtIn = typeof(DocxExporter).Assembly.GetManifestResourceStream(TemplateResource)
-                                ?? throw new ExportException("The Word template is missing from the application.");
-            builtIn.CopyTo(buffer);
-        }
-
-        WordprocessingDocument doc;
-        try
-        {
-            doc = WordprocessingDocument.Open(buffer, true);
-        }
-        catch (Exception ex) when (ex is OpenXmlPackageException or InvalidDataException or IOException or FileFormatException)
-        {
-            throw new ExportException("The template is not a Word document (.docx).", ex);
-        }
-
-        using (doc)
-        {
-            var body = doc.MainDocumentPart?.Document?.Body
-                       ?? throw new ExportException("The Word template has no document body.");
-            Fill(body, dcp, company);
+            Fill(WordTemplate.BodyOf(doc), dcp, missing);
             doc.Save();
         }
 
         buffer.Position = 0;
         buffer.CopyTo(output);
+        return new DocumentExportResult([.. missing.Distinct(StringComparer.Ordinal)]);
     }
 
-    private static void Fill(Body body, Dcp dcp, CompanyProfile company)
+    private static void Fill(Body body, Dcp dcp, List<string> missing)
     {
         var table = body.Elements<Table>().FirstOrDefault()
                     ?? throw new ExportException("The Word template contains no form table.");
@@ -99,7 +74,9 @@ public sealed class DocxExporter : IDocumentExporter
 
         for (var i = 0; i < pages.Count; i++)
         {
-            FillPage(pages[i], dcp, company, i + 1, dcp.Lines.Skip(i * LinesPerPage).Take(LinesPerPage).ToList());
+            var form = new FormTable(pages[i]);
+            FillPage(form, dcp, i + 1, dcp.Lines.Skip(i * LinesPerPage).Take(LinesPerPage).ToList());
+            missing.AddRange(form.Missing);
         }
     }
 
@@ -134,15 +111,14 @@ public sealed class DocxExporter : IDocumentExporter
         }
     }
 
-    private static void FillPage(Table table, Dcp dcp, CompanyProfile company, int pageNumber, List<DcpLine> lines)
+    private static void FillPage(FormTable form, Dcp dcp, int pageNumber, List<DcpLine> lines)
     {
-        var form = new FormTable(table);
         var inv = CultureInfo.InvariantCulture;
         var puntata = dcp.Puntata?.ToString(inv) ?? "";
         var durata = FormatDuration(dcp.Durata);
 
         // First row pair: the values sit in the row below their labels.
-        form.SetBelow("Fornitore del Programma", company.Fornitore);
+        form.SetBelow("Fornitore del Programma", dcp.Fornitore);
         form.SetBelow("Direzione Rai Competente", RaiCodeTables.FindSede(dcp.Sede)?.PaperText ?? dcp.Sede);
         form.SetBelow("Data trasmissione Programma", FormatDate(dcp.DataTrasmissione));
         form.SetBelow("Num. Pag.", pageNumber.ToString(inv));
@@ -158,9 +134,9 @@ public sealed class DocxExporter : IDocumentExporter
         form.SetAfter("Uorg", dcp.Uorg?.ToString(inv) ?? "", LabelMatch.Exact);
         form.SetAfter("Matricola", dcp.Matricola?.ToString(inv) ?? "", LabelMatch.Exact);
         form.SetAfter("Puntata n.", puntata, LabelMatch.Exact);
-        form.SetAfter("Nominativo Fornitore incaricato", company.Compilatore, LabelMatch.StartsWith);
+        form.SetAfter("Nominativo Fornitore incaricato", dcp.Compilatore, LabelMatch.StartsWith);
         form.SetAfter("Responsabile Rai del Programma", dcp.ResponsabileRai, LabelMatch.StartsWith);
-        form.SetAfter("legale rappresentante", company.LegaleRappresentante, LabelMatch.Contains);
+        form.SetAfter("legale rappresentante", dcp.LegaleRappresentante, LabelMatch.Contains);
 
         // A DCP without music declares that no work was used.
         form.SetCheckbox("Opere musicali", dcp.Lines.Count > 0);
@@ -210,12 +186,18 @@ public sealed class DocxExporter : IDocumentExporter
 
 internal enum LabelMatch { Exact, StartsWith, Contains }
 
-/// <summary>The form's table, addressed by label text instead of row/cell numbers.</summary>
+/// <summary>
+/// The form's table, addressed by label text instead of row/cell numbers. A label it lacks (a user's reworked template)
+/// is noted in <see cref="Missing"/> and its value left out.
+/// </summary>
 internal sealed class FormTable(Table table)
 {
     private static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled, TimeSpan.FromSeconds(1));
 
     public List<TableRow> Rows { get; } = table.Elements<TableRow>().ToList();
+
+    /// <summary>The labels that were looked for and not found, in the order they were looked for.</summary>
+    public List<string> Missing { get; } = [];
 
     // Value cells already filled. A label lookup must never land on one: a user value such as a title
     // "del" or "Matricola" would otherwise be taken for the label and the real value written after it.
@@ -237,7 +219,7 @@ internal sealed class FormTable(Table table)
         };
     }
 
-    private (int Row, int Cell) Find(string label, LabelMatch mode)
+    private (int Row, int Cell)? Find(string label, LabelMatch mode)
     {
         for (var r = 0; r < Rows.Count; r++)
         {
@@ -251,63 +233,84 @@ internal sealed class FormTable(Table table)
             }
         }
 
-        throw new ExportException($"The Word template has no cell labelled \"{label}\".");
+        return null;
     }
 
-    public int FindRow(string label, LabelMatch mode) => Find(label, mode).Row;
+    /// <summary>The row of a label the form can't do without. Throws <see cref="ExportException"/> when it is missing.</summary>
+    public int FindRow(string label, LabelMatch mode) =>
+        Find(label, mode)?.Row ?? throw new ExportException($"The Word template has no cell labelled \"{label}\".");
 
-    public void SetAfter(string label, string value, LabelMatch mode)
+    /// <summary>Writes the value into the cell after the label. False (and noted in <see cref="Missing"/>) when there is none.</summary>
+    public bool SetAfter(string label, string value, LabelMatch mode)
     {
-        var (r, c) = Find(label, mode);
-        var cells = CellsOf(Rows[r]);
-        if (c + 1 >= cells.Count)
+        if (NextCell(label, mode) is not { } cell)
         {
-            throw new ExportException($"The Word template has no value cell after \"{label}\".");
+            Missing.Add(label);
+            return false;
         }
 
-        Write(cells[c + 1], value);
-        _filled.Add(cells[c + 1]);
+        Write(cell, value);
+        _filled.Add(cell);
+        return true;
     }
 
-    public void SetBelow(string label, string value)
+    /// <summary>The cell after the label's cell in its row; null when there is no such label or no cell after it.</summary>
+    private TableCell? NextCell(string label, LabelMatch mode)
     {
-        var (r, c) = Find(label, LabelMatch.StartsWith);
-        var column = GridStart(CellsOf(Rows[r]), c);
-        var below = r + 1 < Rows.Count ? CellsOf(Rows[r + 1]) : [];
-        for (var i = 0; i < below.Count; i++)
+        if (Find(label, mode) is not { } at)
         {
-            if (GridStart(below, i) == column)
+            return null;
+        }
+
+        var cells = CellsOf(Rows[at.Row]);
+        return at.Cell + 1 < cells.Count ? cells[at.Cell + 1] : null;
+    }
+
+    /// <summary>Writes the value into the cell below the label. False (and noted in <see cref="Missing"/>) when there is none.</summary>
+    public bool SetBelow(string label, string value)
+    {
+        if (Find(label, LabelMatch.StartsWith) is { } at)
+        {
+            var column = GridStart(CellsOf(Rows[at.Row]), at.Cell);
+            var below = at.Row + 1 < Rows.Count ? CellsOf(Rows[at.Row + 1]) : [];
+            for (var i = 0; i < below.Count; i++)
             {
-                Write(below[i], value);
-                _filled.Add(below[i]);
-                return;
+                if (GridStart(below, i) == column)
+                {
+                    Write(below[i], value);
+                    _filled.Add(below[i]);
+                    return true;
+                }
             }
         }
 
-        throw new ExportException($"The Word template has no value cell below \"{label}\".");
+        Missing.Add(label);
+        return false;
     }
 
     private static int GridStart(List<TableCell> cells, int index) =>
         cells.Take(index).Sum(c => c.TableCellProperties?.GridSpan?.Val?.Value ?? 1);
 
-    /// <summary>Ticks the content-control checkbox that follows the label cell.</summary>
-    public void SetCheckbox(string label, bool on)
+    /// <summary>Ticks the content-control checkbox that follows the label cell. False (and noted in <see cref="Missing"/>) when there is none.</summary>
+    public bool SetCheckbox(string label, bool on)
     {
-        var (r, c) = Find(label, LabelMatch.StartsWith);
-        var cells = CellsOf(Rows[r]);
-        var sdt = c + 1 < cells.Count ? cells[c + 1].Ancestors<SdtCell>().FirstOrDefault() : null;
+        var cell = NextCell(label, LabelMatch.StartsWith);
+        var sdt = cell?.Ancestors<SdtCell>().FirstOrDefault();
         var box = sdt?.SdtProperties?.Descendants<DocumentFormat.OpenXml.Office2010.Word.Checked>().FirstOrDefault();
         if (box is null)
         {
-            throw new ExportException($"The Word template has no checkbox next to \"{label}\".");
+            Missing.Add(label);
+            return false;
         }
 
         box.Val = on ? OnOffValues.One : OnOffValues.Zero;
-        var text = cells[c + 1].Descendants<Text>().FirstOrDefault();
+        var text = cell!.Descendants<Text>().FirstOrDefault();
         if (text is not null)
         {
             text.Text = on ? "☒" : "☐";
         }
+
+        return true;
     }
 
     /// <summary>Replaces the cell content by one centered 8 pt paragraph (the look of the v1 export).</summary>

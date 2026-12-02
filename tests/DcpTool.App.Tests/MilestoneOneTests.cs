@@ -6,9 +6,11 @@ using Avalonia.VisualTree;
 using DcpTool.App.Localisation;
 using DcpTool.App.ViewModels;
 using DcpTool.App.Views;
+using DcpTool.Core.Export;
 using DcpTool.Core.Library;
 using DcpTool.Core.Model;
 using DcpTool.Core.Persistence;
+using DcpTool.Core.Settings;
 using Xunit;
 
 namespace DcpTool.App.Tests;
@@ -326,12 +328,13 @@ public sealed class MilestoneOneTests
     {
         using var h = new Harness { DocumentsOpen = opens };
         h.Exporter.Allowed = true;
+        h.Settings.Company = new CompanyProfile { Fornitore = "Beispiel Film GmbH", Compilatore = "Anna Muster", LegaleRappresentante = "Karl Muster" };
         var vm = await h.StartWith(h.WriteDcp(Harness.UploadableDcp(lines: 2), "library/a.dcp"));
         var target = h.Dir.File("out", "Kompass 12 Allegato B.docx");
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         h.Dialogs.AnswerPickSave(target);
 
-        await vm.ExportDocumentCommand.ExecuteAsync(null);
+        await vm.ExportDocumentCommand.ExecuteAsync(vm.DocumentExports.Single(d => d.Document == DocumentCatalog.DcpForm));
 
         Assert.Equal([target], h.OpenedDocuments);
         Assert.DoesNotContain(h.Dialogs.Asked, a => a.StartsWith("Message", StringComparison.Ordinal));

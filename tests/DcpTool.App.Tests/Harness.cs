@@ -1,5 +1,6 @@
 using DcpTool.App.Services;
 using DcpTool.App.ViewModels;
+using DcpTool.Core.Export;
 using DcpTool.Core.Import;
 using DcpTool.Core.Model;
 using DcpTool.Core.Persistence;
@@ -47,8 +48,11 @@ internal sealed class Harness : IDisposable
     /// <summary>Created on first use, so a test can prepare files, the snapshot and the settings first.</summary>
     public MainViewModel Vm => _vm ??= Create();
 
-    /// <summary>The document export; it fails the test unless <see cref="NoExport.Allowed"/>.</summary>
-    public NoExport Exporter { get; } = new();
+    /// <summary>The export of the DCP form (Allegato B); it fails the test unless <see cref="NoExport.Allowed"/>.</summary>
+    public NoExport Exporter { get; } = new(DocumentCatalog.DcpForm);
+
+    /// <summary>The export of the Abnahmeprotokoll; it fails the test unless <see cref="NoExport.Allowed"/>.</summary>
+    public NoExport AbnahmeExporter { get; } = new(DocumentCatalog.Abnahmeprotokoll);
 
     /// <summary>The documents the app opened in their default app: never Word itself in a test.</summary>
     public List<string> OpenedDocuments { get; } = [];
@@ -58,7 +62,7 @@ internal sealed class Harness : IDisposable
 
     private MainViewModel Create()
     {
-        var vm = new MainViewModel(Settings, new SettingsStore(Paths), Recovery, Import, Rai, Exporter, Credentials, Updates, Dialogs, Clock);
+        var vm = new MainViewModel(Settings, new SettingsStore(Paths), Recovery, Import, Rai, [AbnahmeExporter, Exporter], Credentials, Updates, Dialogs, Clock);
         vm.OpenDocument = path =>
         {
             OpenedDocuments.Add(path);

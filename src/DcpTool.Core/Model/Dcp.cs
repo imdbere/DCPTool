@@ -56,6 +56,25 @@ public sealed class Dcp
     /// <summary>"Responsabile Rai del Programma" on the paper form.</summary>
     public string ResponsabileRai { get; set; } = "";
 
+    /// <summary>
+    /// "Fornitore del Programma" on the paper form: the production company. Belongs to the programme; DCPs written before
+    /// it existed take the value of the settings once (<c>CompanyProfile.FillCompany</c>).
+    /// </summary>
+    public string Fornitore { get; set; } = "";
+
+    /// <summary>"Nominativo Fornitore incaricato della compilazione" on the paper form. See <see cref="Fornitore"/>.</summary>
+    public string Compilatore { get; set; } = "";
+
+    /// <summary>The supplier's legal representative, on the paper form. See <see cref="Fornitore"/>.</summary>
+    public string LegaleRappresentante { get; set; } = "";
+
+    /// <summary>
+    /// The values entered for the documents' own fields, by field key (e.g. <c>abnahme.regie</c>, see
+    /// <see cref="Export.DocumentCatalog"/>). Not uploaded to RAI. A document added later needs no new property here,
+    /// only its description. Empty in files written before it existed.
+    /// </summary>
+    public Dictionary<string, string> DocumentFields { get; set; } = new(StringComparer.Ordinal);
+
     public List<DcpLine> Lines { get; set; } = [];
 
     /// <summary>What is known about the last upload of this DCP to RAI. Null = never uploaded from this file.</summary>
@@ -85,7 +104,8 @@ public sealed class Dcp
 
     /// <summary>
     /// A new DCP for the next episode of the same programme: same header, episode + 1, no lines, never uploaded. Durata
-    /// and the broadcast date belong to one episode, so the new one has neither.
+    /// and the broadcast date belong to one episode, so the new one has neither; of the documents' values it keeps those
+    /// of the programme (<see cref="Export.FieldScope.Series"/>).
     /// </summary>
     public Dcp CreateNextEpisode() => new()
     {
@@ -102,6 +122,10 @@ public sealed class Dcp
         NumeroContratto = NumeroContratto,
         DataContratto = DataContratto,
         ResponsabileRai = ResponsabileRai,
+        Fornitore = Fornitore,
+        Compilatore = Compilatore,
+        LegaleRappresentante = LegaleRappresentante,
+        DocumentFields = Export.DocumentCatalog.SeriesValues(DocumentFields),
     };
 }
 
