@@ -138,7 +138,7 @@ public sealed partial class DcpLibrary
     {
         try
         {
-            if (JsonNode.Parse(File.ReadAllText(file), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })
+            if (JsonNode.Parse(AtomicFile.ReadAllText(file), documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true })
                     is not JsonObject root
                 || root["format"]?.GetValueKind() != JsonValueKind.String
                 || root["format"]!.GetValue<string>() != DcpFile.FormatName

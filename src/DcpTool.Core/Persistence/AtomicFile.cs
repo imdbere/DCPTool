@@ -2,10 +2,24 @@ using System.Text;
 
 namespace DcpTool.Core.Persistence;
 
-/// <summary>Writes files so that a reader never sees a half-written one.</summary>
+/// <summary>
+/// Writes files so that a reader never sees a half-written one, and reads them without getting in the way of anyone
+/// writing them.
+/// </summary>
 public static class AtomicFile
 {
     private static readonly UTF8Encoding Utf8NoBom = new(encoderShouldEmitUTF8Identifier: false);
+
+    /// <summary>
+    /// Like <see cref="File.ReadAllText(string)"/>, but while the file is read, other programs (a sync tool, another
+    /// DCP Tool, Explorer) may still write, replace or delete it. On Windows a plain read would make them fail.
+    /// </summary>
+    public static string ReadAllText(string path)
+    {
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return reader.ReadToEnd();
+    }
 
     public static void WriteAllText(string path, string content)
     {

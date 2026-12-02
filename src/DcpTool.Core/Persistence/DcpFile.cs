@@ -48,7 +48,7 @@ public static class DcpFile
         string json;
         try
         {
-            json = File.ReadAllText(path);
+            json = AtomicFile.ReadAllText(path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {

@@ -32,6 +32,28 @@ public partial class DcpFileTests
     }
 
     /// <summary>
+    /// A sync tool or another program may have the file open for writing while the app reads it (the recent list, a
+    /// change made outside the app), and the app's reading must not make that program's write fail either.
+    /// </summary>
+    [Fact]
+    public void LoadsWhileAnotherProgramHasTheFileOpenForWriting()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"dcptool-test-{Guid.NewGuid():N}.dcp");
+        try
+        {
+            DcpFile.Save(path, TestData.FullDcp());
+            using (var other = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete))
+            {
+                TestData.AssertSameContent(TestData.FullDcp(), DcpFile.Load(path).Dcp);
+            }
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    /// <summary>
     /// Users' files are in this format. A renamed property, another date or duration format or naming policy changes
     /// writer and reader together, so round trips still pass while every saved file stops loading correctly. This file
     /// was written once from <see cref="TestData.FullDcp"/>; when it fails, the format changed: that needs a new version
