@@ -107,10 +107,10 @@ Write &quot;Nome Cognome; Nome Cognome&quot; or &quot;Cognome, Nome; Cognome, No
     <value>Date of the recording. If it is empty, the date five days before the broadcast is sent.</value>
   </data>
   <data name="Info_DataTrasmissione" xml:space="preserve">
-    <value>Date of the broadcast.</value>
+    <value>Date of the broadcast. It belongs to one episode, so a new DCP starts without it.</value>
   </data>
   <data name="Info_Durata" xml:space="preserve">
-    <value>Durata Tx.: length of the broadcast, hh:mm:ss.</value>
+    <value>Durata Tx.: length of the broadcast, hh:mm:ss. It belongs to one episode, so a new DCP starts without it.</value>
   </data>
   <data name="Info_Edizione" xml:space="preserve">
     <value>Music publisher. RAI only accepts publishers it knows, so leave it empty when in doubt. Empty for musicmedia and Artlist.</value>
@@ -378,7 +378,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Word document</value>
   </data>
   <data name="Rai_FormChanged" xml:space="preserve">
-    <value>RAI's DCP form has changed, so DCP Tool stopped before sending anything. An update of DCP Tool is needed: please save the log (Save… in the log) and send it to the developers.</value>
+    <value>RAI's DCP form has changed, so DCP Tool stopped before sending anything. An update of DCP Tool is needed: please save the console (Save… in the console) and send it to the developers.</value>
   </data>
   <data name="Rai_DraftNotFound" xml:space="preserve">
     <value>The DCP that an earlier upload saved was not found at RAI (it may have been deleted there). Choose &quot;{0}&quot; and upload again to create a new one.</value>
@@ -402,7 +402,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>The portal reports too many open sessions, and they could not be closed automatically. Log out in a browser first.</value>
   </data>
   <data name="Rai_UnexpectedPage" xml:space="preserve">
-    <value>The RAI portal showed an unexpected page: the portal or the DCP form has changed, or it is down for maintenance. "{0}" in the log saves the details for the developers.</value>
+    <value>The RAI portal showed an unexpected page: the portal or the DCP form has changed, or it is down for maintenance. "{0}" in the console saves the details for the developers.</value>
   </data>
   <data name="Settings_CheckForUpdates" xml:space="preserve">
     <value>Check for updates on start</value>
@@ -510,7 +510,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>{0} was not deleted: {1}</value>
   </data>
   <data name="Status_NotUploadedProblems" xml:space="preserve">
-    <value>Not uploaded: {0} problem(s) to fix first, see the log.</value>
+    <value>Not uploaded: {0} problem(s) to fix first, see the console.</value>
   </data>
   <data name="Status_NotUploadedYet" xml:space="preserve">
     <value>This DCP has not been uploaded to RAI yet.</value>
@@ -543,7 +543,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Upload cancelled. RAI may already have saved part of the DCP.</value>
   </data>
   <data name="Status_UploadFailed" xml:space="preserve">
-    <value>Upload failed: the reason is above, the details are in the log.</value>
+    <value>Upload failed: the reason is above, the details are in the console.</value>
   </data>
   <data name="Status_UploadForgotten" xml:space="preserve">
     <value>The earlier upload was forgotten.</value>
@@ -660,7 +660,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Check finished: to fix before the upload: {0}, warnings: {1}</value>
   </data>
   <data name="Console_Title" xml:space="preserve">
-    <value>Log</value>
+    <value>Console</value>
   </data>
   <data name="Console_OneError" xml:space="preserve">
     <value>1 error</value>
@@ -681,7 +681,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Save…</value>
   </data>
   <data name="Console_SaveTip" xml:space="preserve">
-    <value>Saves the log as a text file, with the details of the exchange with RAI for the developers</value>
+    <value>Saves the console as a text file, with the details of the exchange with RAI for the developers</value>
   </data>
   <data name="Console_Empty" xml:space="preserve">
     <value>Nothing checked or uploaded yet.</value>
@@ -855,10 +855,10 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>1 song · music total {1}</value>
   </data>
   <data name="Songs_AddLine" xml:space="preserve">
-    <value>Empty line</value>
+    <value>Add line</value>
   </data>
   <data name="Songs_AddLineTip" xml:space="preserve">
-    <value>Adds an empty line, for music without a file</value>
+    <value>Adds an empty line at the end, for music without a file</value>
   </data>
   <data name="Songs_DragTip" xml:space="preserve">
     <value>Drag to move the song</value>
@@ -930,13 +930,13 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Check the connection to the RAI intranet (VPN), then try again.</value>
   </data>
   <data name="Export_HintRejected" xml:space="preserve">
-    <value>Correct the lines RAI names in the log, then try again.</value>
+    <value>Correct the lines RAI names in the console, then try again.</value>
   </data>
   <data name="Export_HintRetry" xml:space="preserve">
     <value>Try again in a moment.</value>
   </data>
   <data name="Export_HintDiagnostics" xml:space="preserve">
-    <value>Save the log (Save… in the log) and send it to the developers.</value>
+    <value>Save the console (Save… in the console) and send it to the developers.</value>
   </data>
   <data name="Export_HintDraftNotFound" xml:space="preserve">
     <value>Choose "Forget the upload": the next upload then creates a new DCP.</value>
@@ -1083,7 +1083,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>The file contains no details. Fill in the fields in the table.</value>
   </data>
   <data name="Picker_SaveConsole" xml:space="preserve">
-    <value>Save the log</value>
+    <value>Save the console</value>
   </data>
   <data name="Picker_TextFile" xml:space="preserve">
     <value>Text file</value>
@@ -1146,31 +1146,31 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>unknown</value>
   </data>
   <data name="Status_ConsoleCopied" xml:space="preserve">
-    <value>Log copied.</value>
+    <value>Console copied.</value>
   </data>
   <data name="Status_ConsoleSaved" xml:space="preserve">
-    <value>Saved the log as {0}.</value>
+    <value>Saved the console as {0}.</value>
   </data>
   <data name="Status_ConsoleSavedWithDiagnostics" xml:space="preserve">
-    <value>Saved the log as {0} and the details for the developers as {1}.</value>
+    <value>Saved the console as {0} and the details for the developers as {1}.</value>
   </data>
   <data name="Status_ImportUndone" xml:space="preserve">
     <value>The songs of the last import were removed.</value>
   </data>
   <data name="Status_ImportedIncomplete" xml:space="preserve">
-    <value>Added {0} song(s); {1} file(s) incomplete, see the log.</value>
+    <value>Added {0} song(s); {1} file(s) incomplete, see the console.</value>
   </data>
   <data name="Status_ImportedNothing" xml:space="preserve">
     <value>Nothing was added: no file was recognised.</value>
   </data>
   <data name="Status_ImportedPartly" xml:space="preserve">
-    <value>Added {0} of {1} songs, see the log.</value>
+    <value>Added {0} of {1} songs, see the console.</value>
   </data>
   <data name="Status_NoLogin" xml:space="preserve">
     <value>Not uploaded: no RAI user name and password in the settings.</value>
   </data>
   <data name="Status_NotExportedProblems" xml:space="preserve">
-    <value>Not exported: {0} problem(s) to fix first, see the log.</value>
+    <value>Not exported: {0} problem(s) to fix first, see the console.</value>
   </data>
   <data name="Status_NumberCopied" xml:space="preserve">
     <value>Copied {0}.</value>
@@ -1360,5 +1360,47 @@ Placeholder – to be confirmed: where exactly to find them.</value>
   </data>
   <data name="Import_TimelineVersionsMerged" xml:space="preserve">
     <value>One line for &quot;{0}&quot;: versions of the same music ({1}).</value>
+  </data>
+  <data name="Issue_TrasmissioneMissing" xml:space="preserve">
+    <value>Data trasmissione is empty.</value>
+  </data>
+  <data name="Status_ProgrammeFolderExists" xml:space="preserve">
+    <value>The folder {1} exists already, so the DCPs stay in {0}.</value>
+  </data>
+  <data name="Status_ProgrammeFolderNotMoved" xml:space="preserve">
+    <value>The folder {0} could not be renamed and stays as it is: {1}</value>
+  </data>
+  <data name="Status_ProgrammeFolderMoved" xml:space="preserve">
+    <value>The programme&apos;s folder is now {0} ({1} DCPs changed).</value>
+  </data>
+  <data name="Status_RowCopied" xml:space="preserve">
+    <value>Copied 1 line.</value>
+  </data>
+  <data name="Status_RowsCopied" xml:space="preserve">
+    <value>Copied {0} lines.</value>
+  </data>
+  <data name="Status_RowPasted" xml:space="preserve">
+    <value>Pasted 1 line.</value>
+  </data>
+  <data name="Status_RowsPasted" xml:space="preserve">
+    <value>Pasted {0} lines.</value>
+  </data>
+  <data name="Songs_PasteRows" xml:space="preserve">
+    <value>Paste lines</value>
+  </data>
+  <data name="Songs_PasteRowsTip" xml:space="preserve">
+    <value>Pastes the copied lines at the end</value>
+  </data>
+  <data name="Songs_Copy" xml:space="preserve">
+    <value>Copy</value>
+  </data>
+  <data name="Songs_PasteBelow" xml:space="preserve">
+    <value>Paste below</value>
+  </data>
+  <data name="Console_ToggleTip" xml:space="preserve">
+    <value>Show or hide the console</value>
+  </data>
+  <data name="Status_ExportedNotOpened" xml:space="preserve">
+    <value>Exported {0}, but it could not be opened. It is saved at {1}</value>
   </data>
 </root>

@@ -107,10 +107,10 @@ Scrivere «Nome Cognome; Nome Cognome» oppure «Cognome, Nome; Cognome, Nome».
     <value>Data della registrazione. Se resta vuota, viene inviata la data di cinque giorni prima della trasmissione.</value>
   </data>
   <data name="Info_DataTrasmissione" xml:space="preserve">
-    <value>Data della messa in onda.</value>
+    <value>Data della messa in onda. Appartiene a una puntata, quindi un nuovo DCP inizia senza data.</value>
   </data>
   <data name="Info_Durata" xml:space="preserve">
-    <value>Durata Tx.: durata della trasmissione, hh:mm:ss.</value>
+    <value>Durata Tx.: durata della trasmissione, hh:mm:ss. Appartiene a una puntata, quindi un nuovo DCP inizia senza Durata.</value>
   </data>
   <data name="Info_Edizione" xml:space="preserve">
     <value>Editore musicale. La RAI accetta solo editori che conosce: nel dubbio lasciare vuoto. Vuoto per musicmedia e Artlist.</value>
@@ -378,7 +378,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Documento Word</value>
   </data>
   <data name="Rai_FormChanged" xml:space="preserve">
-    <value>Il modulo DCP di RAI è cambiato, quindi DCP Tool non ha inviato nulla. Serve un aggiornamento di DCP Tool: salvare il log («Salva…» nel log) e inviarlo agli sviluppatori.</value>
+    <value>Il modulo DCP di RAI è cambiato, quindi DCP Tool non ha inviato nulla. Serve un aggiornamento di DCP Tool: salvare la console («Salva…» nella console) e inviarla agli sviluppatori.</value>
   </data>
   <data name="Rai_DraftNotFound" xml:space="preserve">
     <value>Il DCP salvato da un caricamento precedente non è stato trovato su RAI (forse è stato eliminato). Scegliere «{0}» e caricare di nuovo per crearne uno nuovo.</value>
@@ -402,7 +402,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Il portale segnala troppe sessioni aperte, che non è stato possibile chiudere automaticamente. Uscire prima dal portale in un browser.</value>
   </data>
   <data name="Rai_UnexpectedPage" xml:space="preserve">
-    <value>Il portale RAI ha mostrato una pagina inattesa: il portale o il modulo DCP sono cambiati, oppure è in manutenzione. «{0}» nel log salva i dettagli per gli sviluppatori.</value>
+    <value>Il portale RAI ha mostrato una pagina inattesa: il portale o il modulo DCP sono cambiati, oppure è in manutenzione. «{0}» nella console salva i dettagli per gli sviluppatori.</value>
   </data>
   <data name="Settings_CheckForUpdates" xml:space="preserve">
     <value>Cerca aggiornamenti all&apos;avvio</value>
@@ -510,7 +510,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>{0} non è stato eliminato: {1}</value>
   </data>
   <data name="Status_NotUploadedProblems" xml:space="preserve">
-    <value>Non caricato: prima correggere i problemi ({0}), vedi il log.</value>
+    <value>Non caricato: prima correggere i problemi ({0}), vedi la console.</value>
   </data>
   <data name="Status_NotUploadedYet" xml:space="preserve">
     <value>Questo DCP non è ancora stato caricato su RAI.</value>
@@ -543,7 +543,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Caricamento annullato. RAI potrebbe aver già salvato parte del DCP.</value>
   </data>
   <data name="Status_UploadFailed" xml:space="preserve">
-    <value>Caricamento non riuscito: il motivo è indicato sopra, i dettagli nel log.</value>
+    <value>Caricamento non riuscito: il motivo è indicato sopra, i dettagli nella console.</value>
   </data>
   <data name="Status_UploadForgotten" xml:space="preserve">
     <value>Il caricamento precedente è stato dimenticato.</value>
@@ -660,7 +660,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Verifica conclusa: da correggere prima del caricamento: {0}, avvisi: {1}</value>
   </data>
   <data name="Console_Title" xml:space="preserve">
-    <value>Log</value>
+    <value>Console</value>
   </data>
   <data name="Console_OneError" xml:space="preserve">
     <value>1 errore</value>
@@ -681,7 +681,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Salva…</value>
   </data>
   <data name="Console_SaveTip" xml:space="preserve">
-    <value>Salva il log come file di testo, con i dettagli dello scambio con la RAI per gli sviluppatori</value>
+    <value>Salva la console come file di testo, con i dettagli dello scambio con la RAI per gli sviluppatori</value>
   </data>
   <data name="Console_Empty" xml:space="preserve">
     <value>Ancora nessuna verifica o caricamento.</value>
@@ -855,10 +855,10 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>1 brano · musica totale {1}</value>
   </data>
   <data name="Songs_AddLine" xml:space="preserve">
-    <value>Riga vuota</value>
+    <value>Aggiungi riga</value>
   </data>
   <data name="Songs_AddLineTip" xml:space="preserve">
-    <value>Aggiunge una riga vuota, per musica senza file</value>
+    <value>Aggiunge una riga vuota alla fine, per musica senza file</value>
   </data>
   <data name="Songs_DragTip" xml:space="preserve">
     <value>Trascina per spostare il brano</value>
@@ -930,13 +930,13 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Controlla la connessione all'intranet RAI (VPN), poi riprova.</value>
   </data>
   <data name="Export_HintRejected" xml:space="preserve">
-    <value>Correggi le righe indicate dalla RAI nel log, poi riprova.</value>
+    <value>Correggi le righe indicate dalla RAI nella console, poi riprova.</value>
   </data>
   <data name="Export_HintRetry" xml:space="preserve">
     <value>Riprova tra poco.</value>
   </data>
   <data name="Export_HintDiagnostics" xml:space="preserve">
-    <value>Salva il log («Salva…» nel log) e invialo agli sviluppatori.</value>
+    <value>Salva la console («Salva…» nella console) e inviala agli sviluppatori.</value>
   </data>
   <data name="Export_HintDraftNotFound" xml:space="preserve">
     <value>Scegli «Dimentica il caricamento»: il prossimo caricamento crea allora un nuovo DCP.</value>
@@ -1083,7 +1083,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Il file non contiene dati. Compila i campi nella tabella.</value>
   </data>
   <data name="Picker_SaveConsole" xml:space="preserve">
-    <value>Salva il log</value>
+    <value>Salva la console</value>
   </data>
   <data name="Picker_TextFile" xml:space="preserve">
     <value>File di testo</value>
@@ -1146,31 +1146,31 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>sconosciuta</value>
   </data>
   <data name="Status_ConsoleCopied" xml:space="preserve">
-    <value>Log copiato.</value>
+    <value>Console copiata.</value>
   </data>
   <data name="Status_ConsoleSaved" xml:space="preserve">
-    <value>Log salvato come {0}.</value>
+    <value>Console salvata come {0}.</value>
   </data>
   <data name="Status_ConsoleSavedWithDiagnostics" xml:space="preserve">
-    <value>Log salvato come {0} e i dettagli per gli sviluppatori come {1}.</value>
+    <value>Console salvata come {0} e i dettagli per gli sviluppatori come {1}.</value>
   </data>
   <data name="Status_ImportUndone" xml:space="preserve">
     <value>I brani dell'ultima aggiunta sono stati rimossi.</value>
   </data>
   <data name="Status_ImportedIncomplete" xml:space="preserve">
-    <value>Aggiunti {0} brani; {1} file incompleti, vedi il log.</value>
+    <value>Aggiunti {0} brani; {1} file incompleti, vedi la console.</value>
   </data>
   <data name="Status_ImportedNothing" xml:space="preserve">
     <value>Non è stato aggiunto nulla: nessun file riconosciuto.</value>
   </data>
   <data name="Status_ImportedPartly" xml:space="preserve">
-    <value>Aggiunti {0} di {1} brani, vedi il log.</value>
+    <value>Aggiunti {0} di {1} brani, vedi la console.</value>
   </data>
   <data name="Status_NoLogin" xml:space="preserve">
     <value>Non caricato: nessun nome utente e password RAI nelle impostazioni.</value>
   </data>
   <data name="Status_NotExportedProblems" xml:space="preserve">
-    <value>Non esportato: prima correggere i problemi ({0}), vedi il log.</value>
+    <value>Non esportato: prima correggere i problemi ({0}), vedi la console.</value>
   </data>
   <data name="Status_NumberCopied" xml:space="preserve">
     <value>{0} copiato.</value>
@@ -1360,5 +1360,47 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
   </data>
   <data name="Import_TimelineVersionsMerged" xml:space="preserve">
     <value>Una riga per «{0}»: versioni della stessa musica ({1}).</value>
+  </data>
+  <data name="Issue_TrasmissioneMissing" xml:space="preserve">
+    <value>Data trasmissione è vuota.</value>
+  </data>
+  <data name="Status_ProgrammeFolderExists" xml:space="preserve">
+    <value>La cartella {1} esiste già, quindi i DCP restano in {0}.</value>
+  </data>
+  <data name="Status_ProgrammeFolderNotMoved" xml:space="preserve">
+    <value>Non è stato possibile rinominare la cartella {0}, che resta com'è: {1}</value>
+  </data>
+  <data name="Status_ProgrammeFolderMoved" xml:space="preserve">
+    <value>La cartella del programma ora si chiama {0} ({1} DCP aggiornati).</value>
+  </data>
+  <data name="Status_RowCopied" xml:space="preserve">
+    <value>1 riga copiata.</value>
+  </data>
+  <data name="Status_RowsCopied" xml:space="preserve">
+    <value>{0} righe copiate.</value>
+  </data>
+  <data name="Status_RowPasted" xml:space="preserve">
+    <value>1 riga incollata.</value>
+  </data>
+  <data name="Status_RowsPasted" xml:space="preserve">
+    <value>{0} righe incollate.</value>
+  </data>
+  <data name="Songs_PasteRows" xml:space="preserve">
+    <value>Incolla righe</value>
+  </data>
+  <data name="Songs_PasteRowsTip" xml:space="preserve">
+    <value>Incolla le righe copiate alla fine</value>
+  </data>
+  <data name="Songs_Copy" xml:space="preserve">
+    <value>Copia</value>
+  </data>
+  <data name="Songs_PasteBelow" xml:space="preserve">
+    <value>Incolla sotto</value>
+  </data>
+  <data name="Console_ToggleTip" xml:space="preserve">
+    <value>Mostra o nascondi la console</value>
+  </data>
+  <data name="Status_ExportedNotOpened" xml:space="preserve">
+    <value>{0} esportato, ma non è stato possibile aprirlo. È salvato in {1}</value>
   </data>
 </root>

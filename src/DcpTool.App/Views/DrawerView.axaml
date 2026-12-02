@@ -72,23 +72,34 @@
               <ItemsControl ItemsSource="{Binding Presets}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="vm:PresetItem">
-                    <Panel Classes="row" Margin="0,0,0,1">
-                      <Button Classes="plain drawer" Height="34" Padding="30,0,40,0" ToolTip.Tip="{Binding Tip}"
-                              Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).StartFromPresetCommand}"
-                              CommandParameter="{Binding}">
-                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                      </Button>
-                      <Button Classes="mini reveal presetMore" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
-                              AutomationProperties.Name="{l:Tr Drawer_PresetMore}" ToolTip.Tip="{l:Tr Drawer_PresetMore}">
-                        <c:LineIcon Data="{StaticResource Icon.More}" />
-                      </Button>
+                    <Panel Margin="0,0,0,1">
+                      <!-- Renaming: the name box in place of the row -->
+                      <TextBox Classes="field presetRename" Margin="26,2,4,2" IsVisible="{Binding IsRenaming}"
+                               Text="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).PresetEditorText}"
+                               AutomationProperties.Name="{l:Tr Presets_Rename}" ToolTip.Tip="{l:Tr Presets_EditorHint}">
+                        <TextBox.KeyBindings>
+                          <KeyBinding Gesture="Enter" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CommitPresetEditorCommand}" />
+                          <KeyBinding Gesture="Escape" Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).CancelPresetEditorCommand}" />
+                        </TextBox.KeyBindings>
+                      </TextBox>
+                      <Panel Classes="row" IsVisible="{Binding !IsRenaming}">
+                        <Button Classes="plain drawer" Height="34" Padding="30,0,40,0" ToolTip.Tip="{Binding Tip}"
+                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).StartFromPresetCommand}"
+                                CommandParameter="{Binding}">
+                          <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </Button>
+                        <Button Classes="mini reveal presetMore" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0"
+                                AutomationProperties.Name="{l:Tr Drawer_PresetMore}" ToolTip.Tip="{l:Tr Drawer_PresetMore}">
+                          <c:LineIcon Data="{StaticResource Icon.More}" />
+                        </Button>
+                      </Panel>
                     </Panel>
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
 
-              <!-- Naming a new preset, or renaming one -->
-              <StackPanel IsVisible="{Binding IsPresetEditorOpen}" Margin="26,4,4,2" Spacing="4">
+              <!-- Naming a new preset -->
+              <StackPanel IsVisible="{Binding IsNewPresetEditorOpen}" Margin="26,4,4,2" Spacing="4">
                 <TextBox x:Name="PresetEditorBox" Classes="field" Text="{Binding PresetEditorText}" PlaceholderText="{l:Tr Presets_EditorPlaceholder}">
                   <TextBox.KeyBindings>
                     <KeyBinding Gesture="Enter" Command="{Binding CommitPresetEditorCommand}" />

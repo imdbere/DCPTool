@@ -63,7 +63,7 @@ public static class DcpValidator
     [
         "titolo-missing", "sede-missing", "sede-unknown", "rete-missing", "rete-unknown", "no-lines", "uorg-missing",
         "matricola-missing", "already-uploaded", "changed-since-upload", "durata-missing", "durata-too-long",
-        "trasmissione-out-of-range", "registrazione-out-of-range", "registrazione-after-trasmissione",
+        "trasmissione-missing", "trasmissione-out-of-range", "registrazione-out-of-range", "registrazione-after-trasmissione",
         "line-titolo-missing", "line-autori-missing", "line-autore-cognome-missing", "line-durata-missing",
         "line-durata-too-long", "line-durata-exceeds-programme", "line-genere-missing", "line-genere-unknown",
         "line-ruolo-missing", "line-ruolo-unknown", "line-tipo-generazione-missing", "line-tipo-generazione-unknown",
@@ -148,9 +148,10 @@ public static class DcpValidator
             }
         }
 
+        // Durata and the broadcast date belong to one episode: a new DCP starts without them, so they must be entered
         if (dcp.Durata <= TimeSpan.Zero)
         {
-            Warning("durata-missing", "The programme's Durata is empty.", nameof(Dcp.Durata));
+            Error("durata-missing", "The programme's Durata is empty.", nameof(Dcp.Durata));
         }
 
         if (dcp.Durata >= TimeSpan.FromHours(24))
@@ -158,10 +159,14 @@ public static class DcpValidator
             Error("durata-too-long", "The programme's Durata must be shorter than 24 hours.", nameof(Dcp.Durata));
         }
 
-        if (dcp.DataTrasmissione < EarliestDate || dcp.DataTrasmissione > LatestDate)
+        if (dcp.DataTrasmissione is not { } trasmissione)
         {
-            Error("trasmissione-out-of-range", $"Data trasmissione {dcp.DataTrasmissione:yyyy-MM-dd} is not between {EarliestDate:yyyy} and {LatestDate:yyyy}.",
-                nameof(Dcp.DataTrasmissione), dcp.DataTrasmissione, EarliestDate.Year, LatestDate.Year);
+            Error("trasmissione-missing", "Data trasmissione is empty.", nameof(Dcp.DataTrasmissione));
+        }
+        else if (trasmissione < EarliestDate || trasmissione > LatestDate)
+        {
+            Error("trasmissione-out-of-range", $"Data trasmissione {trasmissione:yyyy-MM-dd} is not between {EarliestDate:yyyy} and {LatestDate:yyyy}.",
+                nameof(Dcp.DataTrasmissione), trasmissione, EarliestDate.Year, LatestDate.Year);
         }
 
         if (dcp.DataRegistrazione is { } entered && (entered < EarliestDate || entered > LatestDate))

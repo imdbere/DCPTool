@@ -171,7 +171,8 @@ internal static class DcpFormMapper
         add(name + ":Hidden_ReadOnly", "true#false");
     }
 
-    private static string Date(DateOnly d) => d.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+    // Only runs after the validator, which refuses a DCP without a broadcast date: null is never sent
+    private static string Date(DateOnly? d) => d?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? "";
 
     private static string NonZero(int? n) => n is null or 0 ? "" : n.Value.ToString(CultureInfo.InvariantCulture);
 }

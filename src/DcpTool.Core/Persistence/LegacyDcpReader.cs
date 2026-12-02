@@ -17,11 +17,10 @@ internal static partial class LegacyDcpReader
         root.ValueKind == JsonValueKind.Object &&
         (root.TryGetProperty("Lines", out _) || root.TryGetProperty("DataTrasmissione", out _));
 
-    public static Dcp Read(JsonElement root, TimeProvider? time = null)
+    public static Dcp Read(JsonElement root)
     {
-        // A 0.x file without a broadcast date gets today's, like a new DCP (Dcp.DataTrasmissione)
-        var dataTrasmissione = Date(root, "DataTrasmissione")
-            ?? DateOnly.FromDateTime((time ?? TimeProvider.System).GetLocalNow().DateTime);
+        // A 0.x file without a broadcast date has none, like a new DCP
+        var dataTrasmissione = Date(root, "DataTrasmissione");
         var dataRegistrazione = Date(root, "DataRegistrazione");
 
         var titolo = Text(root, "TitoloItaliano");
@@ -43,7 +42,7 @@ internal static partial class LegacyDcpReader
             DataTrasmissione = dataTrasmissione,
             // The old model always stored a recording date, by default five days before the broadcast.
             // Keep "not entered" as such, the effective value is the same.
-            DataRegistrazione = dataRegistrazione == dataTrasmissione.AddDays(-5) ? null : dataRegistrazione,
+            DataRegistrazione = dataRegistrazione == dataTrasmissione?.AddDays(-5) ? null : dataRegistrazione,
             Durata = Duration(root, "Durata"),
             OraInizio = Duration(root, "OraInizio"),
             Sede = Int(root, "Sede") switch

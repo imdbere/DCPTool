@@ -4,7 +4,6 @@ using System.Text.RegularExpressions;
 using DcpTool.Core.Model;
 using DcpTool.Core.Persistence;
 using DcpTool.Tests.Shared;
-using Microsoft.Extensions.Time.Testing;
 using Xunit;
 
 namespace DcpTool.Core.Tests;
@@ -263,12 +262,19 @@ public partial class DcpFileTests
     }
 
     [Fact]
-    public void ALegacyFileWithoutABroadcastDateGetsToday()
+    public void ALegacyFileWithoutABroadcastDateHasNone()
     {
-        // 2027-01-05 23:30 UTC is already the 6th at UTC+1: the user's local date counts
-        var time = new FakeTimeProvider(new DateTimeOffset(2027, 1, 5, 23, 30, 0, TimeSpan.Zero));
-        time.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("UTC+1", TimeSpan.FromHours(1), "UTC+1", "UTC+1"));
-        Assert.Equal(new DateOnly(2027, 1, 6), DcpFile.Parse("""{"Lines":[]}""", time).Dcp.DataTrasmissione);
+        var dcp = DcpFile.Parse("""{"Lines":[]}""").Dcp;
+        Assert.Null(dcp.DataTrasmissione);
+        Assert.Null(dcp.EffectiveDataRegistrazione);
+    }
+
+    [Fact]
+    public void AMissingBroadcastDateIsWrittenAsNullAndReadBack()
+    {
+        var json = DcpFile.Serialize(new Dcp { TitoloItaliano = "Kompass" });
+        Assert.Null(DcpFile.Parse(json).Dcp.DataTrasmissione);
+        Assert.Equal(new DateOnly(2026, 2, 3), DcpFile.Parse(DcpFile.Serialize(new Dcp { DataTrasmissione = new DateOnly(2026, 2, 3) })).Dcp.DataTrasmissione);
     }
 
     [Theory]

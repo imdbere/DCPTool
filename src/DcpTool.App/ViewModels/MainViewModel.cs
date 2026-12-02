@@ -158,6 +158,7 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         OnConsoleChanged();
+        _actionHadError |= level == ConsoleLevel.Error;
         WriteActivityLog(now, level, english ?? text);
         if (!isCheck && !quiet)
         {
@@ -394,7 +395,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        LoadDcp(_settings.Company.CreateDcp(_time), null, false);
+        LoadDcp(_settings.Company.CreateDcp(), null, false);
         IsDirty = false;
     }
 
@@ -513,7 +514,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        StartNewDocument(_settings.Company.CreateDcp(_time), dirty: false, "Status_NewDcp");
+        StartNewDocument(_settings.Company.CreateDcp(), dirty: false, "Status_NewDcp");
         Page = AppPage.Songs;
         IsStripExpanded = true;
     }
@@ -948,13 +949,13 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedLine = row;
     }
 
-    /// <summary>An empty song, for music that has no file.</summary>
+    /// <summary>"Zeile hinzufügen" below the last row: an empty song at the end, for music that has no file.</summary>
     [RelayCommand]
-    private void AddLine()
+    private void AddLineAtEnd()
     {
         var line = new DcpLine();
         _settings.LineDefaults.ApplyTo(line);
-        Insert(SelectedLine is { } s ? Lines.IndexOf(s) + 1 : Lines.Count, line);
+        Insert(Lines.Count, line);
     }
 
     [RelayCommand]
@@ -1022,15 +1023,21 @@ public sealed partial class MainViewModel : ObservableObject
         SelectedLine = row;
     }
 
-    public static void OpenWithShell(string pathOrUrl)
+    /// <summary>
+    /// Opens a file, folder or address in the system's default app: the Windows shell, <c>open</c> on macOS,
+    /// <c>xdg-open</c> on Linux (what .NET's shell execute uses). False when that failed, e.g. nothing is registered
+    /// for the file type: the file is still there.
+    /// </summary>
+    public static bool OpenWithShell(string pathOrUrl)
     {
         try
         {
-            Process.Start(new ProcessStartInfo(pathOrUrl) { UseShellExecute = true });
+            using var process = Process.Start(new ProcessStartInfo(pathOrUrl) { UseShellExecute = true });
+            return true;
         }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or PlatformNotSupportedException)
         {
-            // Nothing registered for the file type: the file is still there
+            return false;
         }
     }
 }

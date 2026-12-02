@@ -22,10 +22,9 @@ public sealed class CompanyProfile
     /// <summary>"Responsabile Rai del Programma" new DCPs start with.</summary>
     public string DefaultResponsabileRai { get; set; } = "";
 
-    /// <summary>A new DCP with this profile's defaults, for today's broadcast.</summary>
-    public Dcp CreateDcp(TimeProvider? time = null) => new()
+    /// <summary>A new DCP with this profile's defaults. Without a broadcast date and a Durata: they belong to one episode.</summary>
+    public Dcp CreateDcp() => new()
     {
-        DataTrasmissione = DateOnly.FromDateTime((time ?? TimeProvider.System).GetLocalNow().DateTime),
         Sede = DefaultSede,
         Rete = string.IsNullOrWhiteSpace(DefaultRete) ? "TV1" : DefaultRete,
         ResponsabileRai = DefaultResponsabileRai,

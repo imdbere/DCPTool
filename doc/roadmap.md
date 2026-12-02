@@ -1,5 +1,8 @@
 # DCP Tool v2 roadmap
 
+The current plan, after the first user session, is [roadmap-after-user-test.md](roadmap-after-user-test.md).
+This file is the plan of the rewrite up to the first releases.
+
 Status on 2026-11-16: v2 is a working prototype on branch `rewrite/v2`. It imports musicmedia and Artlist
 files, saves and restores DCPs, exports the Word form and has uploaded to RAI once in a real test.
 It is not released, the UI is a first draft, and v1 (0.10.0) is what users run.

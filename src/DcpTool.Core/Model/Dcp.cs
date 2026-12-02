@@ -27,10 +27,10 @@ public sealed class Dcp
     public int? Matricola { get; set; }
 
     /// <summary>
-    /// A new DCP is for today's broadcast. A property initializer can't take a clock: code that creates DCPs for the
-    /// user takes a <see cref="TimeProvider"/> and sets it (<c>CompanyProfile.CreateDcp</c>, <c>DcpLibrary.CreateFromPreset</c>).
+    /// The broadcast date. Null = not entered: a new DCP starts without one, because the date belongs to one episode
+    /// and a default would be forgotten. Upload and export refuse a DCP without it (<c>DcpValidator</c>).
     /// </summary>
-    public DateOnly DataTrasmissione { get; set; } = DateOnly.FromDateTime(TimeProvider.System.GetLocalNow().DateTime);
+    public DateOnly? DataTrasmissione { get; set; }
 
     /// <summary>Null = not entered. See <see cref="EffectiveDataRegistrazione"/>.</summary>
     public DateOnly? DataRegistrazione { get; set; }
@@ -62,11 +62,13 @@ public sealed class Dcp
     public UploadRecord? Upload { get; set; }
 
     /// <summary>
-    /// The recording date RAI gets: the entered one, or five days before the broadcast (the v1 default). Never throws,
-    /// also for a damaged file's broadcast date in the first days of year 1 (the validator refuses such dates).
+    /// The recording date RAI gets: the entered one, or five days before the broadcast (the v1 default); null when
+    /// neither is known. Never throws, also for a damaged file's broadcast date in the first days of year 1 (the
+    /// validator refuses such dates).
     /// </summary>
-    public DateOnly EffectiveDataRegistrazione =>
-        DataRegistrazione ?? (DataTrasmissione.DayNumber >= 5 ? DataTrasmissione.AddDays(-5) : DateOnly.MinValue);
+    public DateOnly? EffectiveDataRegistrazione =>
+        DataRegistrazione ?? (DataTrasmissione is not { } trasmissione ? null
+            : trasmissione.DayNumber >= 5 ? trasmissione.AddDays(-5) : DateOnly.MinValue);
 
     /// <summary>Broadcast end as time of day. Wraps at midnight.</summary>
     public TimeSpan OraFine
@@ -82,7 +84,8 @@ public sealed class Dcp
     public TimeSpan DurataMusica => Lines.Aggregate(TimeSpan.Zero, (sum, l) => sum + l.Durata);
 
     /// <summary>
-    /// A new DCP for the next episode of the same programme: same header, episode + 1, no lines, never uploaded.
+    /// A new DCP for the next episode of the same programme: same header, episode + 1, no lines, never uploaded. Durata
+    /// and the broadcast date belong to one episode, so the new one has neither.
     /// </summary>
     public Dcp CreateNextEpisode() => new()
     {
@@ -93,7 +96,6 @@ public sealed class Dcp
         Serie = Serie,
         Uorg = Uorg,
         Matricola = Matricola,
-        Durata = Durata,
         OraInizio = OraInizio,
         Sede = Sede,
         Rete = Rete,

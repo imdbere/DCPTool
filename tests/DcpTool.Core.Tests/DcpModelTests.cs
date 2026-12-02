@@ -39,8 +39,12 @@ public class DcpModelTests
         Assert.Equal(13, next.Puntata);
         Assert.Equal((dcp.Sendung, dcp.TitoloItaliano, dcp.TitoloOriginale, dcp.Serie, dcp.Uorg, dcp.Matricola, dcp.Sede, dcp.Rete),
             (next.Sendung, next.TitoloItaliano, next.TitoloOriginale, next.Serie, next.Uorg, next.Matricola, next.Sede, next.Rete));
-        Assert.Equal((dcp.Durata, dcp.OraInizio, dcp.NumeroContratto, dcp.DataContratto, dcp.ResponsabileRai),
-            (next.Durata, next.OraInizio, next.NumeroContratto, next.DataContratto, next.ResponsabileRai));
+        Assert.Equal((dcp.OraInizio, dcp.NumeroContratto, dcp.DataContratto, dcp.ResponsabileRai),
+            (next.OraInizio, next.NumeroContratto, next.DataContratto, next.ResponsabileRai));
+
+        // Durata and the broadcast date belong to one episode
+        Assert.Equal(TimeSpan.Zero, next.Durata);
+        Assert.Null(next.DataTrasmissione);
         Assert.Equal(("", null, null), (next.Sottotitolo, next.DataRegistrazione, next.Upload));
         Assert.Empty(next.Lines);
     }

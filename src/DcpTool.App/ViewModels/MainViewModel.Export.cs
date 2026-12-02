@@ -63,6 +63,9 @@ public sealed partial class MainViewModel
     // Something was sent to the portal in this session, so there are diagnostics worth saving
     private bool _raiContacted;
 
+    /// <summary>Opens an exported document in the system's default app; false when it could not. Tests replace it, so Word never starts.</summary>
+    internal Func<string, bool> OpenDocument { get; set; } = OpenWithShell;
+
     public ObservableCollection<ConsoleLine> ConsoleLines { get; } = [];
 
     /// <summary>The replacement of the built-in Word template, when the user chose one. Set once at start.</summary>
@@ -178,6 +181,37 @@ public sealed partial class MainViewModel
 
     public bool IsConsoleEmpty => ConsoleLines.Count == 0;
 
+    /// <summary>
+    /// The console is folded to its header line at every start. It opens by itself when an action the user started
+    /// (Prüfen, Hochladen, the document export) ends with an error; otherwise it stays as the user left it.
+    /// </summary>
+    [ObservableProperty] private bool _isConsoleExpanded;
+
+    // An error was reported while a user's action ran (see RunUserActionAsync)
+    private bool _actionHadError;
+
+    [RelayCommand]
+    private void ToggleConsole() => IsConsoleExpanded = !IsConsoleExpanded;
+
+    /// <summary>Runs an action the user started; an error it reports opens the console.</summary>
+    private async Task RunUserActionAsync(Func<Task> action)
+    {
+        _actionHadError = false;
+        try
+        {
+            await action();
+        }
+        finally
+        {
+            if (_actionHadError)
+            {
+                IsConsoleExpanded = true;
+            }
+
+            _actionHadError = false;
+        }
+    }
+
     private void OnConsoleChanged()
     {
         OnPropertyChanged(nameof(ConsoleHeader));
@@ -228,11 +262,12 @@ public sealed partial class MainViewModel
 
     /// <summary>"Prüfen": checks the DCP for the upload and for the document, without contacting RAI.</summary>
     [RelayCommand]
-    private void Check()
+    private Task Check() => RunUserActionAsync(() =>
     {
         CommitPendingEdits?.Invoke();
         RunCheck(manual: true);
-    }
+        return Task.CompletedTask;
+    });
 
     /// <summary>
     /// The check's lines replace those of the last check. Runs when the export page opens and on "Prüfen". It checks
@@ -288,7 +323,9 @@ public sealed partial class MainViewModel
     // ---------------------------------------------------------------- Hochladen
 
     [RelayCommand]
-    private async Task Upload()
+    private Task Upload() => RunUserActionAsync(UploadAsync);
+
+    private async Task UploadAsync()
     {
         if (IsBusy)
         {
@@ -648,7 +685,9 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
-    private async Task ExportDocument()
+    private Task ExportDocument() => RunUserActionAsync(ExportDocumentAsync);
+
+    private async Task ExportDocumentAsync()
     {
         CommitPendingEdits?.Invoke();
         SyncLines();
@@ -686,7 +725,9 @@ public sealed partial class MainViewModel
 
             _lastExport = (path, Now);
             OnDocumentExportChanged();
-            SetStatus("Status_Exported", Path.GetFileName(path));
+
+            // The document opens at once in Word (or whatever opens .docx files); if it can't, the status says where it is
+            SetStatus(OpenDocument(path) ? "Status_Exported" : "Status_ExportedNotOpened", Path.GetFileName(path), path);
             // Warnings the console lists already (from the check) are not repeated
             foreach (var text in issues.Where(i => !i.IsError).Select(IssueText).Where(t => ConsoleLines.All(l => l.Message != t)))
             {
@@ -702,9 +743,9 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void OpenExportedDocument()
     {
-        if (_lastExport is { } done && File.Exists(done.Path))
+        if (_lastExport is { } done && File.Exists(done.Path) && !OpenDocument(done.Path))
         {
-            OpenWithShell(done.Path);
+            Report(ConsoleLevel.Warning, "Status_ExportedNotOpened", Path.GetFileName(done.Path), done.Path);
         }
     }
 

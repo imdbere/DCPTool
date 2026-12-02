@@ -43,8 +43,7 @@ public static class DcpFile
     };
 
     /// <param name="path">The file.</param>
-    /// <param name="time">Gives the broadcast date of a 0.x file that has none: today, like a new DCP.</param>
-    public static DcpFileContent Load(string path, TimeProvider? time = null)
+    public static DcpFileContent Load(string path)
     {
         string json;
         try
@@ -58,7 +57,7 @@ public static class DcpFile
 
         try
         {
-            return Parse(json, time);
+            return Parse(json);
         }
         catch (DcpFileException ex)
         {
@@ -67,8 +66,7 @@ public static class DcpFile
     }
 
     /// <param name="json">The file's content.</param>
-    /// <param name="time">Gives the broadcast date of a 0.x file that has none: today, like a new DCP.</param>
-    public static DcpFileContent Parse(string json, TimeProvider? time = null)
+    public static DcpFileContent Parse(string json)
     {
         JsonDocument document;
         try
@@ -99,7 +97,7 @@ public static class DcpFile
 
             if (LegacyDcpReader.LooksLikeLegacy(root))
             {
-                return new DcpFileContent(Normalize(LegacyDcpReader.Read(root, time)), 1);
+                return new DcpFileContent(Normalize(LegacyDcpReader.Read(root)), 1);
             }
 
             throw new DcpFileException("This is not a DCP file.");

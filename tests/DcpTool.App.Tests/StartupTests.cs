@@ -25,7 +25,8 @@ public class StartupTests
         Assert.False(h.Vm.IsDirty);
         Assert.Empty(h.Vm.Lines);
         Assert.Empty(h.Dialogs.Asked);
-        Assert.Equal("14.03.2026", h.Vm.Header.DataTrasmissione); // today, by the view model's clock
+        Assert.Equal("", h.Vm.Header.DataTrasmissione); // no broadcast date until the user enters one
+        Assert.Equal("", h.Vm.Header.Durata);
     });
 
     [Fact]

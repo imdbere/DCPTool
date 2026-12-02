@@ -60,7 +60,7 @@ public sealed record LibrarySnapshot(IReadOnlyList<LibraryEntry> Entries)
 /// </summary>
 /// <param name="folder">The library folder.</param>
 /// <param name="time">The clock that decides which files changed too recently to be cached; see <see cref="UncachedAge"/>.</param>
-public sealed class DcpLibrary(string folder, TimeProvider? time = null)
+public sealed partial class DcpLibrary(string folder, TimeProvider? time = null)
 {
     public const string PresetsFolderName = "Presets";
 
@@ -227,20 +227,19 @@ public sealed class DcpLibrary(string folder, TimeProvider? time = null)
     public LibraryEntry ReadEntry(string file)
     {
         var relative = Relative(file);
-        return Read(file, relative, relative.StartsWith(PresetsFolderName + "/", StringComparison.OrdinalIgnoreCase), _time);
+        return Read(file, relative, relative.StartsWith(PresetsFolderName + "/", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Reads a .dcp file that is not in a library (a file opened from elsewhere). Never throws, like <see cref="ReadEntry"/>.</summary>
-    public static LibraryEntry ReadFile(string file) => Read(Path.GetFullPath(file), Path.GetFileName(file), isPreset: false, TimeProvider.System);
+    public static LibraryEntry ReadFile(string file) => Read(Path.GetFullPath(file), Path.GetFileName(file), isPreset: false);
 
-    // The clock gives a 0.x file without a broadcast date today's date, as when it is opened
-    private static LibraryEntry Read(string file, string relative, bool isPreset, TimeProvider time)
+    private static LibraryEntry Read(string file, string relative, bool isPreset)
     {
         DateTime modified;
         try
         {
             modified = File.GetLastWriteTime(file);
-            var dcp = DcpFile.Load(file, time).Dcp;
+            var dcp = DcpFile.Load(file).Dcp;
             return new LibraryEntry(
                 file, relative, isPreset,
                 dcp.TitoloItaliano, dcp.Sottotitolo, dcp.Puntata, isPreset ? null : dcp.DataTrasmissione, dcp.Lines.Count,
@@ -330,23 +329,33 @@ public sealed class DcpLibrary(string folder, TimeProvider? time = null)
     }
 
     /// <summary>
-    /// The folder of the library a new DCP belongs in: <c>&lt;Sendung&gt;/&lt;year of the broadcast&gt;</c>. It may not
-    /// exist yet. A Sendung called like the presets folder gets a suffix, so its DCPs are not taken for presets.
+    /// The folder of the library a new DCP belongs in: <c>&lt;Sendung&gt;/&lt;year of the broadcast&gt;</c>, the current
+    /// year (by the library's clock) for a DCP without a broadcast date. It may not exist yet. See <see cref="ProgrammeFolder"/>.
     /// </summary>
     public string SuggestFolder(Dcp dcp)
     {
-        var sendung = SendungName(dcp);
-        if (string.Equals(sendung, PresetsFolderName, StringComparison.OrdinalIgnoreCase))
+        var year = dcp.DataTrasmissione?.Year ?? _time.GetLocalNow().Year;
+        return Path.Combine(ProgrammeFolder(SendungName(dcp)), year.ToString("0000", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// The folder of a programme's DCPs, <c>&lt;library&gt;/&lt;Sendung&gt;</c>. A Sendung called like the presets folder
+    /// gets a suffix, so its DCPs are not taken for presets.
+    /// </summary>
+    public string ProgrammeFolder(string sendung)
+    {
+        var name = SafeFileName(sendung);
+        if (string.Equals(name, PresetsFolderName, StringComparison.OrdinalIgnoreCase))
         {
-            sendung += " DCP";
+            name += " DCP";
         }
 
-        return Path.Combine(Folder, sendung, dcp.DataTrasmissione.Year.ToString("0000", System.Globalization.CultureInfo.InvariantCulture));
+        return Path.Combine(Folder, name);
     }
 
     /// <summary>
     /// The file name (without folder and extension) of a new DCP: <c>&lt;Sendung&gt; &lt;Puntata&gt; &lt;Data trasmissione&gt;</c>,
-    /// e.g. <c>ZIPP TV 33 2026-11-18</c>. Without a Puntata it is left out.
+    /// e.g. <c>ZIPP TV 33 2026-11-18</c>. A missing Puntata or date is left out.
     /// </summary>
     public static string SuggestName(Dcp dcp)
     {
@@ -356,7 +365,11 @@ public sealed class DcpLibrary(string folder, TimeProvider? time = null)
             parts.Add(puntata.ToString("00", System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        parts.Add(dcp.DataTrasmissione.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        if (dcp.DataTrasmissione is { } date)
+        {
+            parts.Add(date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
         return SafeFileName(string.Join(' ', parts));
     }
 
@@ -367,7 +380,8 @@ public sealed class DcpLibrary(string folder, TimeProvider? time = null)
     public string SuggestPath(Dcp dcp) => FreePath(SuggestFolder(dcp), SuggestName(dcp));
 
     /// <summary>
-    /// Saves the header of <paramref name="dcp"/> as a preset: no lines, no upload, no episode, no dates.
+    /// Saves the header of <paramref name="dcp"/> as a preset: no lines, no upload, no episode, no dates, no Durata
+    /// (they belong to one episode).
     /// Returns the preset's path. An existing preset of the same name is replaced.
     /// </summary>
     public string SavePreset(Dcp dcp, string name)
@@ -378,6 +392,8 @@ public sealed class DcpLibrary(string folder, TimeProvider? time = null)
         preset.Puntata = null;
         preset.Sottotitolo = "";
         preset.DataRegistrazione = null;
+        preset.DataTrasmissione = null;
+        preset.Durata = TimeSpan.Zero;
 
         // A preset is named by its file; the DCPs started from it take that name
         preset.Sendung = "";
@@ -390,15 +406,16 @@ public sealed class DcpLibrary(string folder, TimeProvider? time = null)
     public string PresetPath(string name) => Path.Combine(PresetsFolder, SafeFileName(name) + DcpFile.Extension);
 
     /// <summary>
-    /// A new DCP with the preset's programme information and today's broadcast date. Its <see cref="Dcp.Sendung"/> is the
-    /// preset's name. Not saved yet.
+    /// A new DCP with the preset's programme information, without a broadcast date and a Durata (presets saved before
+    /// they were left out may have them). Its <see cref="Dcp.Sendung"/> is the preset's name. Not saved yet.
     /// </summary>
-    public static Dcp CreateFromPreset(string presetPath, TimeProvider? time = null)
+    public static Dcp CreateFromPreset(string presetPath)
     {
         var dcp = DcpFile.Load(presetPath).Dcp;
         dcp.Lines.Clear();
         dcp.Upload = null;
-        dcp.DataTrasmissione = DateOnly.FromDateTime((time ?? TimeProvider.System).GetLocalNow().DateTime);
+        dcp.DataTrasmissione = null;
+        dcp.Durata = TimeSpan.Zero;
         dcp.DataRegistrazione = null;
         dcp.Sendung = Path.GetFileNameWithoutExtension(presetPath);
         return dcp;

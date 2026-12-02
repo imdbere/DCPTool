@@ -29,6 +29,7 @@ public static class MessageText
             "changed-since-upload" => "Issue_ChangedSinceUpload",
             "durata-missing" => "Issue_DurataMissing",
             "durata-too-long" => "Issue_DurataTooLong",
+            "trasmissione-missing" => "Issue_TrasmissioneMissing",
             "trasmissione-out-of-range" when a.Count == 3 => "Issue_TrasmissioneOutOfRange",
             "registrazione-out-of-range" when a.Count == 3 => "Issue_RegistrazioneOutOfRange",
             "registrazione-after-trasmissione" => "Issue_RegistrazioneAfterTrasmissione",

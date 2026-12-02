@@ -109,8 +109,8 @@ public static class DcpFingerprint
         Add(dcp.Serie);
         Add(dcp.Uorg);
         Add(dcp.Matricola);
-        Add(dcp.DataTrasmissione.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
-        Add(dcp.EffectiveDataRegistrazione.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Add(dcp.DataTrasmissione?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Add(dcp.EffectiveDataRegistrazione?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
         Add(WholeSeconds(dcp.Durata));
         Add(WholeSeconds(dcp.OraInizio));
         Add(dcp.Sede);

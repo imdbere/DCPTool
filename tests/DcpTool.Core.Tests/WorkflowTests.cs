@@ -15,6 +15,7 @@ public class WorkflowTests
         Uorg = 9016,
         Matricola = 1,
         Durata = TimeSpan.FromMinutes(25),
+        DataTrasmissione = new DateOnly(2026, 11, 18),
     };
 
     private static DcpLine Line(string titolo, bool complete = true) => new()
@@ -159,7 +160,7 @@ public class WorkflowTests
         dcp.Lines[0].Durata -= TimeSpan.FromMilliseconds(dcp.Lines[0].Durata.Milliseconds); // 214.806 s -> 214 s
         dcp.Lines[0].Marca = " SONOTON "; // sent trimmed in upper case
         dcp.Lines[0].Titolo += " ";
-        dcp.DataRegistrazione = dcp.DataTrasmissione.AddDays(-5); // the default, entered
+        dcp.DataRegistrazione = dcp.DataTrasmissione!.Value.AddDays(-5); // the default, entered
         Assert.False(DcpFingerprint.ChangedSinceUpload(dcp));
     }
 

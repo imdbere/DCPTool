@@ -1,4 +1,3 @@
-using System.Globalization;
 using DcpTool.Core.Library;
 using DcpTool.Core.Model;
 using DcpTool.Core.Persistence;
@@ -161,9 +160,10 @@ public sealed class LibraryTests : IDisposable
         var fresh = DcpLibrary.CreateFromPreset(preset);
         Assert.Equal("ZIPP TV", fresh.Sendung);
         fresh.Puntata = 31;
+        Assert.Null(fresh.DataTrasmissione);
+        fresh.DataTrasmissione = new DateOnly(2026, 3, 14);
         var path = Save(fresh);
-        var date = fresh.DataTrasmissione;
-        Assert.Equal(Path.Combine("ZIPP TV", date.Year.ToString(CultureInfo.InvariantCulture), $"ZIPP TV 31 {date:yyyy-MM-dd}.dcp"), Path.GetRelativePath(_dir, path));
+        Assert.Equal(Path.Combine("ZIPP TV", "2026", "ZIPP TV 31 2026-03-14.dcp"), Path.GetRelativePath(_dir, path));
 
         // Saved and read again, and passed on to the next episode
         Assert.Equal("ZIPP TV", DcpFile.Load(path).Dcp.Sendung);
@@ -256,10 +256,7 @@ public sealed class LibraryTests : IDisposable
 
         var path = _library.SavePreset(dcp, "Kompass");
         var entry = _library.ScanAll(TestContext.Current.CancellationToken).Entries.Single();
-        // 2027-01-05 23:30 UTC is already the 6th at UTC+1: the DCP is for the user's today
-        var time = new FakeTimeProvider(new DateTimeOffset(2027, 1, 5, 23, 30, 0, TimeSpan.Zero));
-        time.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("UTC+1", TimeSpan.FromHours(1), "UTC+1", "UTC+1"));
-        var fresh = DcpLibrary.CreateFromPreset(path, time);
+        var fresh = DcpLibrary.CreateFromPreset(path);
 
         Assert.True(entry.IsPreset);
         Assert.Equal("Presets/Kompass.dcp", entry.RelativePath);
@@ -270,8 +267,36 @@ public sealed class LibraryTests : IDisposable
         Assert.Equal("", fresh.Sottotitolo);
         Assert.Empty(fresh.Lines);
         Assert.Null(fresh.Upload);
-        Assert.Equal(new DateOnly(2027, 1, 6), fresh.DataTrasmissione);
+        Assert.Null(fresh.DataTrasmissione);
+        Assert.Equal(TimeSpan.Zero, fresh.Durata);
         Assert.Null(fresh.DataRegistrazione);
+
+        // The preset file itself keeps neither
+        var saved = DcpFile.Load(path).Dcp;
+        Assert.Null(saved.DataTrasmissione);
+        Assert.Equal(TimeSpan.Zero, saved.Durata);
+    }
+
+    [Fact]
+    public void ADcpWithoutBroadcastDateGoesIntoTheCurrentYearWithoutDateInItsName()
+    {
+        var time = new FakeTimeProvider(new DateTimeOffset(2027, 6, 1, 12, 0, 0, TimeSpan.Zero));
+        var library = new DcpLibrary(_dir, time);
+        var dcp = new Dcp { Sendung = "Kompass", Puntata = 12 };
+
+        Assert.Equal(Path.Combine(_dir, "Kompass", "2027", "Kompass 12.dcp"), library.SuggestPath(dcp));
+        dcp.Puntata = null;
+        Assert.Equal("Kompass", DcpLibrary.SuggestName(dcp));
+    }
+
+    [Fact]
+    public void NextEpisodeHasNoDurataAndNoBroadcastDate()
+    {
+        var dcp = Make("Kompass", 7, new DateOnly(2026, 5, 5));
+        dcp.Durata = TimeSpan.FromMinutes(25);
+        var next = dcp.CreateNextEpisode();
+        Assert.Null(next.DataTrasmissione);
+        Assert.Equal(TimeSpan.Zero, next.Durata);
     }
 
     [Fact]

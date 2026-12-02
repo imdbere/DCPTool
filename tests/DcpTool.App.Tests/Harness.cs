@@ -45,8 +45,27 @@ internal sealed class Harness : IDisposable
     public IImportService Import { get; set; } = new NoImport();
 
     /// <summary>Created on first use, so a test can prepare files, the snapshot and the settings first.</summary>
-    public MainViewModel Vm => _vm ??= new MainViewModel(
-        Settings, new SettingsStore(Paths), Recovery, Import, Rai, new NoExport(), Credentials, Updates, Dialogs, Clock);
+    public MainViewModel Vm => _vm ??= Create();
+
+    /// <summary>The document export; it fails the test unless <see cref="NoExport.Allowed"/>.</summary>
+    public NoExport Exporter { get; } = new();
+
+    /// <summary>The documents the app opened in their default app: never Word itself in a test.</summary>
+    public List<string> OpenedDocuments { get; } = [];
+
+    /// <summary>False: opening a document fails, as when nothing is registered for .docx.</summary>
+    public bool DocumentsOpen { get; set; } = true;
+
+    private MainViewModel Create()
+    {
+        var vm = new MainViewModel(Settings, new SettingsStore(Paths), Recovery, Import, Rai, Exporter, Credentials, Updates, Dialogs, Clock);
+        vm.OpenDocument = path =>
+        {
+            OpenedDocuments.Add(path);
+            return DocumentsOpen;
+        };
+        return vm;
+    }
 
     /// <summary>A DCP that passes the upload check: header complete, <paramref name="lines"/> complete songs.</summary>
     public static Dcp UploadableDcp(int lines = 5, string titolo = "Kompass", int? puntata = 12) => new()

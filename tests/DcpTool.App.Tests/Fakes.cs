@@ -83,7 +83,23 @@ internal sealed class ScriptedDialogs : IDialogs
 
     public Task<string?> PickFolder(string title) => throw new InvalidOperationException("Unexpected PickFolder");
 
-    public Task CopyText(string text) => Task.CompletedTask;
+    /// <summary>The system clipboard: null = it can't be read (as in a headless run), so the app's own copy counts.</summary>
+    public string? Clipboard { get; set; }
+
+    /// <summary>True: copying writes <see cref="Clipboard"/>, as a real clipboard would.</summary>
+    public bool ClipboardWorks { get; set; }
+
+    public Task CopyText(string text)
+    {
+        if (ClipboardWorks)
+        {
+            Clipboard = text;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<string?> ReadText() => Task.FromResult(Clipboard);
 }
 
 /// <summary>An RAI client that never touches the network: the upload's outcome is set by the test.</summary>
@@ -175,10 +191,20 @@ internal sealed class ScriptedImport(ImportResult result) : IImportService
 
 internal sealed class NoExport : IDocumentExporter
 {
+    /// <summary>True: the export writes a few bytes instead of failing the test.</summary>
+    public bool Allowed { get; set; }
+
     public string Id => "none";
     public string DisplayName => "none";
     public string FileExtension => ".docx";
 
-    public void Export(Dcp dcp, CompanyProfile company, Stream output, Stream? template = null) =>
-        throw new InvalidOperationException("Unexpected export");
+    public void Export(Dcp dcp, CompanyProfile company, Stream output, Stream? template = null)
+    {
+        if (!Allowed)
+        {
+            throw new InvalidOperationException("Unexpected export");
+        }
+
+        output.Write("not a real document"u8);
+    }
 }

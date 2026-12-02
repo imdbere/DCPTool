@@ -121,11 +121,10 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
-    public void ANewDcpHasTheProfileDefaultsAndTodaysDate()
+    public void ANewDcpHasTheProfileDefaultsAndNoBroadcastDateOrDurata()
     {
-        var time = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2027, 3, 4, 12, 0, 0, TimeSpan.Zero));
-        var dcp = new CompanyProfile { DefaultSede = "BZ/14", DefaultRete = " ", DefaultResponsabileRai = "Maria" }.CreateDcp(time);
-        Assert.Equal(("BZ/14", "TV1", "Maria", new DateOnly(2027, 3, 4)), (dcp.Sede, dcp.Rete, dcp.ResponsabileRai, dcp.DataTrasmissione));
+        var dcp = new CompanyProfile { DefaultSede = "BZ/14", DefaultRete = " ", DefaultResponsabileRai = "Maria" }.CreateDcp();
+        Assert.Equal(("BZ/14", "TV1", "Maria", null, TimeSpan.Zero), (dcp.Sede, dcp.Rete, dcp.ResponsabileRai, dcp.DataTrasmissione, dcp.Durata));
     }
 
     // ---------------------------------------------------------------- the login of DCP Tool 0.x

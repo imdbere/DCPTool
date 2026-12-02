@@ -4,8 +4,11 @@ using DcpTool.Core.Library;
 namespace DcpTool.App.ViewModels;
 
 /// <summary>A preset in the drawer's "Sendungen" list: the programme information of one programme.</summary>
-public sealed class PresetItem(LibraryEntry entry)
+public sealed partial class PresetItem(LibraryEntry entry) : ObservableObject
 {
+    /// <summary>While it is renamed, the name box takes the place of its row.</summary>
+    [ObservableProperty] private bool _isRenaming;
+
     public LibraryEntry Entry { get; } = entry;
     public string Path => Entry.Path;
     public string Name => Entry.Name;

@@ -48,6 +48,9 @@ public interface IDialogs
     Task<string?> PickFolder(string title);
 
     Task CopyText(string text);
+
+    /// <summary>The text on the system clipboard; null when it can't be read (no clipboard, or not text).</summary>
+    Task<string?> ReadText();
 }
 
 /// <summary>Message boxes, file pickers and the dialog windows, all owned by the main window.</summary>
@@ -161,6 +164,18 @@ public sealed class Dialogs : IDialogs
         if (Owner?.Clipboard is { } clipboard)
         {
             await clipboard.SetTextAsync(text);
+        }
+    }
+
+    public async Task<string?> ReadText()
+    {
+        try
+        {
+            return Owner?.Clipboard is { } clipboard ? await clipboard.TryGetTextAsync() : null;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.COMException)
+        {
+            return null; // another program holds the clipboard
         }
     }
 

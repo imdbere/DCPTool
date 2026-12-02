@@ -23,6 +23,12 @@
     <Style Selector="TextBlock.logText.warning">
       <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
+    <Style Selector="Button.consoleToggle c|LineIcon">
+      <Setter Property="RenderTransform" Value="rotate(-90deg)" />
+    </Style>
+    <Style Selector="Button.consoleToggle.expanded c|LineIcon">
+      <Setter Property="RenderTransform" Value="none" />
+    </Style>
   </UserControl.Styles>
 
   <!-- Step 4: RAI and the documents. Validation lives in one place, the console. -->
@@ -106,14 +112,22 @@
           <DockPanel>
             <Border DockPanel.Dock="Top" Background="{DynamicResource Dcp.Panel}" BorderBrush="{DynamicResource Dcp.Line1}" BorderThickness="0,0,0,1"
                     Padding="12,4,6,4">
+              <!-- Folded to this line at every start; a click, or an error of an action the user started, opens it -->
               <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="4">
-                <TextBlock Text="{Binding ConsoleHeader}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Dcp.Text2}" VerticalAlignment="Center" />
+                <Button x:Name="ConsoleToggle" Classes="plain consoleToggle" Classes.expanded="{Binding IsConsoleExpanded}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="0,2" Background="Transparent"
+                        Command="{Binding ToggleConsoleCommand}" ToolTip.Tip="{l:Tr Console_ToggleTip}" AutomationProperties.Name="{l:Tr Console_ToggleTip}">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <c:LineIcon Width="14" Height="14" Data="{StaticResource Icon.ChevronDown}" Foreground="{DynamicResource Dcp.Text2}" />
+                    <TextBlock Text="{Binding ConsoleHeader}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Dcp.Text2}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
                 <Button Grid.Column="1" Classes="ghost small" Content="{l:Tr Console_Copy}" Command="{Binding CopyConsoleCommand}" />
                 <Button Grid.Column="2" Classes="ghost small" Content="{l:Tr Console_Save}" Command="{Binding SaveConsoleCommand}"
                         ToolTip.Tip="{l:Tr Console_SaveTip}" />
               </Grid>
             </Border>
-            <ScrollViewer x:Name="ConsoleScroll" MaxHeight="216" Background="{DynamicResource Dcp.Sheet}" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="ConsoleScroll" MaxHeight="216" IsVisible="{Binding IsConsoleExpanded}" Background="{DynamicResource Dcp.Sheet}" HorizontalScrollBarVisibility="Disabled">
               <Panel Margin="0,8">
                 <TextBlock Text="{l:Tr Console_Empty}" Margin="12,1" FontFamily="{StaticResource MonoFont}" FontSize="12"
                            Foreground="{DynamicResource Dcp.Text3}" IsVisible="{Binding IsConsoleEmpty}" />

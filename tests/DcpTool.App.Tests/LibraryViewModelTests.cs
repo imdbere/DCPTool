@@ -85,7 +85,7 @@ public class LibraryViewModelTests
     });
 
     [Fact]
-    public Task PresetStartsTheNextEpisodeOfItsProgrammeDatedToday() => Ui.Run(async () =>
+    public Task PresetStartsTheNextEpisodeOfItsProgrammeWithoutDate() => Ui.Run(async () =>
     {
         using var h = new Harness();
         var library = new DcpLibrary(h.LibraryFolder!);
@@ -108,7 +108,8 @@ public class LibraryViewModelTests
         await vm.StartFromPresetCommand.ExecuteAsync(vm.Presets[0]);
 
         Assert.Equal("13", vm.Header.Puntata);
-        Assert.Equal("14.03.2026", vm.Header.DataTrasmissione); // the clock's today
+        Assert.Equal("", vm.Header.DataTrasmissione); // entered by the user, the focus goes there
+        Assert.Equal("", vm.Header.Durata);
         Assert.Null(vm.FilePath);
         Assert.False(vm.IsDirty);
     });

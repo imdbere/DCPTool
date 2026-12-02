@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using DcpTool.App.Localisation;
 using DcpTool.App.ViewModels;
 
@@ -63,6 +64,15 @@ public partial class DrawerView : UserControl
             }
         }, RoutingStrategies.Bubble);
 
+        // Leaving the rename box cancels, like Escape
+        AddHandler(LostFocusEvent, (_, e) =>
+        {
+            if (e.Source is TextBox box && box.Classes.Contains("presetRename") && box.IsVisible && Vm is { IsPresetEditorOpen: true } vm)
+            {
+                vm.CancelPresetEditorCommand.Execute(null);
+            }
+        }, RoutingStrategies.Bubble);
+
         DataContextChanged += (_, _) =>
         {
             if (Vm is { } vm)
@@ -73,8 +83,11 @@ public partial class DrawerView : UserControl
                     {
                         Dispatcher.UIThread.Post(() =>
                         {
-                            _presetEditorBox.Focus();
-                            _presetEditorBox.SelectAll();
+                            // Renaming: the box in the preset's row; a new preset: the box below the list
+                            var box = this.GetVisualDescendants().OfType<TextBox>()
+                                .FirstOrDefault(t => t.Classes.Contains("presetRename") && t.IsEffectivelyVisible) ?? _presetEditorBox;
+                            box.Focus();
+                            box.SelectAll();
                         }, DispatcherPriority.Background);
                     }
                 };

@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
@@ -16,6 +17,8 @@ namespace DcpTool.App.Views;
 /// stays on the cell, Esc cancels, Tab moves on, the arrow keys move between cells. While a cell is edited, ← and →
 /// only move the caret: at the start or end of the text they stay there and never leave the cell.
 /// A row's ⋯ (or Alt+↑/↓, Ctrl+D, Del) moves, duplicates and deletes it; dragging its number moves it too.
+/// Rows are selected like in a spreadsheet (click, Shift+click, Ctrl/Cmd+click); the platform's copy and paste keys
+/// copy the selected rows and paste copied rows below the selected one, unless a cell is being edited.
 /// </summary>
 public partial class SongsView : UserControl
 {
@@ -78,7 +81,14 @@ public partial class SongsView : UserControl
             return;
         }
 
-        vm.SelectedLine = row;
+        // The menu acts on its row; Kopieren on all selected rows when the row is one of them
+        var selected = _songsGrid.SelectedItems.OfType<LineRow>().ToList();
+        var toCopy = selected.Contains(row) ? selected : [row];
+        if (!selected.Contains(row))
+        {
+            vm.SelectedLine = row;
+        }
+
         var first = row.Number == 1;
         var last = row.Number == vm.Lines.Count;
         var menu = new MenuFlyout
@@ -89,6 +99,14 @@ public partial class SongsView : UserControl
                 new MenuItem { Header = MenuHeader.WithKey(Loc.Get("Songs_MoveUp"), Loc.Get("Songs_MoveUpKey")), Command = vm.MoveUpCommand, IsEnabled = !first },
                 new MenuItem { Header = MenuHeader.WithKey(Loc.Get("Songs_MoveDown"), Loc.Get("Songs_MoveDownKey")), Command = vm.MoveDownCommand, IsEnabled = !last },
                 new MenuItem { Header = MenuHeader.WithKey(Loc.Get("Songs_Duplicate"), Loc.Get("Songs_DuplicateKey")), Command = vm.DuplicateLineCommand },
+                new Separator(),
+                new MenuItem { Header = MenuHeader.WithKey(Loc.Get("Songs_Copy"), GestureText(h => h.Copy)), Command = new CopyRowsCommand(this, toCopy) },
+                new MenuItem
+                {
+                    Header = MenuHeader.WithKey(Loc.Get("Songs_PasteBelow"), GestureText(h => h.Paste)),
+                    Command = vm.PasteRowsBelowCommand,
+                    IsEnabled = vm.CanPasteRows,
+                },
                 new Separator(),
                 new MenuItem { Header = MenuHeader.WithKey(Loc.Get("Songs_Delete"), Loc.Get("Songs_DeleteKey")), Command = vm.DeleteLineCommand },
             },
@@ -172,7 +190,30 @@ public partial class SongsView : UserControl
         }
 
         // Keys typed into a cell being edited belong to the cell
-        if (Vm is not { } vm || vm.SelectedLine is null || e.Source is TextBox or ComboBox)
+        if (Vm is not { } vm || _editor is not null || e.Source is TextBox or ComboBox)
+        {
+            return;
+        }
+
+        // Copy and paste with the platform's keys (Ctrl on Windows and Linux, Cmd on macOS)
+        if (Hotkeys is { } hotkeys)
+        {
+            if (hotkeys.Copy.Any(g => g.Matches(e)))
+            {
+                e.Handled = true;
+                _ = CopySelectedRowsAsync();
+                return;
+            }
+
+            if (hotkeys.Paste.Any(g => g.Matches(e)))
+            {
+                e.Handled = true;
+                vm.PasteRowsBelowCommand.Execute(null);
+                return;
+            }
+        }
+
+        if (vm.SelectedLine is null)
         {
             return;
         }
@@ -196,6 +237,28 @@ public partial class SongsView : UserControl
         }
 
         e.Handled = true;
+    }
+
+    // ---------------------------------------------------------------- copy and paste
+
+    private static PlatformHotkeyConfiguration? Hotkeys =>
+        Application.Current?.PlatformSettings?.HotkeyConfiguration;
+
+    private static string GestureText(Func<PlatformHotkeyConfiguration, List<KeyGesture>> pick) =>
+        Hotkeys is { } hotkeys && pick(hotkeys).FirstOrDefault() is { } gesture ? gesture.ToString("p", null) : "";
+
+    /// <summary>Copies the selected rows, in the table's order.</summary>
+    public Task CopySelectedRowsAsync() =>
+        Vm is { } vm ? vm.CopyRowsAsync(_songsGrid.SelectedItems.OfType<LineRow>().ToList()) : Task.CompletedTask;
+
+    /// <summary>"Kopieren" in a row's menu: the rows chosen when the menu opened.</summary>
+    private sealed class CopyRowsCommand(SongsView view, IReadOnlyList<LineRow> rows) : System.Windows.Input.ICommand
+    {
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
+
+        public bool CanExecute(object? parameter) => true;
+
+        public void Execute(object? parameter) => _ = view.Vm?.CopyRowsAsync(rows);
     }
 
     // ---------------------------------------------------------------- dragging a row by its number

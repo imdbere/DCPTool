@@ -53,13 +53,21 @@ public sealed partial class MainViewModel
     [ObservableProperty] private bool _arePresetsExpanded = true;
     [ObservableProperty] private bool _isRecentExpanded = true;
 
-    /// <summary>The name box below the presets: a new preset (+) or a new name for one (⋯ › Umbenennen).</summary>
-    [ObservableProperty] private bool _isPresetEditorOpen;
+    /// <summary>
+    /// The name box: below the presets for a new preset (+), in place of the preset's row for a new name (⋯ › Umbenennen,
+    /// see <see cref="PresetItem.IsRenaming"/>).
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNewPresetEditorOpen))]
+    private bool _isPresetEditorOpen;
     [ObservableProperty] private string _presetEditorText = "";
     [ObservableProperty] private string _presetEditorHint = "";
 
     /// <summary>A problem with the library folder, shown in the drawer.</summary>
     [ObservableProperty] private string _libraryNotice = "";
+
+    /// <summary>The name box below the presets, for a new preset.</summary>
+    public bool IsNewPresetEditorOpen => IsPresetEditorOpen && _presetRenaming is null;
 
     public bool HasLibrary => _library is not null;
     public bool HasNoLibrary => _library is null;
@@ -83,7 +91,7 @@ public sealed partial class MainViewModel
 
         try
         {
-            return new DcpLibrary(folder.Trim());
+            return new DcpLibrary(folder.Trim(), _time);
         }
         catch (Exception ex) when (ex is ArgumentException or NotSupportedException or IOException or System.Security.SecurityException)
         {
@@ -207,7 +215,15 @@ public sealed partial class MainViewModel
             Presets.Clear();
             foreach (var preset in presets)
             {
-                Presets.Add(new PresetItem(preset));
+                var item = new PresetItem(preset);
+                if (_presetRenaming is { } renaming && SamePath(renaming.Path, item.Path))
+                {
+                    // The list was read again during a rename: the box stays in the row
+                    _presetRenaming = item;
+                    item.IsRenaming = true;
+                }
+
+                Presets.Add(item);
             }
         }
 
@@ -334,6 +350,21 @@ public sealed partial class MainViewModel
     private int? NextPuntata(Programme programme, int? atLeastAfter = null) =>
         EpisodeNumbering.NextPuntata(_snapshot.Entries, programme, atLeastAfter, _dcp);
 
+    /// <summary>
+    /// The Puntata of a new episode, after the open DCP was left: only the library counts (scanned again first, which
+    /// re-reads only changed files) and <paramref name="atLeastAfter"/>. The DCP just left is in the library when it was
+    /// saved; a discarded one or a file deleted in Explorer must not count.
+    /// </summary>
+    private int? NextPuntataAfterLeaving(Programme programme, int? atLeastAfter = null)
+    {
+        if (_library is { } library)
+        {
+            _snapshot = library.ScanAll();
+        }
+
+        return EpisodeNumbering.NextPuntata(_snapshot.Entries, programme, atLeastAfter);
+    }
+
     /// <summary>The window became active: the user may have changed files outside the app meanwhile.</summary>
     public void OnWindowActivated()
     {
@@ -405,7 +436,7 @@ public sealed partial class MainViewModel
         }
 
         // Numbered from the programme's highest episode; a DCP without a Puntata gives one without (the user's choice)
-        if (next.Puntata is not null && NextPuntata(Programme.Of(next), next.Puntata - 1) is { } puntata)
+        if (next.Puntata is not null && NextPuntataAfterLeaving(Programme.Of(next), next.Puntata - 1) is { } puntata)
         {
             next.Puntata = puntata;
         }
@@ -427,7 +458,7 @@ public sealed partial class MainViewModel
         Dcp dcp;
         try
         {
-            dcp = DcpLibrary.CreateFromPreset(preset.Path, _time);
+            dcp = DcpLibrary.CreateFromPreset(preset.Path);
         }
         catch (DcpFileException ex)
         {
@@ -435,7 +466,7 @@ public sealed partial class MainViewModel
             return;
         }
 
-        dcp.Puntata ??= NextPuntata(Programme.Of(dcp));
+        dcp.Puntata ??= NextPuntataAfterLeaving(Programme.Of(dcp));
         StartNewDocument(dcp, dirty: false, "Status_NewFromPreset", preset.Name);
         Page = AppPage.Songs;
         FocusBroadcastDate?.Invoke();
@@ -457,12 +488,14 @@ public sealed partial class MainViewModel
         }
 
         CommitPendingEdits?.Invoke();
+        _presetRenaming?.IsRenaming = false;
         _presetRenaming = null;
         _presetSource = null;
         PresetEditorText = _dcp.TitoloItaliano.Trim();
         PresetEditorHint = Loc.Get("Presets_EditorHint");
         ArePresetsExpanded = true;
         IsPresetEditorOpen = true;
+        OnPropertyChanged(nameof(IsNewPresetEditorOpen));
     }
 
     /// <summary>"Als Sendung speichern" (▾ of Speichern): the same as the + next to "Sendungen", with the drawer shown.</summary>
@@ -494,12 +527,15 @@ public sealed partial class MainViewModel
             return;
         }
 
+        _presetRenaming?.IsRenaming = false;
         _presetRenaming = preset;
+        preset.IsRenaming = true;
         _presetSource = null;
         PresetEditorText = preset.Name;
         PresetEditorHint = Loc.Get("Presets_EditorHint");
         ArePresetsExpanded = true;
         IsPresetEditorOpen = true;
+        OnPropertyChanged(nameof(IsNewPresetEditorOpen));
     }
 
     [RelayCommand]
@@ -527,9 +563,11 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void CancelPresetEditor()
     {
+        _presetRenaming?.IsRenaming = false;
         _presetRenaming = null;
         _presetSource = null;
         IsPresetEditorOpen = false;
+        OnPropertyChanged(nameof(IsNewPresetEditorOpen));
     }
 
     /// <summary>⋯ › "Mit aktuellen Angaben aktualisieren": the preset takes the open DCP's programme information.</summary>
@@ -580,19 +618,83 @@ public sealed partial class MainViewModel
         _ = RefreshLibraryAsync();
     }
 
+    /// <summary>
+    /// Renames the preset's file, and with it the programme's folder in the library and the Sendung of its DCPs
+    /// (<see cref="DcpLibrary.RenameProgramme"/>). The open DCP, the recent files and the recovery snapshot follow.
+    /// </summary>
     private void RenamePreset(PresetItem preset, string newName)
     {
+        string newPresetName;
         try
         {
             var target = DcpLibrary.Rename(preset.Path, newName);
-            SetStatus("Status_Renamed", preset.Name, Path.GetFileNameWithoutExtension(target));
+            newPresetName = Path.GetFileNameWithoutExtension(target);
+            SetStatus("Status_Renamed", preset.Name, newPresetName);
         }
         catch (DcpFileException ex)
         {
             Report(ConsoleLevel.Warning, "Status_FileProblem", ex.Message);
+            _ = RefreshLibraryAsync();
+            return;
+        }
+
+        if (_library is { } library && !string.Equals(preset.Name, newPresetName, StringComparison.Ordinal))
+        {
+            FollowProgrammeRename(library.RenameProgramme(preset.Name, newPresetName), preset.Name, newPresetName);
         }
 
         _ = RefreshLibraryAsync();
+    }
+
+    private void FollowProgrammeRename(ProgrammeRenameResult result, string oldName, string newName)
+    {
+        switch (result.Problem)
+        {
+            case ProgrammeRenameProblem.TargetExists:
+                Report(ConsoleLevel.Warning, "Status_ProgrammeFolderExists", Path.GetFileName(result.OldFolder), Path.GetFileName(result.NewFolder));
+                return;
+            case ProgrammeRenameProblem.MoveFailed:
+                Report(ConsoleLevel.Warning, "Status_ProgrammeFolderNotMoved", Path.GetFileName(result.OldFolder), result.Message);
+                return;
+        }
+
+        if (!result.Moved)
+        {
+            return;
+        }
+
+        // The recent files and the open DCP's path follow the folder
+        for (var i = 0; i < _settings.RecentFiles.Count; i++)
+        {
+            _settings.RecentFiles[i] = result.MapPath(_settings.RecentFiles[i]);
+        }
+
+        if (_settings.LastDocumentFolder is { } last)
+        {
+            _settings.LastDocumentFolder = result.MapPath(last);
+        }
+
+        SaveSettings();
+
+        // The file's Sendung was changed on disk; the open DCP takes the same, which is not an edit
+        if (string.Equals(_dcp.Sendung.Trim(), oldName.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            _dcp.Sendung = newName;
+        }
+
+        if (FilePath is { } open)
+        {
+            var moved = result.MapPath(open);
+            if (!string.Equals(moved, open, StringComparison.Ordinal))
+            {
+                FilePath = moved;
+            }
+
+            _lastWriteUtc = LastWriteUtc(moved);
+        }
+
+        WriteRecovery();
+        SetStatus("Status_ProgrammeFolderMoved", Path.GetFileName(result.NewFolder), result.ChangedFiles.Count);
     }
 
     [RelayCommand]
@@ -680,12 +782,14 @@ public sealed partial class MainViewModel
             return;
         }
 
+        _presetRenaming?.IsRenaming = false;
         _presetRenaming = null;
         _presetSource = source;
         PresetEditorText = source.TitoloItaliano.Trim();
         PresetEditorHint = Loc.Get("Presets_EditorHint");
         ArePresetsExpanded = true;
         IsPresetEditorOpen = true;
+        OnPropertyChanged(nameof(IsNewPresetEditorOpen));
     }
 
     [RelayCommand]
@@ -726,7 +830,7 @@ public sealed partial class MainViewModel
         if (FilePath is { } open && string.Equals(Path.GetFullPath(open), Path.GetFullPath(path), StringComparison.OrdinalIgnoreCase))
         {
             DiscardRecovery();
-            StartNewDocument(_settings.Company.CreateDcp(_time), dirty: false, null);
+            StartNewDocument(_settings.Company.CreateDcp(), dirty: false, null);
             Page = AppPage.Songs;
         }
 

@@ -80,21 +80,11 @@ public sealed class DcpHeader(Dcp dcp, Action changed, TimeProvider? time = null
         }
     }
 
-    /// <summary>dd.MM.yyyy. Required: an empty or invalid entry shows the old date again.</summary>
+    /// <summary>dd.MM.yyyy; empty = not entered yet (a new DCP starts so). An invalid entry shows the old date again.</summary>
     public string DataTrasmissione
     {
         get => DateText.Format(dcp.DataTrasmissione);
-        set
-        {
-            if (DateText.TryParse(value, time ?? TimeProvider.System, out var date) && date is { } d)
-            {
-                Set(() => dcp.DataTrasmissione = d, nameof(DataTrasmissione));
-            }
-            else
-            {
-                OnPropertyChanged(nameof(DataTrasmissione));
-            }
-        }
+        set => SetDate(value, d => dcp.DataTrasmissione = d, nameof(DataTrasmissione));
     }
 
     /// <summary>dd.MM.yyyy, empty = five days before the broadcast.</summary>

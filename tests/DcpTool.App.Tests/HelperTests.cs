@@ -129,10 +129,22 @@ public class HelperTests
         Assert.Equal(new DateOnly(2026, 3, 14), dcp.DataTrasmissione);
     }
 
+    [Fact]
+    public void BroadcastDateCanBeEmptied()
+    {
+        var dcp = new Dcp { DataTrasmissione = new DateOnly(2026, 3, 14) };
+        var header = new DcpHeader(dcp, () => { }, In2026);
+
+        header.DataTrasmissione = "";
+
+        Assert.Null(dcp.DataTrasmissione);
+        Assert.Equal("", header.DataTrasmissione);
+    }
+
     [Theory]
-    [InlineData("")]
     [InlineData("31.02.2026")]
-    public void BroadcastDateIsRequiredAndKeepsTheOldOne(string typed)
+    [InlineData("x")]
+    public void InvalidBroadcastDateKeepsTheOldOne(string typed)
     {
         var dcp = new Dcp { DataTrasmissione = new DateOnly(2026, 3, 14) };
         var header = new DcpHeader(dcp, () => { }, In2026);

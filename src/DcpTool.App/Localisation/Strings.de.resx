@@ -107,10 +107,10 @@ Schreibweise „Nome Cognome; Nome Cognome“ oder „Cognome, Nome; Cognome, No
     <value>Datum der Aufzeichnung. Bleibt es leer, wird das Datum fünf Tage vor der Ausstrahlung gesendet.</value>
   </data>
   <data name="Info_DataTrasmissione" xml:space="preserve">
-    <value>Datum der Ausstrahlung.</value>
+    <value>Datum der Ausstrahlung. Es gehört zu einer Folge, deshalb beginnt ein neuer DCP ohne Datum.</value>
   </data>
   <data name="Info_Durata" xml:space="preserve">
-    <value>Durata Tx.: Länge der Sendung, hh:mm:ss.</value>
+    <value>Durata Tx.: Länge der Sendung, hh:mm:ss. Sie gehört zu einer Folge, deshalb beginnt ein neuer DCP ohne Durata.</value>
   </data>
   <data name="Info_Edizione" xml:space="preserve">
     <value>Musikverlag. Die RAI nimmt nur Verlage an, die sie kennt; lassen Sie das Feld im Zweifel leer. Bei musicmedia und Artlist bleibt es leer.</value>
@@ -378,7 +378,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Word-Dokument</value>
   </data>
   <data name="Rai_FormChanged" xml:space="preserve">
-    <value>Das DCP-Formular von RAI hat sich geändert. DCP Tool hat deshalb nichts gesendet. Es braucht eine neue Version von DCP Tool: Bitte speichern Sie das Protokoll (Speichern… im Protokoll) und schicken Sie es an die Entwickler.</value>
+    <value>Das DCP-Formular von RAI hat sich geändert. DCP Tool hat deshalb nichts gesendet. Es braucht eine neue Version von DCP Tool: Bitte speichern Sie die Konsole (Speichern… in der Konsole) und schicken Sie es an die Entwickler.</value>
   </data>
   <data name="Rai_DraftNotFound" xml:space="preserve">
     <value>Der DCP, den ein früherer Upload gespeichert hat, wurde bei RAI nicht gefunden (vielleicht wurde er dort gelöscht). Wählen Sie „{0}“ und laden Sie erneut hoch, um einen neuen anzulegen.</value>
@@ -402,7 +402,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Das Portal meldet zu viele offene Sitzungen, und sie konnten nicht automatisch geschlossen werden. Melden Sie sich zuerst in einem Browser ab.</value>
   </data>
   <data name="Rai_UnexpectedPage" xml:space="preserve">
-    <value>Das RAI-Portal hat eine unerwartete Seite gezeigt: Portal oder DCP-Formular haben sich geändert, oder es wird gerade gewartet. „{0}“ im Protokoll speichert die Details für die Entwickler.</value>
+    <value>Das RAI-Portal hat eine unerwartete Seite gezeigt: Portal oder DCP-Formular haben sich geändert, oder es wird gerade gewartet. „{0}“ in der Konsole speichert die Details für die Entwickler.</value>
   </data>
   <data name="Settings_CheckForUpdates" xml:space="preserve">
     <value>Beim Start nach Updates suchen</value>
@@ -510,7 +510,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>{0} wurde nicht gelöscht: {1}</value>
   </data>
   <data name="Status_NotUploadedProblems" xml:space="preserve">
-    <value>Nicht hochgeladen: Zuerst Probleme beheben ({0}), siehe Protokoll.</value>
+    <value>Nicht hochgeladen: Zuerst Probleme beheben ({0}), siehe Konsole.</value>
   </data>
   <data name="Status_NotUploadedYet" xml:space="preserve">
     <value>Dieser DCP wurde noch nicht zu RAI hochgeladen.</value>
@@ -543,7 +543,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Upload abgebrochen. RAI hat möglicherweise schon einen Teil des DCP gespeichert.</value>
   </data>
   <data name="Status_UploadFailed" xml:space="preserve">
-    <value>Upload fehlgeschlagen: Der Grund steht oben, die Details im Protokoll.</value>
+    <value>Upload fehlgeschlagen: Der Grund steht oben, die Details in der Konsole.</value>
   </data>
   <data name="Status_UploadForgotten" xml:space="preserve">
     <value>Der frühere Upload wurde vergessen.</value>
@@ -660,7 +660,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Prüfung abgeschlossen: vor dem Hochladen zu beheben: {0}, Warnungen: {1}</value>
   </data>
   <data name="Console_Title" xml:space="preserve">
-    <value>Protokoll</value>
+    <value>Konsole</value>
   </data>
   <data name="Console_OneError" xml:space="preserve">
     <value>1 Fehler</value>
@@ -681,7 +681,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Speichern…</value>
   </data>
   <data name="Console_SaveTip" xml:space="preserve">
-    <value>Speichert das Protokoll als Textdatei, mit den Details des Austauschs mit RAI für die Entwickler</value>
+    <value>Speichert die Konsole als Textdatei, mit den Details des Austauschs mit RAI für die Entwickler</value>
   </data>
   <data name="Console_Empty" xml:space="preserve">
     <value>Noch nichts geprüft oder hochgeladen.</value>
@@ -855,10 +855,10 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>1 Titel · Musik gesamt {1}</value>
   </data>
   <data name="Songs_AddLine" xml:space="preserve">
-    <value>Leere Zeile</value>
+    <value>Zeile hinzufügen</value>
   </data>
   <data name="Songs_AddLineTip" xml:space="preserve">
-    <value>Fügt eine leere Zeile hinzu, für Musik ohne Datei</value>
+    <value>Fügt am Ende eine leere Zeile hinzu, für Musik ohne Datei</value>
   </data>
   <data name="Songs_DragTip" xml:space="preserve">
     <value>Ziehen, um den Song zu verschieben</value>
@@ -930,13 +930,13 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Prüfen Sie die Verbindung zum RAI-Intranet (VPN) und versuchen Sie es dann erneut.</value>
   </data>
   <data name="Export_HintRejected" xml:space="preserve">
-    <value>Korrigieren Sie die Zeilen, die RAI im Protokoll nennt, und versuchen Sie es dann erneut.</value>
+    <value>Korrigieren Sie die Zeilen, die RAI in der Konsole nennt, und versuchen Sie es dann erneut.</value>
   </data>
   <data name="Export_HintRetry" xml:space="preserve">
     <value>Versuchen Sie es gleich noch einmal.</value>
   </data>
   <data name="Export_HintDiagnostics" xml:space="preserve">
-    <value>Speichern Sie das Protokoll (Speichern… im Protokoll) und schicken Sie es an die Entwickler.</value>
+    <value>Speichern Sie die Konsole (Speichern… in der Konsole) und schicken Sie es an die Entwickler.</value>
   </data>
   <data name="Export_HintDraftNotFound" xml:space="preserve">
     <value>Wählen Sie „Upload vergessen“: Der nächste Upload legt dann einen neuen DCP an.</value>
@@ -1083,7 +1083,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Die Datei enthält keine Angaben. Die Felder in der Tabelle ausfüllen.</value>
   </data>
   <data name="Picker_SaveConsole" xml:space="preserve">
-    <value>Protokoll speichern</value>
+    <value>Konsole speichern</value>
   </data>
   <data name="Picker_TextFile" xml:space="preserve">
     <value>Textdatei</value>
@@ -1146,31 +1146,31 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>unbekannt</value>
   </data>
   <data name="Status_ConsoleCopied" xml:space="preserve">
-    <value>Protokoll kopiert.</value>
+    <value>Konsole kopiert.</value>
   </data>
   <data name="Status_ConsoleSaved" xml:space="preserve">
-    <value>Protokoll als {0} gespeichert.</value>
+    <value>Konsole als {0} gespeichert.</value>
   </data>
   <data name="Status_ConsoleSavedWithDiagnostics" xml:space="preserve">
-    <value>Protokoll als {0} und die Details für die Entwickler als {1} gespeichert.</value>
+    <value>Konsole als {0} und die Details für die Entwickler als {1} gespeichert.</value>
   </data>
   <data name="Status_ImportUndone" xml:space="preserve">
     <value>Die Songs des letzten Hinzufügens wurden entfernt.</value>
   </data>
   <data name="Status_ImportedIncomplete" xml:space="preserve">
-    <value>{0} Titel hinzugefügt; {1} Datei(en) unvollständig, siehe Protokoll.</value>
+    <value>{0} Titel hinzugefügt; {1} Datei(en) unvollständig, siehe Konsole.</value>
   </data>
   <data name="Status_ImportedNothing" xml:space="preserve">
     <value>Nichts hinzugefügt: Keine Datei wurde erkannt.</value>
   </data>
   <data name="Status_ImportedPartly" xml:space="preserve">
-    <value>{0} von {1} Titeln hinzugefügt, siehe Protokoll.</value>
+    <value>{0} von {1} Titeln hinzugefügt, siehe Konsole.</value>
   </data>
   <data name="Status_NoLogin" xml:space="preserve">
     <value>Nicht hochgeladen: kein RAI-Benutzername und kein Passwort in den Einstellungen.</value>
   </data>
   <data name="Status_NotExportedProblems" xml:space="preserve">
-    <value>Nicht exportiert: Zuerst Probleme beheben ({0}), siehe Protokoll.</value>
+    <value>Nicht exportiert: Zuerst Probleme beheben ({0}), siehe Konsole.</value>
   </data>
   <data name="Status_NumberCopied" xml:space="preserve">
     <value>{0} kopiert.</value>
@@ -1360,5 +1360,47 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
   </data>
   <data name="Import_TimelineVersionsMerged" xml:space="preserve">
     <value>Eine Zeile für „{0}“: Fassungen derselben Musik ({1}).</value>
+  </data>
+  <data name="Issue_TrasmissioneMissing" xml:space="preserve">
+    <value>Data trasmissione ist leer.</value>
+  </data>
+  <data name="Status_ProgrammeFolderExists" xml:space="preserve">
+    <value>Den Ordner {1} gibt es schon, die DCPs bleiben deshalb in {0}.</value>
+  </data>
+  <data name="Status_ProgrammeFolderNotMoved" xml:space="preserve">
+    <value>Der Ordner {0} konnte nicht umbenannt werden und bleibt, wie er ist: {1}</value>
+  </data>
+  <data name="Status_ProgrammeFolderMoved" xml:space="preserve">
+    <value>Der Ordner der Sendung heißt jetzt {0} ({1} DCPs angepasst).</value>
+  </data>
+  <data name="Status_RowCopied" xml:space="preserve">
+    <value>1 Zeile kopiert.</value>
+  </data>
+  <data name="Status_RowsCopied" xml:space="preserve">
+    <value>{0} Zeilen kopiert.</value>
+  </data>
+  <data name="Status_RowPasted" xml:space="preserve">
+    <value>1 Zeile eingefügt.</value>
+  </data>
+  <data name="Status_RowsPasted" xml:space="preserve">
+    <value>{0} Zeilen eingefügt.</value>
+  </data>
+  <data name="Songs_PasteRows" xml:space="preserve">
+    <value>Zeilen einfügen</value>
+  </data>
+  <data name="Songs_PasteRowsTip" xml:space="preserve">
+    <value>Fügt die kopierten Zeilen am Ende ein</value>
+  </data>
+  <data name="Songs_Copy" xml:space="preserve">
+    <value>Kopieren</value>
+  </data>
+  <data name="Songs_PasteBelow" xml:space="preserve">
+    <value>Darunter einfügen</value>
+  </data>
+  <data name="Console_ToggleTip" xml:space="preserve">
+    <value>Konsole ein- oder ausklappen</value>
+  </data>
+  <data name="Status_ExportedNotOpened" xml:space="preserve">
+    <value>{0} exportiert, konnte aber nicht geöffnet werden. Gespeichert unter {1}</value>
   </data>
 </root>
