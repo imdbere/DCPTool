@@ -54,8 +54,12 @@
         <SolidColorBrush x:Key="Dcp.AccentSoft" Color="#EEF3FD" />
         <SolidColorBrush x:Key="Dcp.AccentDrop" Color="#D8E3FB" />
         <SolidColorBrush x:Key="Dcp.FocusGlow" Color="#C2D3F9" />
+        <!-- Preset: an open preset has its own accent -->
+        <SolidColorBrush x:Key="Dcp.PresetAccent" Color="#6D28D9" />
+        <SolidColorBrush x:Key="Dcp.PresetSoft" Color="#F5F3FF" />
         <!-- Effects -->
         <SolidColorBrush x:Key="Dcp.Overlay" Color="#E6F6F8FA" />
+        <SolidColorBrush x:Key="Dcp.Dim" Color="#B8E6EAEE" />
         <BoxShadows x:Key="Dcp.ShadowSm">0 1 2 0 #1F14171D</BoxShadows>
         <BoxShadows x:Key="Dcp.ShadowPop">0 10 30 0 #2914171D</BoxShadows>
         <BoxShadows x:Key="Dcp.ShadowCard">0 16 40 0 #2414171D</BoxShadows>
@@ -138,8 +142,12 @@
         <SolidColorBrush x:Key="Dcp.AccentSoft" Color="#1E2D49" />
         <SolidColorBrush x:Key="Dcp.AccentDrop" Color="#203665" />
         <SolidColorBrush x:Key="Dcp.FocusGlow" Color="#1C4AB0" />
+        <!-- Preset: an open preset has its own accent -->
+        <SolidColorBrush x:Key="Dcp.PresetAccent" Color="#C4B5FD" />
+        <SolidColorBrush x:Key="Dcp.PresetSoft" Color="#2A2140" />
         <!-- Effects -->
         <SolidColorBrush x:Key="Dcp.Overlay" Color="#E00F1217" />
+        <SolidColorBrush x:Key="Dcp.Dim" Color="#B30F1217" />
         <BoxShadows x:Key="Dcp.ShadowSm">0 1 2 0 #73000000</BoxShadows>
         <BoxShadows x:Key="Dcp.ShadowPop">0 12 32 0 #8C000000</BoxShadows>
         <BoxShadows x:Key="Dcp.ShadowCard">0 16 40 0 #80000000</BoxShadows>

@@ -82,6 +82,11 @@ public sealed partial class MainViewModel
     {
         get
         {
+            if (IsPreset)
+            {
+                return Loc.Get("Area_ExportPreset");
+            }
+
             if (_uploadFailure is not null)
             {
                 return Loc.Get("Area_ExportFailed");
@@ -262,7 +267,7 @@ public sealed partial class MainViewModel
 
     /// <summary>"Prüfen": checks the DCP for the upload and for the document, without contacting RAI.</summary>
     [RelayCommand]
-    private Task Check() => RunUserActionAsync(() =>
+    private Task Check() => IsPreset ? Task.CompletedTask : RunUserActionAsync(() =>
     {
         CommitPendingEdits?.Invoke();
         RunCheck(manual: true);
@@ -327,7 +332,8 @@ public sealed partial class MainViewModel
 
     private async Task UploadAsync()
     {
-        if (IsBusy)
+        // A preset is never uploaded: its episodes are
+        if (IsBusy || IsPreset)
         {
             return;
         }
@@ -689,6 +695,11 @@ public sealed partial class MainViewModel
 
     private async Task ExportDocumentAsync()
     {
+        if (IsPreset)
+        {
+            return;
+        }
+
         CommitPendingEdits?.Invoke();
         SyncLines();
         var issues = DcpValidator.Validate(_dcp, ValidationPurpose.Document);

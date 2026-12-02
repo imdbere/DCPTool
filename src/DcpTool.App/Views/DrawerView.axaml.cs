@@ -26,16 +26,15 @@ public partial class DrawerView : UserControl
     {
         InitializeComponent();
 
-        // The ⋯ of a preset: update with the open DCP's programme information, rename, delete
+        // The ⋯ of a preset: rename, delete (its contents are edited in the preset itself)
         AddHandler(Button.ClickEvent, (_, e) =>
         {
             // Made on the first click; from then on the button opens it itself (and shows it as open)
             if (e.Source is Button { DataContext: PresetItem preset, Flyout: null } button && button.Classes.Contains("presetMore") && Vm is { } vm)
             {
-                var update = new MenuItem { Header = Loc.Get("Presets_Update"), Command = vm.UpdatePresetCommand, CommandParameter = preset };
                 var rename = new MenuItem { Header = Loc.Get("Presets_Rename"), Command = vm.BeginRenamePresetCommand, CommandParameter = preset };
                 var delete = new MenuItem { Header = Loc.Get("Presets_Delete"), Command = vm.DeletePresetCommand, CommandParameter = preset };
-                var menu = new MenuFlyout { Placement = PlacementMode.RightEdgeAlignedTop, Items = { update, rename, new Separator(), delete } };
+                var menu = new MenuFlyout { Placement = PlacementMode.RightEdgeAlignedTop, Items = { rename, new Separator(), delete } };
                 button.Flyout = menu;
                 menu.ShowAt(button);
                 e.Handled = true;

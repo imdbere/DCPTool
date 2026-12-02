@@ -227,12 +227,13 @@ public sealed partial class MainViewModel
             }
         }
 
+        UpdatePresetHighlight();
         OnPropertyChanged(nameof(HasNoPresets));
     }
 
     /// <summary>
     /// "Zuletzt bearbeitet": the DCPs of the library and the files opened outside it, last changed first, with the open
-    /// DCP marked (and added on top when it is not among them).
+    /// DCP marked (and added on top when it is not among them). An open preset is highlighted among the presets instead.
     /// </summary>
     private void RebuildRecent()
     {
@@ -265,7 +266,7 @@ public sealed partial class MainViewModel
             items.Add(item);
         }
 
-        if (!currentFound && _initialized)
+        if (!currentFound && _initialized && !IsPreset)
         {
             var current = new RecentItem(FilePath) { IsCurrent = true };
             FillFromOpenDcp(current);
@@ -446,33 +447,7 @@ public sealed partial class MainViewModel
         FocusBroadcastDate?.Invoke();
     }
 
-    /// <summary>A click on a preset: a new DCP with its programme information, as the next episode of the programme.</summary>
-    [RelayCommand]
-    private async Task StartFromPreset(PresetItem? preset)
-    {
-        if (preset is null || IsBusy || !await LeaveDocumentAsync())
-        {
-            return;
-        }
-
-        Dcp dcp;
-        try
-        {
-            dcp = DcpLibrary.CreateFromPreset(preset.Path);
-        }
-        catch (DcpFileException ex)
-        {
-            Report(ConsoleLevel.Warning, "Status_FileProblem", ex.Message);
-            return;
-        }
-
-        dcp.Puntata ??= NextPuntataAfterLeaving(Programme.Of(dcp));
-        StartNewDocument(dcp, dirty: false, "Status_NewFromPreset", preset.Name);
-        Page = AppPage.Songs;
-        FocusBroadcastDate?.Invoke();
-    }
-
-    /// <summary>The + next to "Sendungen": names a new preset made of the open DCP's programme information.</summary>
+    /// <summary>The + next to "Vorlagen": names a new preset made of the open DCP's programme information.</summary>
     [RelayCommand]
     private void BeginNewPreset()
     {
@@ -552,7 +527,7 @@ public sealed partial class MainViewModel
         CancelPresetEditor();
         if (renaming is null)
         {
-            SavePreset(name, replacing: false, source);
+            SavePreset(name, source);
         }
         else
         {
@@ -570,19 +545,9 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(IsNewPresetEditorOpen));
     }
 
-    /// <summary>⋯ › "Mit aktuellen Angaben aktualisieren": the preset takes the open DCP's programme information.</summary>
-    [RelayCommand]
-    private void UpdatePreset(PresetItem? preset)
-    {
-        if (preset is not null && !IsBusy)
-        {
-            CommitPendingEdits?.Invoke();
-            SavePreset(preset.Name, replacing: true);
-        }
-    }
-
+    /// <summary>A new preset (or one replaced) of the programme information of a DCP, without songs.</summary>
     /// <param name="source">The DCP the preset is made of; null: the open one.</param>
-    private void SavePreset(string name, bool replacing, Dcp? source = null)
+    private void SavePreset(string name, Dcp? source = null)
     {
         if (_library is not { } library)
         {
@@ -600,14 +565,20 @@ public sealed partial class MainViewModel
         try
         {
             var path = library.SavePreset(source ?? _dcp, name);
-            SetStatus(replacing ? "Status_PresetUpdated" : existed ? "Status_PresetReplaced" : "Status_PresetSaved", Path.GetFileNameWithoutExtension(path));
+            SetStatus(existed ? "Status_PresetReplaced" : "Status_PresetSaved", Path.GetFileNameWithoutExtension(path));
             ReportLegacyConverted(true, path, original);
 
             // A new DCP without a Sendung belongs to the one made from it: that is where it will be saved.
             // Not an edit of a saved DCP, so nothing becomes unsaved by this.
-            if (!replacing && source is null && FilePath is null && string.IsNullOrWhiteSpace(_dcp.Sendung))
+            if (source is null && FilePath is null && string.IsNullOrWhiteSpace(_dcp.Sendung))
             {
                 _dcp.Sendung = Path.GetFileNameWithoutExtension(path);
+            }
+
+            // The open preset was replaced: shown again from its file (or, with unsaved edits, said so)
+            if (SamePath(path, FilePath))
+            {
+                CheckExternalChange();
             }
         }
         catch (DcpFileException ex)
@@ -630,6 +601,14 @@ public sealed partial class MainViewModel
             var target = DcpLibrary.Rename(preset.Path, newName);
             newPresetName = Path.GetFileNameWithoutExtension(target);
             SetStatus("Status_Renamed", preset.Name, newPresetName);
+
+            // The open preset follows its file
+            if (SamePath(preset.Path, FilePath) && !string.Equals(preset.Path, target, StringComparison.Ordinal))
+            {
+                FilePath = target;
+                _lastWriteUtc = LastWriteUtc(target);
+                WriteRecovery();
+            }
         }
         catch (DcpFileException ex)
         {
@@ -715,12 +694,22 @@ public sealed partial class MainViewModel
 
         try
         {
-            FileManager.Delete(preset.Path);
+            DeleteFile(preset.Path);
             SetStatus(recycle ? "Status_MovedToRecycleBin" : "Status_Deleted", Path.GetFileName(preset.Path));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Report(ConsoleLevel.Warning, "Status_NotDeleted", Path.GetFileName(preset.Path), ex.Message);
+            _ = RefreshLibraryAsync();
+            return;
+        }
+
+        // The open preset is closed, like a deleted DCP: an empty new DCP takes its place, without asking to save
+        if (SamePath(preset.Path, FilePath))
+        {
+            DiscardRecovery();
+            StartNewDocument(_settings.Company.CreateDcp(), dirty: false, null);
+            Page = AppPage.Songs;
         }
 
         _ = RefreshLibraryAsync();
@@ -853,8 +842,9 @@ public sealed partial class MainViewModel
     // ---------------------------------------------------------------- leaving a DCP
 
     /// <summary>
-    /// Before another DCP replaces the open one (Recent, a Sendung, a new DCP, a dropped .dcp, closing the window): when
-    /// it has unsaved changes the user chooses Speichern, Nicht speichern or Abbrechen. False: stay with the open DCP.
+    /// Before another DCP replaces the open one (Recent, a preset, a new DCP, a dropped .dcp, closing the window, and for
+    /// a preset in edit mode also "Fertig" and "Neue Folge"): when it has unsaved changes the user chooses Speichern,
+    /// Nicht speichern or Abbrechen. False: stay with the open DCP.
     /// </summary>
     internal async Task<bool> LeaveDocumentAsync()
     {

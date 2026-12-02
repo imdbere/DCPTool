@@ -54,7 +54,7 @@ public sealed record LibrarySnapshot(IReadOnlyList<LibraryEntry> Entries)
 /// The user's DCPs as plain <c>.dcp</c> files in one folder they choose (sub-folders allowed), like a
 /// notes vault: no database, the folder can be copied, synced or edited outside the app at any time. The app has no
 /// browser for it: Explorer is that, the app lists presets and the DCPs changed last.
-/// Presets are ordinary .dcp files without music lines in the <c>Presets</c> sub-folder.
+/// Presets are ordinary .dcp files in the <c>Presets</c> sub-folder; their lines are the programme's signature tunes.
 /// Every scan lists the folder afresh. What was read from a file is kept in memory under its path, last write
 /// time and size, so a re-scan only reads files that are new or changed, also when they were changed outside the app.
 /// </summary>
@@ -110,6 +110,13 @@ public sealed partial class DcpLibrary(string folder, TimeProvider? time = null)
             relative.StartsWith(".." + Path.AltDirectorySeparatorChar, StringComparison.Ordinal);
         return !outside && !Path.IsPathRooted(relative);
     }
+
+    /// <summary>
+    /// True when <paramref name="path"/> is a preset: a file in <see cref="PresetsFolder"/> (or below it). The app opens
+    /// such a file as a preset however it was opened (the drawer, a drop, the command line, the recovery snapshot).
+    /// </summary>
+    public bool IsPreset(string? path) =>
+        Contains(path) && Relative(Path.GetFullPath(path!)).StartsWith(PresetsFolderName + "/", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// All .dcp files, presets included (see <see cref="LibraryEntry.IsPreset"/>). Never throws for unreadable files or
@@ -380,8 +387,8 @@ public sealed partial class DcpLibrary(string folder, TimeProvider? time = null)
     public string SuggestPath(Dcp dcp) => FreePath(SuggestFolder(dcp), SuggestName(dcp));
 
     /// <summary>
-    /// Saves the header of <paramref name="dcp"/> as a preset: no lines, no upload, no episode, no dates, no Durata
-    /// (they belong to one episode).
+    /// Saves the header of <paramref name="dcp"/> as a new preset: no lines, no upload, no episode, no dates, no Durata
+    /// (they belong to one episode). Signature tunes are added to a preset in the app, in its edit mode.
     /// Returns the preset's path. An existing preset of the same name is replaced.
     /// </summary>
     public string SavePreset(Dcp dcp, string name)
@@ -406,14 +413,22 @@ public sealed partial class DcpLibrary(string folder, TimeProvider? time = null)
     public string PresetPath(string name) => Path.Combine(PresetsFolder, SafeFileName(name) + DcpFile.Extension);
 
     /// <summary>
-    /// A new DCP with the preset's programme information, without a broadcast date and a Durata (presets saved before
-    /// they were left out may have them). Its <see cref="Dcp.Sendung"/> is the preset's name. Not saved yet.
+    /// A new episode with the preset's programme information and a copy of its songs (signature tunes), without a
+    /// Puntata, a broadcast date and a Durata (presets saved before they were left out may have them). The songs are new
+    /// lines with the same content, nothing ties them to an import (like pasted rows). Its <see cref="Dcp.Sendung"/> is
+    /// the preset's name. Not saved yet.
     /// </summary>
     public static Dcp CreateFromPreset(string presetPath)
     {
         var dcp = DcpFile.Load(presetPath).Dcp;
-        dcp.Lines.Clear();
+        dcp.Lines = dcp.Lines.Select(line =>
+        {
+            var copy = line.Clone();
+            copy.Origin = null;
+            return copy;
+        }).ToList();
         dcp.Upload = null;
+        dcp.Puntata = null;
         dcp.DataTrasmissione = null;
         dcp.Durata = TimeSpan.Zero;
         dcp.DataRegistrazione = null;

@@ -3,11 +3,17 @@ using DcpTool.Core.Library;
 
 namespace DcpTool.App.ViewModels;
 
-/// <summary>A preset in the drawer's "Sendungen" list: the programme information of one programme.</summary>
+/// <summary>
+/// A preset in the drawer's "Vorlagen" list: the programme information of one programme and its signature tunes. A click
+/// opens it in view mode.
+/// </summary>
 public sealed partial class PresetItem(LibraryEntry entry) : ObservableObject
 {
     /// <summary>While it is renamed, the name box takes the place of its row.</summary>
     [ObservableProperty] private bool _isRenaming;
+
+    /// <summary>The preset is the open document: highlighted like the open DCP among the recent ones.</summary>
+    [ObservableProperty] private bool _isCurrent;
 
     public LibraryEntry Entry { get; } = entry;
     public string Path => Entry.Path;

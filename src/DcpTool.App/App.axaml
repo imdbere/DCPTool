@@ -369,6 +369,11 @@
     <Style Selector="TextBox:readonly /template/ Border#PART_BorderElement">
       <Setter Property="Background" Value="{DynamicResource Dcp.Band}" />
     </Style>
+    <!-- Disabled (a preset's episode fields, a preset in view mode): drawn as a read-only field, not Fluent's grey block -->
+    <Style Selector="TextBox:disabled /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{DynamicResource Dcp.Band}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Dcp.Line1}" />
+    </Style>
     <Style Selector="TextBox.field">
       <Setter Property="MinHeight" Value="32" />
       <Setter Property="Height" Value="32" />

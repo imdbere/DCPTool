@@ -19,6 +19,9 @@
     <Style Selector="Panel.row:pointerover > Button.drawer.current">
       <Setter Property="Background" Value="{DynamicResource Dcp.Raised}" />
     </Style>
+    <Style Selector="Button.drawer.preset.current">
+      <Setter Property="Foreground" Value="{DynamicResource Dcp.PresetAccent}" />
+    </Style>
     <Style Selector="Button.chevron c|LineIcon">
       <Setter Property="RenderTransform" Value="rotate(-90deg)" />
     </Style>
@@ -83,8 +86,9 @@
                         </TextBox.KeyBindings>
                       </TextBox>
                       <Panel Classes="row" IsVisible="{Binding !IsRenaming}">
-                        <Button Classes="plain drawer" Height="34" Padding="30,0,40,0" ToolTip.Tip="{Binding Tip}"
-                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).StartFromPresetCommand}"
+                        <!-- A click opens the preset itself (view mode); the open one is highlighted in the preset accent -->
+                        <Button Classes="plain drawer preset" Classes.current="{Binding IsCurrent}" Height="34" Padding="30,0,40,0" ToolTip.Tip="{Binding Tip}"
+                                Command="{Binding $parent[UserControl].((vm:MainViewModel)DataContext).OpenPresetCommand}"
                                 CommandParameter="{Binding}">
                           <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                         </Button>

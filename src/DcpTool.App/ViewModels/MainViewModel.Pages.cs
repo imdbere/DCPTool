@@ -59,7 +59,7 @@ public sealed partial class MainViewModel
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsSongsPage), nameof(IsGuidePage), nameof(IsExportPage), nameof(IsSettingsPage),
-        nameof(OpenStep), nameof(IsAddStep), nameof(IsExportStep), nameof(ShowDrawer), nameof(ShowDrawerLists))]
+        nameof(OpenStep), nameof(IsAddStep), nameof(IsExportStep), nameof(ShowDrawer), nameof(ShowDrawerLists), nameof(ShowPresetOverlay))]
     private AppPage _page = AppPage.Songs;
 
     public bool IsSongsPage => Page == AppPage.Songs;
@@ -80,7 +80,11 @@ public sealed partial class MainViewModel
 
     partial void OnPageChanged(AppPage value)
     {
-        if (value == AppPage.Export)
+        if (value == AppPage.Export && IsPreset)
+        {
+            Page = AppPage.Songs; // a preset is not uploaded or exported
+        }
+        else if (value == AppPage.Export)
         {
             CommitPendingEdits?.Invoke();
             RunCheck(manual: false);
@@ -129,8 +133,15 @@ public sealed partial class MainViewModel
         await AddMusicFiles();
     }
 
+    /// <summary>The Export area; disabled while a preset is open, which is never uploaded or exported.</summary>
     [RelayCommand]
-    private void GoExport() => Page = AppPage.Export;
+    private void GoExport()
+    {
+        if (!IsPreset)
+        {
+            Page = AppPage.Export;
+        }
+    }
 
     /// <summary>"Wie?" opens the guide; pressed again it closes it.</summary>
     [RelayCommand]

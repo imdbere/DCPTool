@@ -501,7 +501,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>New DCP.</value>
   </data>
   <data name="Status_NewFromPreset" xml:space="preserve">
-    <value>New DCP from the preset &quot;{0}&quot;.</value>
+    <value>New episode from the preset "{0}".</value>
   </data>
   <data name="Status_NextEpisodeOf" xml:space="preserve">
     <value>Next episode of {0}.</value>
@@ -743,9 +743,6 @@ Placeholder – to be confirmed: where exactly to find them.</value>
   <data name="Drawer_Settings" xml:space="preserve">
     <value>Settings</value>
   </data>
-  <data name="Presets_Update" xml:space="preserve">
-    <value>Update with the current details</value>
-  </data>
   <data name="Presets_Rename" xml:space="preserve">
     <value>Rename</value>
   </data>
@@ -759,7 +756,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Enter saves, Esc cancels</value>
   </data>
   <data name="Presets_None" xml:space="preserve">
-    <value>No presets yet. + keeps the details of the open DCP for its next episodes.</value>
+    <value>No presets yet. + keeps the details of the open DCP for its next episodes. A click on a preset shows it; there it is edited and new episodes are started from it.</value>
   </data>
   <data name="Presets_NoLibrary" xml:space="preserve">
     <value>Choose a library folder: DCP Tool keeps your DCPs and presets there.</value>
@@ -1175,9 +1172,6 @@ Placeholder – to be confirmed: where exactly to find them.</value>
   <data name="Status_NumberCopied" xml:space="preserve">
     <value>Copied {0}.</value>
   </data>
-  <data name="Status_PresetUpdated" xml:space="preserve">
-    <value>Updated the preset "{0}" with the current details.</value>
-  </data>
   <data name="Status_TemplateReplaced" xml:space="preserve">
     <value>Allegato B now uses the form file {0}.</value>
   </data>
@@ -1402,5 +1396,35 @@ Placeholder – to be confirmed: where exactly to find them.</value>
   </data>
   <data name="Status_ExportedNotOpened" xml:space="preserve">
     <value>Exported {0}, but it could not be opened. It is saved at {1}</value>
+  </data>
+  <data name="Doc_NewUnsaved" xml:space="preserve">
+    <value>new, not saved</value>
+  </data>
+  <data name="Preset_Banner" xml:space="preserve">
+    <value>Preset: {0}</value>
+  </data>
+  <data name="Preset_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Preset_Done" xml:space="preserve">
+    <value>Done</value>
+  </data>
+  <data name="Preset_NewEpisode" xml:space="preserve">
+    <value>New episode</value>
+  </data>
+  <data name="Preset_EditLong" xml:space="preserve">
+    <value>Edit preset</value>
+  </data>
+  <data name="Preset_NewEpisodeLong" xml:space="preserve">
+    <value>New episode from this preset</value>
+  </data>
+  <data name="Preset_ViewText" xml:space="preserve">
+    <value>A preset holds what every episode of the programme starts with: the programme details and the signature tunes. Puntata, Data trasmissione and Durata belong to each episode.</value>
+  </data>
+  <data name="Area_ExportPreset" xml:space="preserve">
+    <value>A preset is not uploaded or exported</value>
+  </data>
+  <data name="Msg_PresetNoTimeline" xml:space="preserve">
+    <value>A timeline belongs to one episode, so it isn't added to a preset. Start a new episode from the preset and add the timeline there. Signature tunes are added to a preset as audio files.</value>
   </data>
 </root>

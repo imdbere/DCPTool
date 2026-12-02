@@ -103,9 +103,32 @@
       <!-- Step 1: the drawer -->
       <v:DrawerView Grid.Column="0" Width="256" IsVisible="{Binding ShowDrawer}" />
 
-      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,*,Auto">
-        <!-- The programme strip: the three fields that change every episode are always editable -->
-        <Border Grid.Row="0" Height="64" Background="{DynamicResource Dcp.Sheet}" BorderBrush="{DynamicResource Dcp.Line2}" BorderThickness="0,0,0,1"
+      <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto">
+        <!-- An open preset: its own strip at the top, in the preset accent, with what can be done with it -->
+        <Border Grid.Row="0" IsVisible="{Binding IsPreset}" Background="{DynamicResource Dcp.PresetSoft}"
+                BorderBrush="{DynamicResource Dcp.PresetAccent}" BorderThickness="0,0,0,2" Padding="16,6,16,6">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <c:LineIcon Width="18" Height="18" StrokeThickness="1.75" Data="{StaticResource Icon.File}"
+                        Foreground="{DynamicResource Dcp.PresetAccent}" VerticalAlignment="Center" />
+            <TextBlock x:Name="PresetBanner" Grid.Column="1" Text="{Binding PresetBannerText}" FontSize="15" FontWeight="SemiBold"
+                       Foreground="{DynamicResource Dcp.PresetAccent}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
+              <Button Classes="secondary" Padding="14,0" Content="{l:Tr Preset_Edit}" Command="{Binding EditPresetCommand}"
+                      IsVisible="{Binding IsPresetView}" />
+              <Button Classes="secondary" Padding="14,0" Content="{l:Tr Preset_Done}" Command="{Binding FinishPresetEditCommand}"
+                      IsVisible="{Binding IsPresetEdit}" />
+              <Button Classes="secondary" Padding="12,0,14,0" Command="{Binding NewEpisodeFromPresetCommand}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LineIcon Data="{StaticResource Icon.Plus}" />
+                  <TextBlock Text="{l:Tr Preset_NewEpisode}" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </Grid>
+        </Border>
+
+        <!-- The programme strip: the three fields that change every episode are always editable (in a DCP) -->
+        <Border Grid.Row="1" Height="64" Background="{DynamicResource Dcp.Sheet}" BorderBrush="{DynamicResource Dcp.Line2}" BorderThickness="0,0,0,1"
                 Padding="12,0,16,0">
           <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="12">
             <Button Classes="icon" Command="{Binding ToggleDrawerCommand}" ToolTip.Tip="{l:Tr Strip_ToggleDrawer}"
@@ -117,22 +140,29 @@
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="16" VerticalAlignment="Center" ClipToBounds="True"
                         DataContext="{Binding Header}" x:DataType="vm:DcpHeader">
               <!-- The RAI form's own terms, the same in every language -->
-              <StackPanel Spacing="2" MaxWidth="320">
-                <TextBlock Classes="label" Text="Programma" />
+              <StackPanel Spacing="2" MinWidth="160" MaxWidth="320">
+                <!-- The open file, with * while it has unsaved changes, or "neu, nicht gespeichert": always in sight -->
+                <DockPanel>
+                  <TextBlock Classes="label" Text="Programma" Margin="0,0,8,0" />
+                  <TextBlock x:Name="DocumentLabel" Classes="label" Foreground="{DynamicResource Dcp.Text3}" TextTrimming="CharacterEllipsis"
+                             Text="{Binding $parent[Window].((vm:MainViewModel)DataContext).DocumentLabel}"
+                             ToolTip.Tip="{Binding $parent[Window].((vm:MainViewModel)DataContext).DocumentTip}" />
+                </DockPanel>
                 <TextBlock Text="{Binding Programme}" FontSize="16" FontWeight="SemiBold" Height="30" LineHeight="30"
                            TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding TitoloItaliano}" />
               </StackPanel>
-              <StackPanel Spacing="2">
+              <!-- Puntata, Data trasmissione and Durata belong to one episode: disabled in a preset -->
+              <StackPanel Spacing="2" IsEnabled="{Binding $parent[Window].((vm:MainViewModel)DataContext).CanEditEpisodeFields}">
                 <TextBlock Classes="label" Text="Puntata" ToolTip.Tip="{l:Tr Info_Puntata}" />
                 <TextBox Classes="strip" Width="64" Text="{Binding Puntata, UpdateSourceTrigger=LostFocus}"
                          AutomationProperties.Name="Puntata" />
               </StackPanel>
-              <StackPanel Spacing="2">
+              <StackPanel Spacing="2" IsEnabled="{Binding $parent[Window].((vm:MainViewModel)DataContext).CanEditEpisodeFields}">
                 <TextBlock Classes="label" Text="Data trasmissione" ToolTip.Tip="{l:Tr Info_DataTrasmissione}" />
                 <TextBox x:Name="BroadcastDateBox" Classes="strip" Width="124" Text="{Binding DataTrasmissione, UpdateSourceTrigger=LostFocus}"
                          PlaceholderText="{l:Tr Strip_DatePlaceholder}" AutomationProperties.Name="Data trasmissione" />
               </StackPanel>
-              <StackPanel Spacing="2">
+              <StackPanel Spacing="2" IsEnabled="{Binding $parent[Window].((vm:MainViewModel)DataContext).CanEditEpisodeFields}">
                 <TextBlock Classes="label" Text="Durata" ToolTip.Tip="{l:Tr Info_Durata}" />
                 <TextBox Classes="strip" Width="80" Text="{Binding Durata, UpdateSourceTrigger=LostFocus}"
                          PlaceholderText="{l:Tr Strip_DurationPlaceholder}" AutomationProperties.Name="Durata" />
@@ -154,23 +184,25 @@
             <Button Grid.Column="3" Classes="primary" Height="32" Padding="12,0" IsVisible="{Binding UpdateReady}"
                     Content="{l:Tr Update_Restart}" Command="{Binding RestartForUpdateCommand}" />
 
-            <!-- Speichern / Speichern unter… as one split button -->
+            <!-- Speichern / Speichern unter… as one split button; a preset has only Speichern, and that only in edit mode -->
             <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
-              <Button Classes="secondary splitMain" Command="{Binding SaveCommand}" ToolTip.Tip="{l:Tr Save_Tip}">
+              <Button Classes="secondary" Classes.splitMain="{Binding !IsPreset}" Command="{Binding SaveCommand}" ToolTip.Tip="{l:Tr Save_Tip}"
+                      IsEnabled="{Binding CanEditDocument}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                   <c:LineIcon Data="{StaticResource Icon.Save}" />
                   <TextBlock Text="{l:Tr Save_Button}" />
                 </StackPanel>
               </Button>
-              <Button x:Name="SaveMoreButton" Classes="secondary splitMore" AutomationProperties.Name="{l:Tr Save_More}" ToolTip.Tip="{l:Tr Save_More}">
+              <Button x:Name="SaveMoreButton" Classes="secondary splitMore" AutomationProperties.Name="{l:Tr Save_More}" ToolTip.Tip="{l:Tr Save_More}"
+                      IsVisible="{Binding !IsPreset}">
                 <c:LineIcon Data="{StaticResource Icon.ChevronDown}" />
               </Button>
             </StackPanel>
           </Grid>
         </Border>
 
-        <!-- All fields of the programme, folded out -->
-        <Border Grid.Row="1" IsVisible="{Binding IsStripExpanded}" Background="{DynamicResource Dcp.Band}"
+        <!-- All fields of the programme, folded out; read-only while a preset is only viewed -->
+        <Border Grid.Row="2" IsVisible="{Binding IsStripExpanded}" IsEnabled="{Binding CanEditDocument}" Background="{DynamicResource Dcp.Band}"
                 BorderBrush="{DynamicResource Dcp.Line2}" BorderThickness="0,0,0,1" Padding="16,14,16,18">
           <WrapPanel x:Name="FieldsPanel" ItemSpacing="16" LineSpacing="10" DataContext="{Binding Header}" x:DataType="vm:DcpHeader">
             <StackPanel Spacing="3">
@@ -229,21 +261,36 @@
         </Border>
 
         <!-- The middle: the songs (step 3), or the guide, the export page or the settings in their place -->
-        <Panel Grid.Row="2">
+        <Panel Grid.Row="3">
           <v:SongsView x:Name="Songs" IsVisible="{Binding IsSongsPage}" />
           <v:GuideView IsVisible="{Binding IsGuidePage}" />
           <v:ExportView IsVisible="{Binding IsExportPage}" />
           <v:SettingsView IsVisible="{Binding IsSettingsPage}" />
+          <!-- A preset in view mode: its songs dimmed, and the two things to do with it -->
+          <Border x:Name="PresetOverlay" IsVisible="{Binding ShowPresetOverlay}" Background="{DynamicResource Dcp.Dim}" Padding="24">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="520">
+              <TextBlock Text="{l:Tr Preset_ViewText}" FontSize="14" TextWrapping="Wrap" TextAlignment="Center" />
+              <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center">
+                <Button Classes="secondary" Padding="16,0" Content="{l:Tr Preset_EditLong}" Command="{Binding EditPresetCommand}" />
+                <Button Classes="primary" Padding="14,0,18,0" Command="{Binding NewEpisodeFromPresetCommand}">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <c:LineIcon Data="{StaticResource Icon.Plus}" />
+                    <TextBlock Text="{l:Tr Preset_NewEpisodeLong}" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </StackPanel>
+          </Border>
           <ProgressBar IsIndeterminate="True" Height="2" MinHeight="2" VerticalAlignment="Top" IsVisible="{Binding IsBusy}"
                        Foreground="{DynamicResource Dcp.Accent}" Background="Transparent" />
         </Panel>
 
         <!-- Step 2 and step 4: two fixed areas. The open step is a tab of the white sheet. -->
-        <Grid Grid.Row="3" Height="185">
+        <Grid Grid.Row="4" Height="185">
           <c:StepSheet OpenStep="{Binding OpenStep}" Ground="{DynamicResource Dcp.Ground}" Sheet="{DynamicResource Dcp.Sheet}" Line="{DynamicResource Dcp.Line2}" />
           <Grid ColumnDefinitions="*,*">
-            <!-- Add -->
-            <Panel Grid.Column="0" Margin="12,13,12,24" Classes="addCard" Classes.current="{Binding IsAddStep}">
+            <!-- Add; a preset only in edit mode, and only songs (signature tunes), no timeline -->
+            <Panel Grid.Column="0" Margin="12,13,12,24" Classes="addCard" Classes.current="{Binding IsAddStep}" IsEnabled="{Binding CanEditDocument}">
               <Rectangle Classes="addFrame" IsVisible="{Binding !IsDraggingSongs}" />
               <Rectangle Classes="dropFrame" IsVisible="{Binding IsDraggingSongs}" />
               <!-- A click anywhere on the area (or Enter / Space when it has the focus): on the songs page the file
@@ -303,8 +350,9 @@
               </StackPanel>
             </Panel>
 
-            <!-- Export or upload -->
-            <Button Grid.Column="1" Margin="12,13,12,24" Classes="plain exportCard" Classes.current="{Binding IsExportStep}"
+            <!-- Export or upload; not for a preset, which says so here -->
+            <Button x:Name="ExportCard" Grid.Column="1" Margin="12,13,12,24" Classes="plain exportCard" Classes.current="{Binding IsExportStep}"
+                    IsEnabled="{Binding !IsPreset}"
                     Command="{Binding GoExportCommand}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                     HorizontalContentAlignment="Center" VerticalContentAlignment="Top">
               <StackPanel Margin="16,14,16,0" HorizontalAlignment="Center">

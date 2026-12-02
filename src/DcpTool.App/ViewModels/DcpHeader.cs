@@ -14,6 +14,15 @@ public sealed class DcpHeader(Dcp dcp, Action changed, TimeProvider? time = null
     /// <summary>Titolo italiano for the programme strip; a dash while it is empty.</summary>
     public string Programme => string.IsNullOrWhiteSpace(dcp.TitoloItaliano) ? "–" : dcp.TitoloItaliano.Trim();
 
+    /// <summary>The model was changed from elsewhere, not by an edit: the fields show it again.</summary>
+    public void Refresh(params string[] names)
+    {
+        foreach (var name in names)
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
     private void Set(Action write, string name)
     {
         write();
