@@ -118,5 +118,9 @@ jobs:
       - name: Upload release
         shell: pwsh
         run: |
-          $pre = if ($env:APP_VERSION -match '-') { '--pre' } else { '' }
-          vpk upload github --repoUrl $env:REPO_URL --token ${{ env.RELEASES_TOKEN }} --publish --releaseName "DCP Tool $env:APP_VERSION" --tag $env:VERSION $pre
+          # The arguments as a list: an empty '' in place of --pre reaches vpk as an argument of its own, which it
+          # refuses ("Unrecognized command or argument ''"); that stopped the first release without a suffix, v2.0.0
+          $upload = @('upload', 'github', '--repoUrl', $env:REPO_URL, '--token', $env:RELEASES_TOKEN, '--publish',
+                      '--releaseName', "DCP Tool $env:APP_VERSION", '--tag', $env:VERSION)
+          if ($env:APP_VERSION -match '-') { $upload += '--pre' }
+          vpk @upload
