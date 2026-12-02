@@ -111,7 +111,16 @@ public sealed partial class MainViewModel : ObservableObject
 
     private string DocumentName => FilePath is null ? Loc.Get("Doc_Untitled") : Path.GetFileName(FilePath);
 
-    public string WindowTitle => $"{DocumentName}{(IsDirty ? "*" : "")} – DCP Tool";
+    /// <summary>
+    /// Which file is open, in the programme strip and the title bar: "Kompass 12.dcp", with " *" while it has unsaved
+    /// changes, or "neu, nicht gespeichert" for a DCP that has no file yet.
+    /// </summary>
+    public string DocumentLabel => FilePath is null ? Loc.Get("Doc_NewUnsaved") : Path.GetFileName(FilePath) + (IsDirty ? " *" : "");
+
+    /// <summary>The tip of <see cref="DocumentLabel"/>: the whole path.</summary>
+    public string DocumentTip => FilePath ?? Loc.Get("Doc_NewUnsaved");
+
+    public string WindowTitle => $"{DocumentLabel} – DCP Tool";
 
     public bool HasLines => Lines.Count > 0;
 
@@ -132,7 +141,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     partial void OnIsDirtyChanged(bool value) => OnFileStateChanged();
 
-    private void OnFileStateChanged() => OnPropertyChanged(nameof(WindowTitle));
+    private void OnFileStateChanged()
+    {
+        OnPropertyChanged(nameof(WindowTitle));
+        OnPropertyChanged(nameof(DocumentLabel));
+        OnPropertyChanged(nameof(DocumentTip));
+        OnDocumentKindChanged();
+    }
 
     // ---------------------------------------------------------------- status and the activity log
 
@@ -227,6 +242,9 @@ public sealed partial class MainViewModel : ObservableObject
             SelectedLine = null;
             FilePath = path;
             IsDirty = dirty;
+
+            // A preset opens in view mode
+            IsPresetEditing = false;
         }
         finally
         {
@@ -413,6 +431,8 @@ public sealed partial class MainViewModel : ObservableObject
         LoadDcp(session.Dcp, file, plan.Unsaved);
         if (plan.Unsaved)
         {
+            // Unsaved edits of a preset were made in its edit mode, and come back in it
+            IsPresetEditing = IsPreset;
             Report(ConsoleLevel.Warning, "Status_Recovered");
         }
 
@@ -569,6 +589,10 @@ public sealed partial class MainViewModel : ObservableObject
             LoadDcp(content.Dcp, path, false);
             _lastWriteUtc = LastWriteUtc(path);
             RememberFile(path);
+            if (IsPreset && Page is AppPage.Export)
+            {
+                Page = AppPage.Songs; // a preset has no export page
+            }
 
             if (content.IsLegacy)
             {
@@ -606,11 +630,24 @@ public sealed partial class MainViewModel : ObservableObject
     /// library, to the file the user picks.
     /// </summary>
     [RelayCommand]
-    private async Task Save() => await SaveDocumentAsync();
+    private async Task Save()
+    {
+        // A preset in view mode has nothing to save
+        if (!IsPresetView)
+        {
+            await SaveDocumentAsync();
+        }
+    }
 
-    /// <summary>Speichern unter… (Ctrl+Shift+S): always asks for the file.</summary>
+    /// <summary>Speichern unter… (Ctrl+Shift+S): always asks for the file. Not for a preset: it is named in the drawer.</summary>
     [RelayCommand]
-    private async Task SaveAs() => await SaveAsAsync();
+    private async Task SaveAs()
+    {
+        if (!IsPreset)
+        {
+            await SaveAsAsync();
+        }
+    }
 
     /// <summary>True when the DCP is in its file now.</summary>
     private async Task<bool> SaveDocumentAsync()
@@ -672,6 +709,11 @@ public sealed partial class MainViewModel : ObservableObject
         try
         {
             SyncLines();
+            if (IsPresetPath(path))
+            {
+                ClearEpisodeFields();
+            }
+
             DcpFile.Save(path, _dcp);
             ReportLegacyConverted(true, path, original);
             _lastWriteUtc = LastWriteUtc(path);
@@ -706,8 +748,14 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
+    /// <summary>A DCP goes into the recent files and sets the folder of the next dialog; a preset does neither.</summary>
     private void RememberFile(string path)
     {
+        if (IsPresetPath(path))
+        {
+            return;
+        }
+
         _settings.AddRecentFile(path);
         _settings.LastDocumentFolder = Path.GetDirectoryName(Path.GetFullPath(path));
         SaveSettings();
@@ -750,7 +798,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public async Task ImportAsync(IReadOnlyList<string> paths)
     {
-        if (IsBusy || paths.Count == 0)
+        if (IsBusy || paths.Count == 0 || !CanEditDocument)
         {
             return;
         }
@@ -771,6 +819,14 @@ public sealed partial class MainViewModel : ObservableObject
             var request = new ImportRequest(paths, existing, _settings.LineDefaults);
             var progress = new Progress<ImportProgress>(p => AddNotice = Loc.Format("Add_ImportProgress", p.Done, p.Total));
             var result = await Task.Run(() => _importService.Import(request, progress));
+
+            // A timeline is one episode's edit: its songs and its length don't belong into a preset
+            if (IsPreset && result.Timeline is not null)
+            {
+                SetAddState(AddState.Idle, "");
+                await _dialogs.Message(Loc.Get("Dlg_Import"), Loc.Get("Msg_PresetNoTimeline"));
+                return;
+            }
 
             _loading = true;
             try
@@ -942,6 +998,11 @@ public sealed partial class MainViewModel : ObservableObject
 
     private void Insert(int index, DcpLine line)
     {
+        if (!CanEditDocument)
+        {
+            return;
+        }
+
         var row = new LineRow(line, OnChanged);
         Lines.Insert(Math.Clamp(index, 0, Lines.Count), row);
         Renumber();
@@ -970,7 +1031,7 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void DeleteLine()
     {
-        if (SelectedLine is not { } s)
+        if (SelectedLine is not { } s || !CanEditDocument)
         {
             return;
         }
@@ -1000,7 +1061,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Moves a song to another position (row menu, Alt+arrow, or dragged by its number).</summary>
     public void MoveLine(int from, int to)
     {
-        if (from < 0 || from >= Lines.Count || to < 0 || to >= Lines.Count || from == to)
+        if (from < 0 || from >= Lines.Count || to < 0 || to >= Lines.Count || from == to || !CanEditDocument)
         {
             return;
         }

@@ -148,7 +148,10 @@ public partial class MainWindow : Window
         }
     }
 
-    /// <summary>The ▾ of the save button: Speichern unter…, Kopie als neuer DCP, Als Vorlage speichern, Löschen….</summary>
+    /// <summary>
+    /// The ▾ of the save button: Speichern unter…, Kopie als neuer DCP, Als Vorlage speichern, Löschen…. Hidden while a
+    /// preset is open: it is renamed and deleted in the drawer.
+    /// </summary>
     private void ShowSaveMenu()
     {
         if (Vm is not { } vm)
@@ -189,7 +192,7 @@ public partial class MainWindow : Window
             vm.Drag = DragKind.Dcp;
             e.DragEffects = DragDropEffects.Copy;
         }
-        else if (paths.Any(vm.CanImportPath))
+        else if (vm.CanEditDocument && paths.Any(vm.CanImportPath))
         {
             vm.Drag = DragKind.Songs;
             e.DragEffects = DragDropEffects.Copy;

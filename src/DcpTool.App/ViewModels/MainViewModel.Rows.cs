@@ -47,7 +47,7 @@ public sealed partial class MainViewModel
 
     private async Task PasteRowsAsync(int index)
     {
-        if (IsBusy || _copiedLines.Count == 0)
+        if (IsBusy || _copiedLines.Count == 0 || !CanEditDocument)
         {
             return;
         }

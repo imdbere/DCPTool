@@ -36,6 +36,12 @@
     "red": {
       "300": "#FF8A80",
       "700": "#B42318"
+    },
+    "violet": {
+      "50": "#F5F3FF",
+      "300": "#C4B5FD",
+      "700": "#6D28D9",
+      "950": "#2A2140"
     }
   },
   "tokens": {
@@ -278,6 +284,18 @@
       "use": "Soft 2 px glow around a field being edited",
       "light": "blue-200",
       "dark": "blue-800"
+    },
+    "presetAccent": {
+      "group": "Preset",
+      "use": "An open preset: the text and line of its banner \"Vorlage: …\", its name in the drawer",
+      "light": "violet-700",
+      "dark": "violet-300"
+    },
+    "presetSoft": {
+      "group": "Preset",
+      "use": "An open preset: the banner's fill",
+      "light": "violet-50",
+      "dark": "violet-950"
     }
   },
   "effects": {
@@ -300,6 +318,11 @@
       "use": "Window dimmed behind the drop card",
       "light": "rgba(246, 248, 250, 0.9)",
       "dark": "rgba(15, 18, 23, 0.88)"
+    },
+    "dim": {
+      "use": "The songs of a preset in view mode, dimmed behind its two buttons; the songs stay readable",
+      "light": "rgba(230, 234, 238, 0.72)",
+      "dark": "rgba(15, 18, 23, 0.7)"
     }
   },
   "resolved": {
@@ -344,10 +367,13 @@
       "accentSoft": "#EEF3FD",
       "accentDrop": "#D8E3FB",
       "focusGlow": "#C2D3F9",
+      "presetAccent": "#6D28D9",
+      "presetSoft": "#F5F3FF",
       "shadowSm": "0 1px 2px rgba(20, 23, 29, 0.12)",
       "shadowPop": "0 10px 30px rgba(20, 23, 29, 0.16)",
       "shadowCard": "0 16px 40px rgba(20, 23, 29, 0.14)",
-      "overlay": "rgba(246, 248, 250, 0.9)"
+      "overlay": "rgba(246, 248, 250, 0.9)",
+      "dim": "rgba(230, 234, 238, 0.72)"
     },
     "dark": {
       "ground": "#0F1217",
@@ -390,10 +416,13 @@
       "accentSoft": "#1E2D49",
       "accentDrop": "#203665",
       "focusGlow": "#1C4AB0",
+      "presetAccent": "#C4B5FD",
+      "presetSoft": "#2A2140",
       "shadowSm": "0 1px 2px rgba(0, 0, 0, 0.45)",
       "shadowPop": "0 12px 32px rgba(0, 0, 0, 0.55)",
       "shadowCard": "0 16px 40px rgba(0, 0, 0, 0.5)",
-      "overlay": "rgba(15, 18, 23, 0.88)"
+      "overlay": "rgba(15, 18, 23, 0.88)",
+      "dim": "rgba(15, 18, 23, 0.7)"
     }
   },
   "exceptions": [
@@ -707,6 +736,20 @@
       "min": 3,
       "light": 7.9,
       "dark": 8.96
+    },
+    {
+      "fg": "presetAccent",
+      "bg": "presetSoft",
+      "min": 4.5,
+      "light": 6.49,
+      "dark": 8.17
+    },
+    {
+      "fg": "presetAccent",
+      "bg": "raised",
+      "min": 4.5,
+      "light": 7.12,
+      "dark": 6.89
     }
   ]
 }

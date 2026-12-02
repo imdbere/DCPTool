@@ -501,7 +501,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Neuer DCP.</value>
   </data>
   <data name="Status_NewFromPreset" xml:space="preserve">
-    <value>Neuer DCP aus der Vorlage „{0}“.</value>
+    <value>Neue Folge aus der Vorlage „{0}“.</value>
   </data>
   <data name="Status_NextEpisodeOf" xml:space="preserve">
     <value>Nächste Folge von {0}.</value>
@@ -743,9 +743,6 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
   <data name="Drawer_Settings" xml:space="preserve">
     <value>Einstellungen</value>
   </data>
-  <data name="Presets_Update" xml:space="preserve">
-    <value>Mit aktuellen Angaben aktualisieren</value>
-  </data>
   <data name="Presets_Rename" xml:space="preserve">
     <value>Umbenennen</value>
   </data>
@@ -759,7 +756,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Enter speichert, Esc bricht ab</value>
   </data>
   <data name="Presets_None" xml:space="preserve">
-    <value>Noch keine Vorlagen. + übernimmt die Angaben des offenen DCP für die nächsten Folgen.</value>
+    <value>Noch keine Vorlagen. + übernimmt die Angaben des offenen DCP für die nächsten Folgen. Ein Klick auf eine Vorlage zeigt sie; dort wird sie bearbeitet und neue Folgen werden aus ihr begonnen.</value>
   </data>
   <data name="Presets_NoLibrary" xml:space="preserve">
     <value>Wählen Sie einen Bibliotheksordner: Dort legt DCP Tool Ihre DCPs und Vorlagen ab.</value>
@@ -1175,9 +1172,6 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
   <data name="Status_NumberCopied" xml:space="preserve">
     <value>{0} kopiert.</value>
   </data>
-  <data name="Status_PresetUpdated" xml:space="preserve">
-    <value>Vorlage „{0}“ mit den aktuellen Angaben aktualisiert.</value>
-  </data>
   <data name="Status_TemplateReplaced" xml:space="preserve">
     <value>Allegato B verwendet jetzt das Formular {0}.</value>
   </data>
@@ -1402,5 +1396,35 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
   </data>
   <data name="Status_ExportedNotOpened" xml:space="preserve">
     <value>{0} exportiert, konnte aber nicht geöffnet werden. Gespeichert unter {1}</value>
+  </data>
+  <data name="Doc_NewUnsaved" xml:space="preserve">
+    <value>neu, nicht gespeichert</value>
+  </data>
+  <data name="Preset_Banner" xml:space="preserve">
+    <value>Vorlage: {0}</value>
+  </data>
+  <data name="Preset_Edit" xml:space="preserve">
+    <value>Bearbeiten</value>
+  </data>
+  <data name="Preset_Done" xml:space="preserve">
+    <value>Fertig</value>
+  </data>
+  <data name="Preset_NewEpisode" xml:space="preserve">
+    <value>Neue Folge</value>
+  </data>
+  <data name="Preset_EditLong" xml:space="preserve">
+    <value>Vorlage bearbeiten</value>
+  </data>
+  <data name="Preset_NewEpisodeLong" xml:space="preserve">
+    <value>Neue Folge aus dieser Vorlage</value>
+  </data>
+  <data name="Preset_ViewText" xml:space="preserve">
+    <value>Eine Vorlage enthält, womit jede Folge der Sendung beginnt: die Angaben zur Sendung und die Signets. Puntata, Data trasmissione und Durata gehören zur einzelnen Folge.</value>
+  </data>
+  <data name="Area_ExportPreset" xml:space="preserve">
+    <value>Eine Vorlage wird nicht hochgeladen oder exportiert</value>
+  </data>
+  <data name="Msg_PresetNoTimeline" xml:space="preserve">
+    <value>Eine Timeline gehört zu einer einzelnen Folge und wird deshalb nicht in eine Vorlage übernommen. Beginnen Sie eine neue Folge aus der Vorlage und fügen Sie die Timeline dort hinzu. Signets kommen als Audiodateien in die Vorlage.</value>
   </data>
 </root>

@@ -104,6 +104,13 @@ internal sealed class Harness : IDisposable
         return Vm;
     }
 
+    /// <summary>A new episode from the first preset of the drawer: a click on it, then "Neue Folge aus dieser Vorlage".</summary>
+    public static async Task StartFromPreset(MainViewModel vm)
+    {
+        await vm.OpenPresetCommand.ExecuteAsync(vm.Presets[0]);
+        await vm.NewEpisodeFromPresetCommand.ExecuteAsync(null);
+    }
+
     /// <summary>What the console of the export page says, one line per entry, without the times.</summary>
     public string Console => string.Join("\n", Vm.ConsoleLines.Select(l => $"{l.Level}: {l.Message}"));
 

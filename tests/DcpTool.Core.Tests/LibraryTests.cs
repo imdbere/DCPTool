@@ -277,6 +277,40 @@ public sealed class LibraryTests : IDisposable
         Assert.Equal(TimeSpan.Zero, saved.Durata);
     }
 
+    /// <summary>Milestone 2: a preset's lines are signature tunes, and every new episode starts with a copy of them.</summary>
+    [Fact]
+    public void ANewEpisodeStartsWithACopyOfThePresetsSongs()
+    {
+        var preset = Make("Kompass", 7, new DateOnly(2026, 5, 5));
+        preset.Lines[0].Origin = new LineOrigin { SourceId = "musicmedia", FilePath = @"C:\music\sigla.wav" };
+        preset.Durata = TimeSpan.FromMinutes(25);
+        var path = Path.Combine(_library.PresetsFolder, "Kompass.dcp");
+        Directory.CreateDirectory(_library.PresetsFolder);
+        DcpFile.Save(path, preset); // edited in the app, or an old preset that still has an episode's values
+
+        var fresh = DcpLibrary.CreateFromPreset(path);
+
+        Assert.Equal(["Song 1", "Song 2"], fresh.Lines.Select(l => l.Titolo));
+        Assert.Empty(fresh.Lines.Select(l => l.Id).Intersect(preset.Lines.Select(l => l.Id)));
+        Assert.All(fresh.Lines, l => Assert.Null(l.Origin));
+        Assert.Equal((null, null, TimeSpan.Zero), (fresh.Puntata, fresh.DataTrasmissione, fresh.Durata));
+        Assert.Equal("Kompass", fresh.Sendung);
+
+        // Made from a DCP with the +, a preset still starts without songs
+        Assert.Empty(DcpFile.Load(_library.SavePreset(Make("Musei", 3, new DateOnly(2026, 5, 5)), "Musei")).Dcp.Lines);
+    }
+
+    [Fact]
+    public void APresetIsAFileInThePresetsFolder()
+    {
+        Assert.True(_library.IsPreset(Path.Combine(_dir, "Presets", "Kompass.dcp")));
+        Assert.True(_library.IsPreset(Path.Combine(_dir, "presets", "old", "Kompass.dcp")));
+        Assert.False(_library.IsPreset(Path.Combine(_dir, "Kompass", "2026", "Kompass 12.dcp")));
+        Assert.False(_library.IsPreset(Path.Combine(_dir, "Presets DCP", "Kompass.dcp")));
+        Assert.False(_library.IsPreset(Path.Combine(_temp.Path + " other", "Presets", "Kompass.dcp")));
+        Assert.False(_library.IsPreset(null));
+    }
+
     [Fact]
     public void ADcpWithoutBroadcastDateGoesIntoTheCurrentYearWithoutDateInItsName()
     {

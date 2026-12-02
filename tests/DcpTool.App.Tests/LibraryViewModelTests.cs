@@ -105,7 +105,7 @@ public class LibraryViewModelTests
         await vm.InitializeAsync([]);
         await Ui.Until(() => vm.Presets.Count == 1 && vm.Recent.Count >= 3, "the library scan");
 
-        await vm.StartFromPresetCommand.ExecuteAsync(vm.Presets[0]);
+        await Harness.StartFromPreset(vm);
 
         Assert.Equal("13", vm.Header.Puntata);
         Assert.Equal("", vm.Header.DataTrasmissione); // entered by the user, the focus goes there

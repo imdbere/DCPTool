@@ -44,7 +44,7 @@ public sealed class MilestoneOneTests
         using var h = new Harness();
         var vm = await StartWithPreset(h);
 
-        await vm.StartFromPresetCommand.ExecuteAsync(vm.Presets[0]);
+        await Harness.StartFromPreset(vm);
 
         Assert.Equal(("", ""), (vm.Header.DataTrasmissione, vm.Header.Durata));
     });
@@ -56,12 +56,12 @@ public sealed class MilestoneOneTests
         h.WriteDcp(Episode(18), "library/Kompass/2026/Kompass 18.dcp");
         var vm = await StartWithPreset(h);
 
-        await vm.StartFromPresetCommand.ExecuteAsync(vm.Presets[0]);
+        await Harness.StartFromPreset(vm);
         Assert.Equal("19", vm.Header.Puntata);
         vm.Header.Sottotitolo = "changed"; // unsaved
 
         h.Dialogs.AnswerSave(SaveChoice.DontSave);
-        await vm.StartFromPresetCommand.ExecuteAsync(vm.Presets[0]);
+        await Harness.StartFromPreset(vm);
 
         Assert.Equal("19", vm.Header.Puntata);
     });
@@ -76,7 +76,7 @@ public sealed class MilestoneOneTests
         await Ui.Until(() => vm.Recent.Count >= 2, "the recent list");
 
         File.Delete(last); // in Explorer, without a scan since
-        await vm.StartFromPresetCommand.ExecuteAsync(vm.Presets[0]);
+        await Harness.StartFromPreset(vm);
 
         Assert.Equal("19", vm.Header.Puntata);
     });

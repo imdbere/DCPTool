@@ -501,7 +501,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Nuovo DCP.</value>
   </data>
   <data name="Status_NewFromPreset" xml:space="preserve">
-    <value>Nuovo DCP dal modello «{0}».</value>
+    <value>Nuova puntata dal modello «{0}».</value>
   </data>
   <data name="Status_NextEpisodeOf" xml:space="preserve">
     <value>Puntata successiva di {0}.</value>
@@ -743,9 +743,6 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
   <data name="Drawer_Settings" xml:space="preserve">
     <value>Impostazioni</value>
   </data>
-  <data name="Presets_Update" xml:space="preserve">
-    <value>Aggiorna con i dati attuali</value>
-  </data>
   <data name="Presets_Rename" xml:space="preserve">
     <value>Rinomina</value>
   </data>
@@ -759,7 +756,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Invio salva, Esc annulla</value>
   </data>
   <data name="Presets_None" xml:space="preserve">
-    <value>Ancora nessun modello. + conserva i dati del DCP aperto per le prossime puntate.</value>
+    <value>Ancora nessun modello. + conserva i dati del DCP aperto per le prossime puntate. Un clic su un modello lo mostra; lì si modifica e si iniziano nuove puntate.</value>
   </data>
   <data name="Presets_NoLibrary" xml:space="preserve">
     <value>Scegli una cartella per la libreria: DCP Tool vi conserva DCP e modelli.</value>
@@ -1175,9 +1172,6 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
   <data name="Status_NumberCopied" xml:space="preserve">
     <value>{0} copiato.</value>
   </data>
-  <data name="Status_PresetUpdated" xml:space="preserve">
-    <value>Modello «{0}» aggiornato con i dati attuali.</value>
-  </data>
   <data name="Status_TemplateReplaced" xml:space="preserve">
     <value>L'Allegato B usa ora il modulo {0}.</value>
   </data>
@@ -1402,5 +1396,35 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
   </data>
   <data name="Status_ExportedNotOpened" xml:space="preserve">
     <value>{0} esportato, ma non è stato possibile aprirlo. È salvato in {1}</value>
+  </data>
+  <data name="Doc_NewUnsaved" xml:space="preserve">
+    <value>nuovo, non salvato</value>
+  </data>
+  <data name="Preset_Banner" xml:space="preserve">
+    <value>Modello: {0}</value>
+  </data>
+  <data name="Preset_Edit" xml:space="preserve">
+    <value>Modifica</value>
+  </data>
+  <data name="Preset_Done" xml:space="preserve">
+    <value>Fine</value>
+  </data>
+  <data name="Preset_NewEpisode" xml:space="preserve">
+    <value>Nuova puntata</value>
+  </data>
+  <data name="Preset_EditLong" xml:space="preserve">
+    <value>Modifica modello</value>
+  </data>
+  <data name="Preset_NewEpisodeLong" xml:space="preserve">
+    <value>Nuova puntata da questo modello</value>
+  </data>
+  <data name="Preset_ViewText" xml:space="preserve">
+    <value>Un modello contiene ciò con cui inizia ogni puntata del programma: i dati del programma e le sigle. Puntata, Data trasmissione e Durata appartengono alla singola puntata.</value>
+  </data>
+  <data name="Area_ExportPreset" xml:space="preserve">
+    <value>Un modello non si carica né si esporta</value>
+  </data>
+  <data name="Msg_PresetNoTimeline" xml:space="preserve">
+    <value>Una timeline appartiene a una singola puntata e quindi non viene aggiunta a un modello. Iniziate una nuova puntata dal modello e aggiungete lì la timeline. Le sigle si aggiungono al modello come file audio.</value>
   </data>
 </root>

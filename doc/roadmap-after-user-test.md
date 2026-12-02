@@ -131,6 +131,24 @@ Design (from the card, with the details decided here):
 Done when: a test user opens a preset without creating anything, edits it, adds a sigla, makes two episodes from it
 and always knows which file is open.
 
+**Status (built on `rewrite/presets`, not yet tested by a user):** a preset is recognised by its path (a file in the
+library's `Presets` folder, `DcpLibrary.IsPreset`), also when it is dropped, passed on the command line or restored after
+a crash; view or edit is state of the view model, and unsaved preset edits come back in edit mode. View mode: the
+preset file itself, nothing created, songs dimmed (new token `Dcp.Dim`) behind the two buttons, all fields read-only,
+the normal leave prompt before it opens. A banner "Vorlage: <name>" (new tokens `Dcp.PresetAccent`, `Dcp.PresetSoft`,
+light and dark) with Bearbeiten / Fertig and Neue Folge. Edit mode: Puntata, Data trasmissione and Durata disabled and
+cleared on Speichern; no Speichern unter… (the ▾ next to Speichern is hidden for a preset); audio files add siglas, a
+timeline is refused with a message; the Export area is disabled and says that a preset is not uploaded or exported.
+"Fertig" and "Neue Folge" with unsaved edits ask Speichern / Nicht speichern / Abbrechen ("Nicht speichern" on Fertig
+shows the file again). `CreateFromPreset` copies the siglas with new Ids and without import origin and also drops an old
+preset's Puntata; the + next to the presets still makes a preset without songs. The open preset is highlighted in the
+drawer, presets never enter the recent list, ⋯ keeps Umbenennen and Löschen (the update command is gone), deleting the
+open preset closes it to an empty new DCP, renaming it keeps it open. Which file is open: next to "Programma" in the
+strip the file name with ` *` while unsaved, or "neu, nicht gespeichert", the same text as the title bar.
+Deviations: the timeline is refused after it was read (the import service has no "is a timeline" check, so a drop
+that mixes audio files and a timeline is refused as a whole); while a preset is only viewed, the Add area is disabled
+and Speichern is greyed out.
+
 ## Milestone 3: New document export and document information UX
 
 From the card "Documents v2" (template: `AP_SportZeit_pt.18_26.docx`, attached to the card; copy it into
