@@ -279,7 +279,7 @@ public partial class AbnahmeprotokollTests
             .ToDictionary(r => r.Elements<TableCell>().First().InnerText.Trim(), r => r.Elements<TableCell>().ElementAt(1).InnerText.Trim(), StringComparer.Ordinal);
     }
 
-    /// <summary>Another document (here Allegato B) or a file that is no Word document is refused: none of the labels.</summary>
+    /// <summary>Another document (here the music list) or a file that is no Word document is refused: none of the labels.</summary>
     [Fact]
     public void ADocumentThatIsNotAnAbnahmeprotokollIsRefused()
     {
@@ -321,9 +321,18 @@ public partial class AbnahmeprotokollTests
         }
     }
 
+    /// <summary>Reads a sample also while it is open in Word or LibreOffice, which keep it open for writing.</summary>
+    private static byte[] ReadShared(string path)
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var copy = new MemoryStream();
+        file.CopyTo(copy);
+        return copy.ToArray();
+    }
+
     private static void ComesOutTheSame(string path)
     {
-        var sample = Values(File.ReadAllBytes(path));
+        var sample = Values(ReadShared(path));
         var untertitel = UntertitelPattern().Match(sample["UNTERTITEL"]);
         var dauer = DauerPattern().Match(sample["DAUER"]);
         var jahr = untertitel.Groups["jahr"].Value;
@@ -373,7 +382,8 @@ public partial class AbnahmeprotokollTests
         var words = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var file in Directory.GetFiles(folder, "Abnahmeprotokoll*.docx"))
         {
-            using var sample = WordprocessingDocument.Open(file, false);
+            using var stream = new MemoryStream(ReadShared(file));
+            using var sample = WordprocessingDocument.Open(stream, false);
             var body = sample.MainDocumentPart!.Document!.Body!;
             foreach (var label in new[] { "TITEL", "TEXT", "REGIE", "PRODUKTION/JAHR", "SPRECHER", "REDAKTION" })
             {

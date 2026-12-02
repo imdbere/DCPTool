@@ -116,7 +116,7 @@ Schreibweise „Nome Cognome; Nome Cognome“ oder „Cognome, Nome; Cognome, No
     <value>Musikverlag. Die RAI nimmt nur Verlage an, die sie kennt; lassen Sie das Feld im Zweifel leer. Bei musicmedia und Artlist bleibt es leer.</value>
   </data>
   <data name="Info_FormOnly" xml:space="preserve">
-    <value>Wird nur auf das Word-Formular gedruckt, nicht zur RAI hochgeladen.</value>
+    <value>Wird nur auf die Musikliste gedruckt, nicht zur RAI hochgeladen.</value>
   </data>
   <data name="Info_Genere" xml:space="preserve">
     <value>Genere SIAE:
@@ -410,9 +410,6 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
   <data name="Settings_Company" xml:space="preserve">
     <value>Neue DCPs</value>
   </data>
-  <data name="Settings_DefaultResponsabile" xml:space="preserve">
-    <value>Standard-Responsabile RAI</value>
-  </data>
   <data name="Settings_DefaultRete" xml:space="preserve">
     <value>Standard-Rete</value>
   </data>
@@ -699,10 +696,10 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Dokumente</value>
   </data>
   <data name="Docs_DcpFormName" xml:space="preserve">
-    <value>Musikliste (Allegato B)</value>
+    <value>Musikliste</value>
   </data>
   <data name="Docs_DcpFormMeta" xml:space="preserve">
-    <value>Papierformular der RAI</value>
+    <value>RAI-Formular Allegato B</value>
   </data>
   <data name="Docs_ExportedAt" xml:space="preserve">
     <value>Exportiert {0} um {1}</value>
@@ -732,7 +729,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Felder für das Abnahmeprotokoll</value>
   </data>
   <data name="Docs_DcpFormFields" xml:space="preserve">
-    <value>Felder für das DCP-Formular</value>
+    <value>Felder für die Musikliste</value>
   </data>
   <data name="Docs_OwnTemplate" xml:space="preserve">
     <value>eigenes Formular</value>
@@ -1230,7 +1227,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>RAI-Feldnamen bleiben in allen Sprachen italienisch.</value>
   </data>
   <data name="Settings_CompanyHint" xml:space="preserve">
-    <value>Neue DCPs beginnen mit der hier angegebenen Sede, Rete und Responsabile. Fornitore, Compilatore und Legale rappresentante gehören zur Sendung: Sie stehen unter „Alle Felder“ bei den Feldern für das DCP-Formular.</value>
+    <value>Neue DCPs beginnen mit der hier angegebenen Sede und Rete. Responsabile RAI, Fornitore, Compilatore und Legale rappresentante gehören zur Sendung: Sie stehen unter „Alle Felder“ bei den Feldern für die Musikliste.</value>
   </data>
   <data name="Settings_Updates" xml:space="preserve">
     <value>Updates</value>
@@ -1338,7 +1335,7 @@ Platzhalter – noch zu bestätigen: wo genau sie zu finden sind.</value>
     <value>Willkommen bei DCP Tool</value>
   </data>
   <data name="Guide_Welcome_Lead" xml:space="preserve">
-    <value>Mit DCP Tool erstellen Sie den DCP einer Sendung: die Liste der Musik, die darin läuft. Ist er fertig, laden Sie ihn direkt zu RAI hoch oder exportieren ihn als Papierformular der RAI, dazu das Abnahmeprotokoll der Sendung.</value>
+    <value>Mit DCP Tool erstellen Sie den DCP einer Sendung: die Liste der Musik, die darin läuft. Ist er fertig, laden Sie ihn direkt zu RAI hoch oder exportieren ihn als Musikliste, dazu das Abnahmeprotokoll der Sendung.</value>
   </data>
   <data name="Guide_Welcome_Ways" xml:space="preserve">
     <value>Die meiste Arbeit nimmt Ihnen DCP Tool beim Hinzufügen der Songs ab. Die Kapitel links zeigen die Wege dazu, je nachdem, woher Ihre Musik kommt. Beginnen Sie mit dem, das zu Ihrer Arbeit passt:</value>

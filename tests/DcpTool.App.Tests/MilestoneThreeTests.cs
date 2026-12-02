@@ -13,7 +13,7 @@ using Xunit;
 namespace DcpTool.App.Tests;
 
 /// <summary>
-/// Milestone 3 of doc/roadmap-after-user-test.md: the Abnahmeprotokoll next to the DCP form, the documents' fields in the
+/// Milestone 3 of doc/roadmap-after-user-test.md: the Abnahmeprotokoll next to the music list, the documents' fields in the
 /// fold-out of the programme strip, "Konfigurieren", a template per document, and the company profile in the programme.
 /// </summary>
 public sealed class MilestoneThreeTests
@@ -77,7 +77,7 @@ public sealed class MilestoneThreeTests
             var texts = scroll.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Text is { Length: > 0 }).ToList();
             TextBlock Text(string text) => texts.First(t => t.Text == text);
 
-            // The general fields first, then the Abnahmeprotokoll's, then the DCP form's (which took the paper-form-only ones)
+            // The general fields first, then the Abnahmeprotokoll's, then the music list's (which took the paper-form-only ones)
             Assert.True(Top(Text("Matricola")) < Top(Text(Loc.Get("Docs_AbnahmeFields"))));
             Assert.True(Top(Text(Loc.Get("Docs_AbnahmeFields"))) < Top(Text("Regie")));
             Assert.True(Top(Text("Regie")) < Top(Text(Loc.Get("Docs_DcpFormFields"))));
@@ -180,10 +180,10 @@ public sealed class MilestoneThreeTests
         Assert.DoesNotContain(vm.DocumentSections.SelectMany(s => s.Fields), f => f.IsMarked);
         Assert.Equal((false, Loc.Get("Docs_Export"), null), (abnahme.NeedsConfiguration, abnahme.ActionText, abnahme.ActionTip));
 
-        var target = h.Dir.File("Kompass 12 Abnahmeprotokoll.docx");
+        var target = h.Dir.File("Kompass 12 Acceptance report.docx");
         h.Dialogs.AnswerPickSave(target);
         await vm.ExportDocumentCommand.ExecuteAsync(abnahme);
-        Assert.Equal(["PickSave: Kompass 12 Abnahmeprotokoll"], h.Dialogs.Asked);
+        Assert.Equal(["PickSave: Kompass 12 Acceptance report"], h.Dialogs.Asked);
         Assert.Equal("Karl Muster", Assert.Single(h.AbnahmeExporter.Exports).Dcp.DocumentFields["abnahme.sprecher"]);
         Assert.Equal([target], h.OpenedDocuments);
     });
@@ -204,7 +204,7 @@ public sealed class MilestoneThreeTests
             Ui.Flush();
             window.UpdateLayout();
 
-            // The fold-out scrolled down to the DCP form's section (the last one, so as far as it goes): its heading and
+            // The fold-out scrolled down to the music list's section (the last one, so as far as it goes): its heading and
             // its marked fields are in sight
             var scroll = window.GetVisualDescendants().OfType<ScrollViewer>().Single(s => s.Name == "FieldsScroll");
             Assert.True(scroll.Extent.Height > scroll.Viewport.Height, "the fold-out is taller than its room");
@@ -212,7 +212,7 @@ public sealed class MilestoneThreeTests
             var heading = scroll.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == Loc.Get("Docs_DcpFormFields"));
             Assert.InRange(heading.TranslatePoint(default, scroll)!.Value.Y, -1, scroll.Viewport.Height);
 
-            // The DCP form's three company fields, not the Abnahmeprotokoll's empty Regie: only that document was configured
+            // The music list's three company fields, not the Abnahmeprotokoll's empty Regie: only that document was configured
             var marked = scroll.GetVisualDescendants().OfType<TextBox>().Where(t => t.Classes.Contains("missing")).ToList();
             Assert.Equal(["Fornitore del Programma", "Compilatore", "Legale rappresentante"],
                 marked.Select(t => Avalonia.Automation.AutomationProperties.GetName(t)));
@@ -253,7 +253,8 @@ public sealed class MilestoneThreeTests
         await vm.ExportDocumentCommand.ExecuteAsync(Abnahme(vm));
         await vm.ExportDocumentCommand.ExecuteAsync(DcpForm(vm));
 
-        Assert.Equal(["PickSave: Kompass 12 Abnahmeprotokoll", "PickSave: Kompass 12 Allegato B"], h.Dialogs.Asked);
+        // The suggested file names carry the documents' names, in the UI language
+        Assert.Equal(["PickSave: Kompass 12 Abnahmeprotokoll", "PickSave: Kompass 12 Musikliste"], h.Dialogs.Asked);
         Assert.Equal([abnahme, form], h.OpenedDocuments);
         Assert.Single(h.AbnahmeExporter.Exports);
         Assert.Single(h.Exporter.Exports);
@@ -262,7 +263,7 @@ public sealed class MilestoneThreeTests
 
         // The template lacked a label: the console says which, and that it is not in the document
         Assert.Contains($"Warning: {Loc.Format("Docs_LabelsMissing", Abnahme(vm).Name, "„SPRECHER“")}", h.Console, StringComparison.Ordinal);
-    });
+    }, "de");
 
     [Fact]
     public Task MissingDcpDataStaysTheChecksToReport() => Ui.Run(async () =>
@@ -299,7 +300,7 @@ public sealed class MilestoneThreeTests
         Assert.Equal(Loc.Format("Status_TemplateReplaced", Abnahme(vm).Name, "Mein Abnahmeprotokoll.docx"), vm.StatusText);
         Assert.EndsWith(Loc.Get("Docs_OwnTemplate"), Abnahme(vm).Meta, StringComparison.Ordinal);
 
-        // Each export gets its own: the user's for the Abnahmeprotokoll, the built-in one for Allegato B
+        // Each export gets its own: the user's for the Abnahmeprotokoll, the built-in one for the music list
         h.Dialogs.AnswerPickSave(h.Dir.File("a.docx")).AnswerPickSave(h.Dir.File("b.docx"));
         await vm.ExportDocumentCommand.ExecuteAsync(Abnahme(vm));
         await vm.ExportDocumentCommand.ExecuteAsync(DcpForm(vm));

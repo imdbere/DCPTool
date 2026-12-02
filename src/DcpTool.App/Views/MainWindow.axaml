@@ -17,6 +17,12 @@
   </Window.KeyBindings>
 
   <Window.Styles>
+    <!-- A preset in view mode: its songs blurred a little behind the dim and the two buttons (never in edit mode or a DCP) -->
+    <Style Selector="v|SongsView.blurred">
+      <Setter Property="Effect">
+        <BlurEffect Radius="5" />
+      </Setter>
+    </Style>
     <!-- The Add area: a drop target, so its frame is dashed. Open step: accent soft fill and accent dashes. -->
     <Style Selector="Rectangle.addFrame">
       <Setter Property="Stroke" Value="{DynamicResource Dcp.Edge}" />
@@ -110,14 +116,14 @@
       <v:DrawerView Grid.Column="0" Width="256" IsVisible="{Binding ShowDrawer}" />
 
       <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto">
-        <!-- An open preset: its own strip at the top, in the preset accent, with what can be done with it -->
-        <Border Grid.Row="0" IsVisible="{Binding IsPreset}" Background="{DynamicResource Dcp.PresetSoft}"
-                BorderBrush="{DynamicResource Dcp.PresetAccent}" BorderThickness="0,0,0,2" Padding="16,6,16,6">
+        <!-- An open preset: its own strip at the top, in the accent, with what can be done with it -->
+        <Border Grid.Row="0" IsVisible="{Binding IsPreset}" Background="{DynamicResource Dcp.AccentSoft}"
+                BorderBrush="{DynamicResource Dcp.AccentLine}" BorderThickness="0,0,0,2" Padding="16,6,16,6">
           <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
             <c:LineIcon Width="18" Height="18" StrokeThickness="1.75" Data="{StaticResource Icon.File}"
-                        Foreground="{DynamicResource Dcp.PresetAccent}" VerticalAlignment="Center" />
+                        Foreground="{DynamicResource Dcp.AccentText}" VerticalAlignment="Center" />
             <TextBlock x:Name="PresetBanner" Grid.Column="1" Text="{Binding PresetBannerText}" FontSize="15" FontWeight="SemiBold"
-                       Foreground="{DynamicResource Dcp.PresetAccent}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                       Foreground="{DynamicResource Dcp.AccentText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
               <Button Classes="secondary" Padding="14,0" Content="{l:Tr Preset_Edit}" Command="{Binding EditPresetCommand}"
                       IsVisible="{Binding IsPresetView}" />
@@ -257,7 +263,7 @@
                 </StackPanel>
               </WrapPanel>
 
-              <!-- One section per document ("Felder für das Abnahmeprotokoll", "Felder für das DCP-Formular"): inputs, ticks,
+              <!-- One section per document ("Felder für das Abnahmeprotokoll", "Felder für die Musikliste"): inputs, ticks,
                    and read-only what the document takes from the DCP. "Konfigurieren" marks the empty required ones red -->
               <ItemsControl x:Name="DocumentSectionList" ItemsSource="{Binding DocumentSections}">
                 <ItemsControl.ItemsPanel>
@@ -306,11 +312,11 @@
 
         <!-- The middle: the songs (step 3), or the guide, the export page or the settings in their place -->
         <Panel Grid.Row="3">
-          <v:SongsView x:Name="Songs" IsVisible="{Binding IsSongsPage}" />
+          <v:SongsView x:Name="Songs" IsVisible="{Binding IsSongsPage}" Classes.blurred="{Binding ShowPresetOverlay}" />
           <v:GuideView IsVisible="{Binding IsGuidePage}" />
           <v:ExportView IsVisible="{Binding IsExportPage}" />
           <v:SettingsView IsVisible="{Binding IsSettingsPage}" />
-          <!-- A preset in view mode: its songs dimmed, and the two things to do with it -->
+          <!-- A preset in view mode: its songs dimmed and blurred, and the two things to do with it -->
           <Border x:Name="PresetOverlay" IsVisible="{Binding ShowPresetOverlay}" Background="{DynamicResource Dcp.Dim}" Padding="24">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="16" MaxWidth="520">
               <TextBlock Text="{l:Tr Preset_ViewText}" FontSize="14" TextWrapping="Wrap" TextAlignment="Center" />

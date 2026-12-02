@@ -74,7 +74,6 @@ public sealed partial class SettingsPageViewModel : ObservableObject
     [ObservableProperty] private string _languageNote = "";
     [ObservableProperty] private Sede? _defaultSede;
     [ObservableProperty] private CodeEntry? _defaultRete;
-    [ObservableProperty] private string _defaultResponsabileRai = "";
     [ObservableProperty] private CodeEntry? _genere;
     [ObservableProperty] private CodeEntry? _ruolo;
     [ObservableProperty] private CodeEntry? _tipo;
@@ -114,11 +113,11 @@ public sealed partial class SettingsPageViewModel : ObservableObject
                 option.IsSelected = AppTheme.Variant(option.Code) == theme;
             }
 
-            // Fornitore, Compilatore and Legale rappresentante belong to the programme now (the DCP form's fields in the
-            // fold-out); the values still in the settings only fill DCPs that have none (CompanyProfile.FillCompany)
+            // Responsabile RAI, Fornitore, Compilatore and Legale rappresentante belong to the programme now (the music
+            // list's fields in the fold-out); the company values still in the settings only fill DCPs that have none
+            // (CompanyProfile.FillCompany)
             DefaultSede = RaiCodeTables.FindSede(_settings.Company.DefaultSede) ?? NoSede;
             DefaultRete = RaiCodeTables.Find(Reti, _settings.Company.DefaultRete) ?? Reti[0];
-            DefaultResponsabileRai = _settings.Company.DefaultResponsabileRai;
             Genere = RaiCodeTables.Find(Generi, _settings.LineDefaults.GenereSiae) ?? Generi[0];
             Ruolo = RaiCodeTables.Find(Ruoli, _settings.LineDefaults.Ruolo) ?? Ruoli[0];
             Tipo = RaiCodeTables.Find(Tipi, _settings.LineDefaults.TipoGenerazione) ?? Tipi[0];
@@ -232,7 +231,6 @@ public sealed partial class SettingsPageViewModel : ObservableObject
 
     partial void OnDefaultSedeChanged(Sede? value) => Changed(() => _settings.Company.DefaultSede = value?.Code ?? "");
     partial void OnDefaultReteChanged(CodeEntry? value) => Changed(() => _settings.Company.DefaultRete = value?.Code ?? "TV1");
-    partial void OnDefaultResponsabileRaiChanged(string value) => Changed(() => _settings.Company.DefaultResponsabileRai = value.Trim());
     partial void OnGenereChanged(CodeEntry? value) => Changed(() => _settings.LineDefaults = _settings.LineDefaults with { GenereSiae = value?.Code ?? "ML" });
     partial void OnRuoloChanged(CodeEntry? value) => Changed(() => _settings.LineDefaults = _settings.LineDefaults with { Ruolo = value?.Code ?? "SF" });
     partial void OnTipoChanged(CodeEntry? value) => Changed(() => _settings.LineDefaults = _settings.LineDefaults with { TipoGenerazione = value?.Code ?? "9" });

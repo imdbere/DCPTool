@@ -546,7 +546,6 @@ public sealed partial class MainViewModel : ObservableObject
 
         StartNewDocument(_settings.Company.CreateDcp(), dirty: false, "Status_NewDcp");
         Page = AppPage.Songs;
-        IsStripExpanded = true;
     }
 
     /// <summary>Ctrl+O. Older DCPs are usually opened from Explorer: double-clicked or dropped onto the window.</summary>

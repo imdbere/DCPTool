@@ -116,7 +116,7 @@ Write &quot;Nome Cognome; Nome Cognome&quot; or &quot;Cognome, Nome; Cognome, No
     <value>Music publisher. RAI only accepts publishers it knows, so leave it empty when in doubt. Empty for musicmedia and Artlist.</value>
   </data>
   <data name="Info_FormOnly" xml:space="preserve">
-    <value>Only printed on the Word form, not uploaded to RAI.</value>
+    <value>Only printed on the music list, not uploaded to RAI.</value>
   </data>
   <data name="Info_Genere" xml:space="preserve">
     <value>Genere SIAE:
@@ -410,9 +410,6 @@ Placeholder – to be confirmed: where exactly to find them.</value>
   <data name="Settings_Company" xml:space="preserve">
     <value>New DCPs</value>
   </data>
-  <data name="Settings_DefaultResponsabile" xml:space="preserve">
-    <value>Default Responsabile RAI</value>
-  </data>
   <data name="Settings_DefaultRete" xml:space="preserve">
     <value>Default Rete</value>
   </data>
@@ -699,10 +696,10 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Documents</value>
   </data>
   <data name="Docs_DcpFormName" xml:space="preserve">
-    <value>Music list (Allegato B)</value>
+    <value>Music list</value>
   </data>
   <data name="Docs_DcpFormMeta" xml:space="preserve">
-    <value>RAI's paper form</value>
+    <value>RAI's form Allegato B</value>
   </data>
   <data name="Docs_ExportedAt" xml:space="preserve">
     <value>Exported {0} at {1}</value>
@@ -723,16 +720,16 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Export</value>
   </data>
   <data name="Docs_AbnahmeName" xml:space="preserve">
-    <value>Abnahmeprotokoll (acceptance record)</value>
+    <value>Acceptance report</value>
   </data>
   <data name="Docs_AbnahmeMeta" xml:space="preserve">
     <value>RAI Südtirol's record of the programme's acceptance</value>
   </data>
   <data name="Docs_AbnahmeFields" xml:space="preserve">
-    <value>Fields for the Abnahmeprotokoll</value>
+    <value>Fields for the acceptance report</value>
   </data>
   <data name="Docs_DcpFormFields" xml:space="preserve">
-    <value>Fields for the DCP form</value>
+    <value>Fields for the music list</value>
   </data>
   <data name="Docs_OwnTemplate" xml:space="preserve">
     <value>own form file</value>
@@ -753,7 +750,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Untertitel before “pt.”</value>
   </data>
   <data name="Info_AbnahmeTitel" xml:space="preserve">
-    <value>The title in the Abnahmeprotokoll. Leave it empty to use the Titolo italiano.</value>
+    <value>The title in the acceptance report. Leave it empty to use the Titolo italiano.</value>
   </data>
   <data name="Info_UntertitelVor" xml:space="preserve">
     <value>Comes before “pt. Puntata/year” in the Untertitel, e.g. “Das Kinderfernsehen”. Leave it empty when nothing comes before it. Applies to every episode of the programme.</value>
@@ -1230,7 +1227,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>RAI's field names stay Italian in every language.</value>
   </data>
   <data name="Settings_CompanyHint" xml:space="preserve">
-    <value>New DCPs start with the Sede, Rete and Responsabile given here. Fornitore, Compilatore and Legale rappresentante belong to the programme: they are under “All fields”, in the fields for the DCP form.</value>
+    <value>New DCPs start with the Sede and Rete given here. Responsabile RAI, Fornitore, Compilatore and Legale rappresentante belong to the programme: they are under “All fields”, in the fields for the music list.</value>
   </data>
   <data name="Settings_Updates" xml:space="preserve">
     <value>Updates</value>
@@ -1338,7 +1335,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Welcome to DCP Tool</value>
   </data>
   <data name="Guide_Welcome_Lead" xml:space="preserve">
-    <value>DCP Tool makes the DCP of a programme: the list of the music it uses. When it is complete, you upload it straight to RAI or export it as RAI's paper form, along with the programme's Abnahmeprotokoll.</value>
+    <value>DCP Tool makes the DCP of a programme: the list of the music it uses. When it is complete, you upload it straight to RAI or export it as a music list, along with the programme's acceptance report.</value>
   </data>
   <data name="Guide_Welcome_Ways" xml:space="preserve">
     <value>Adding the songs is where DCP Tool saves you the most work. The chapters on the left show the ways to do it, depending on where your music comes from. Start with the one that fits your work:</value>

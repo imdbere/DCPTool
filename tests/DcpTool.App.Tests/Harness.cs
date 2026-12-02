@@ -48,7 +48,7 @@ internal sealed class Harness : IDisposable
     /// <summary>Created on first use, so a test can prepare files, the snapshot and the settings first.</summary>
     public MainViewModel Vm => _vm ??= Create();
 
-    /// <summary>The export of the DCP form (Allegato B); it fails the test unless <see cref="NoExport.Allowed"/>.</summary>
+    /// <summary>The export of the music list (Allegato B); it fails the test unless <see cref="NoExport.Allowed"/>.</summary>
     public NoExport Exporter { get; } = new(DocumentCatalog.DcpForm);
 
     /// <summary>The export of the Abnahmeprotokoll; it fails the test unless <see cref="NoExport.Allowed"/>.</summary>

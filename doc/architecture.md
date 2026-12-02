@@ -32,7 +32,7 @@ DCP Tool is a single-project WPF desktop app for Windows (`net6.0-windows`), abo
 | `App.xaml.cs` | Startup. Sets the UI culture, opens `MainWindow`, passes an optional `.dcp` path from the command line |
 | `MainWindow.xaml(.cs)` | The whole UI: menu, two auto-generated `DataGrid`s, progress bar, "+" button. Handles open/save, drag-drop, upload, export, login |
 | `Models/DCP.cs` | `Dcp` (programme header + `Lines`), `DcpLine`, `Autore`, `PaperDcpValueAttribute` |
-| `Models/DCPEnums.cs` | `GenereSiae`, `Ruolo`, `TipoGenerazione`, `ReteTrasmissione`, `Sede`, with numeric values from the RAI form and `[PaperDcpValue]` texts for the Word form |
+| `Models/DCPEnums.cs` | `GenereSiae`, `Ruolo`, `TipoGenerazione`, `ReteTrasmissione`, `Sede`, with numeric values from the RAI form and `[PaperDcpValue]` texts for the Word export (the music list) |
 | `Helpers/DcpLineImporter.cs` | Audio files (+ Artlist cue sheets) → `DcpLine`s. See [music-sources.md](music-sources.md) |
 | `Helpers/ArtlistCueSheetReader.cs` | Reads Artlist cue sheet `.xlsx` files without an Excel library |
 | `Helpers/DCPInterface.cs`, `DcpInterface.Helpers.cs` | HTTP client for the RAI intranet: VPN login, posting the DCP form. See [rai-dcp-upload.md](rai-dcp-upload.md) |

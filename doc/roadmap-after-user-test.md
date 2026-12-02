@@ -136,7 +136,7 @@ library's `Presets` folder, `DcpLibrary.IsPreset`), also when it is dropped, pas
 a crash; view or edit is state of the view model, and unsaved preset edits come back in edit mode. View mode: the
 preset file itself, nothing created, songs dimmed (new token `Dcp.Dim`) behind the two buttons, all fields read-only,
 the normal leave prompt before it opens. A banner "Vorlage: <name>" (new tokens `Dcp.PresetAccent`, `Dcp.PresetSoft`,
-light and dark) with Bearbeiten / Fertig and Neue Folge. Edit mode: Puntata, Data trasmissione and Durata disabled and
+light and dark; replaced by the app's blue accent after the user's check) with Bearbeiten / Fertig and Neue Folge. Edit mode: Puntata, Data trasmissione and Durata disabled and
 cleared on Speichern; no Speichern unter… (the ▾ next to Speichern is hidden for a preset); audio files add siglas, a
 timeline is refused with a message; the Export area is disabled and says that a preset is not uploaded or exported.
 "Fertig" and "Neue Folge" with unsaved edits ask Speichern / Nicht speichern / Abbrechen ("Nicht speichern" on Fertig
@@ -154,10 +154,10 @@ and Speichern is greyed out.
 From the card "Documents v2" (template: `AP_SportZeit_pt.18_26.docx`, attached to the card; copy it into
 `TestingEquipment` first).
 
-- **Abnahmeprotokoll** as a second document next to the DCP form. Fields: Titel, Untertitel, Dauer, Text (who wrote it),
-  Regie, Produktion / Jahr, Trailer (was a trailer delivered as well), Sprecher, Originaltöne (left empty), Sendungen
-  (broadcast date), Redaktion, Pressetext (left empty), and at the bottom "Bozen, am <date of the export>". Filled by label
-  text like the DCP form, so the template can be replaced ("Vorlage ersetzen…").
+- **Abnahmeprotokoll** as a second document next to the music list (Musikliste, RAI's form Allegato B). Fields: Titel,
+  Untertitel, Dauer, Text (who wrote it), Regie, Produktion / Jahr, Trailer (was a trailer delivered as well), Sprecher,
+  Originaltöne (left empty), Sendungen (broadcast date), Redaktion, Pressetext (left empty), and at the bottom "Bozen, am
+  <date of the export>". Filled by label text like the music list, so the template can be replaced ("Vorlage ersetzen…").
 - **Where the information lives**, three scopes:
   - General (settings): only what is certain to be the same for every DCP. Today nothing qualifies; the company profile in
     the settings (Fornitore, Compilatore, Legale rappresentante) moves to the series, and its current values become the
@@ -168,10 +168,10 @@ From the card "Documents v2" (template: `AP_SportZeit_pt.18_26.docx`, attached t
     edit mode it can be filled, and then new episodes start with it.
 - **Model**: each document describes its fields (key, label, scope, required, or "comes from the DCP"); the values are kept
   in one dictionary per DCP in the `.dcp` file. A new document is a description plus a template, no new properties on
-  `Dcp`. The existing paper-form-only fields (Numero contratto, Data contratto, Responsabile RAI) move into the DCP form's
+  `Dcp`. The existing paper-form-only fields (Numero contratto, Data contratto, Responsabile RAI) move into the music list's
   section.
 - **UI**: the fields go into the fold-out of the programme strip ("Mehr Felder"): first the general DCP fields, then one
-  section per document under a small heading ("Felder für das Abnahmeprotokoll", "Felder für das DCP-Formular"). An
+  section per document under a small heading ("Felder für das Abnahmeprotokoll", "Felder für die Musikliste"). An
   accordion only once there are more documents.
 - **Export button per document**: when a required field of that document is empty, the button reads "Konfigurieren"
   and opens the fold-out at that document's section with the empty fields marked red.
@@ -189,17 +189,17 @@ Decisions and deviations:
   Produktion, Redaktion (series, required), Text and Sprecher (episode, required), Trailer (episode, a tick: "Ja"/"Nein").
   Derived and shown read-only: Untertitel ("Das Kinderfernsehen pt. 32/2026", Puntata in two digits), Dauer (15‘08“),
   Produktion / Jahr (three spaces as in the samples), Sendungen, and the export date after "Bozen, am".
-- The DCP form's fields stay typed properties of `Dcp`. The company profile moved to the series as typed properties too
+- The music list's fields stay typed properties of `Dcp`. The company profile moved to the series as typed properties too
   (`Dcp.Fornitore`, `Compilatore`, `LegaleRappresentante`): the RAI upload never used them, only the paper form, so the
   form data sent to RAI is unchanged. A DCP or preset without any of them takes the settings' values when it is loaded,
   without becoming unsaved; they are written with the next Speichern. The settings keep Sede, Rete and Responsabile.
-  Fornitore, Compilatore and Legale rappresentante are required for the DCP form.
+  Fornitore, Compilatore and Legale rappresentante are required for the music list.
 - `Dcp.CreateNextEpisode` and `SavePreset` keep series values only; `CreateFromPreset` keeps everything the preset has.
   Keys no description knows (from a newer version) count as episode values.
 - The validator stays the gate for both documents (Durata, Data trasmissione …); its line warnings are only reported
-  after the DCP form's export.
+  after the music list's export.
 - A user's template that lacks a label is exported anyway and the console names the missing labels (before, it was
-  refused); a template with none of the document's labels (or without Allegato B's music rows) is still refused.
+  refused); a template with none of the document's labels (or without the music list's music rows) is still refused.
 - Field labels of the forms (`Form_` keys) read the same in every language, like the RAI terms.
 - The fold-out scrolls when it is taller than half the window, so "Konfigurieren" can scroll to a section.
 
@@ -210,3 +210,29 @@ Decisions and deviations:
 | go over the tip texts | Content work for the team. Better after Milestones 2 and 3, which change the texts |
 | run swarm code review, cleanup and refactoring | Worth doing between Milestone 1 and 2, because Milestone 2 reshapes `MainViewModel.Library`. Not a milestone of its own |
 | research which music platforms clients use / support Epidemic Sound | No user asked for it in the session; needs research first |
+
+## After the user's check (2026-12-02)
+
+The user went through Milestones 1–3 in the app and confirmed that editing a preset, both exports (compared side by
+side with the hand-made originals) and "Konfigurieren" work. This round fixes what they found:
+
+- **One name per document**, used everywhere (export page, fold-out headings, messages, "Vorlage ersetzen…", settings,
+  guide, the suggested file name "<Titolo> <Puntata> <name>"): the Word document is the music list, not a "DCP form":
+  "Musikliste" / "Music list" / "Elenco musiche" (the template's own title, "Dichiarazione sulle opere dell'ingegno",
+  names the whole declaration, so "Elenco musiche" stays; the export page adds "Allegato B"), and "Abnahmeprotokoll" /
+  "Acceptance report" / "Verbale di accettazione". "DCP" stays the name of the cue sheet and of the RAI upload.
+- **No purple**: the banner of an open preset and its name in the drawer use the app's blue accent (`Dcp.AccentSoft`,
+  `Dcp.AccentLine`, `Dcp.AccentText`); `Dcp.PresetAccent` and `Dcp.PresetSoft` are gone.
+- **The fold-out closes** when a new DCP is created (plain, next episode, new episode from a preset, a copy) and when
+  a click opens a preset; opening an existing DCP (Recent, Öffnen, a drop) leaves it as it was.
+- **The music list fits on one page**: 8 music rows per form instead of the template's 10. The exporter trims the
+  template's rows (a user's template too; one with fewer gets copies of its last row), more lines repeat the form on
+  further pages as before, and the last page keeps only the rows it needs: max(8, lines) rows in all (11 lines: 8 + 3).
+  The RAI upload is unchanged.
+- **Preset view blurs the songs** (`BlurEffect`, radius 5) behind the dim; edit mode and DCPs are never blurred.
+- **No default Responsabile RAI** in the settings: it comes from the preset. An older settings file with
+  `defaultResponsabileRai` loads as before (unknown properties are skipped). Default Sede and Rete stay.
+
+Tabled: a signature on the music list (Notion backlog).
+
+Next: one more review, then the v2.0.0 launch.

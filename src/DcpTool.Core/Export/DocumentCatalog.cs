@@ -31,7 +31,6 @@ public static class DocumentCatalog
         DescriptionKey = "Docs_AbnahmeMeta",
         SectionKey = "Docs_AbnahmeFields",
         TemplateFileName = "abnahmeprotokoll.docx",
-        FileNameSuffix = "Abnahmeprotokoll",
         Fields =
         [
             new DocumentField
@@ -99,8 +98,8 @@ public static class DocumentCatalog
     };
 
     /// <summary>
-    /// RAI's paper form "Allegato B" (the music list). Its fields are typed properties of <see cref="Dcp"/>, read by
-    /// <c>DocxExporter</c>, which places them itself: the form's labels are more varied than one cell after another.
+    /// The music list (Musikliste): RAI's paper form "Allegato B". Its fields are typed properties of <see cref="Dcp"/>,
+    /// read by <c>DocxExporter</c>, which places them itself: the form's labels are more varied than one cell after another.
     /// </summary>
     public static DocumentDescriptor DcpForm { get; } = new()
     {
@@ -109,7 +108,6 @@ public static class DocumentCatalog
         DescriptionKey = "Docs_DcpFormMeta",
         SectionKey = "Docs_DcpFormFields",
         TemplateFileName = "allegato-b.docx",
-        FileNameSuffix = "Allegato B",
         Fields =
         [
             new DocumentField

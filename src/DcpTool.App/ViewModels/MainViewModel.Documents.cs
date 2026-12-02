@@ -100,7 +100,7 @@ public sealed partial class MainViewModel
 
         var exporter = doc.Exporter;
         var folder = FilePath is { } current ? Path.GetDirectoryName(current) : _settings.LastDocumentFolder;
-        var path = await _dialogs.PickSave(Loc.Get("Docs_Export"), Sanitize(name + " " + doc.Document.FileNameSuffix), exporter.FileExtension,
+        var path = await _dialogs.PickSave(Loc.Get("Docs_Export"), Sanitize(name + " " + doc.Name), exporter.FileExtension,
             Loc.Get("Picker_WordDocument"), folder);
         if (path is null)
         {
@@ -125,7 +125,7 @@ public sealed partial class MainViewModel
             SetStatus(OpenDocument(path) ? "Status_Exported" : "Status_ExportedNotOpened", Path.GetFileName(path), path);
             ReportMissingLabels(doc, result);
 
-            // The check's warnings are about the music list, so they go with the DCP form; those the console lists
+            // The check's warnings are about the songs, so they go with the music list; those the console lists
             // already (from the check) are not repeated
             if (doc.Document.Id == DocumentCatalog.DcpFormId)
             {

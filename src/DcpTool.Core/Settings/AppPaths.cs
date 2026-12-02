@@ -33,7 +33,7 @@ public sealed class AppPaths
 
     /// <summary>
     /// The user's replacements for the built-in Word templates, one file per document under its
-    /// <c>DocumentDescriptor.TemplateFileName</c> (Allegato B: <c>allegato-b.docx</c>); a document without one uses the built-in template.
+    /// <c>DocumentDescriptor.TemplateFileName</c> (the music list: <c>allegato-b.docx</c>); a document without one uses the built-in template.
     /// </summary>
     public string TemplatesFolder => Path.Combine(Root, "templates");
 

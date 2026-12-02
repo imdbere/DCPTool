@@ -100,20 +100,28 @@ public partial class DocxExporterTests
         return doc.MainDocumentPart!.Document!.Body!.Elements<Table>().Select(t => (Table)t.CloneNode(true)).ToList();
     }
 
-    /// <summary>The 10 music rows of one page (cells 0..8).</summary>
+    /// <summary>The index of the first music row (below the "N. progr." header) and the number of music rows of a form.</summary>
+    private static (int First, int Count) MusicRange(Table t)
+    {
+        var rows = t.Elements<TableRow>().ToList();
+        var first = rows.FindIndex(r => r.Descendants<TableCell>().Any(c => Norm(c.InnerText).StartsWith("N. progr.", StringComparison.Ordinal))) + 1;
+        return (first, rows.Skip(first).TakeWhile(r => r.Descendants<TableCell>().Count() >= 9).Count());
+    }
+
+    /// <summary>The music rows of one page (cells 0..8).</summary>
     private static List<List<string>> MusicRows(Table t)
     {
-        var rows = RowsOf(t);
-        var header = rows.FindIndex(r => r[0].StartsWith("N. progr.", StringComparison.Ordinal));
-        return rows.Skip(header + 1).Take(10).ToList();
+        var (first, count) = MusicRange(t);
+        return RowsOf(t).Skip(first).Take(count).ToList();
     }
 
     [Theory]
     [InlineData(0, 1)]
     [InlineData(3, 1)]
-    [InlineData(10, 1)]
+    [InlineData(8, 1)]
+    [InlineData(9, 2)]
     [InlineData(11, 2)]
-    [InlineData(25, 3)]
+    [InlineData(25, 4)]
     public void PagesNumberingAndEveryTitleExactlyOnce(int lines, int pages)
     {
         var dcp = MakeDcp(lines);
@@ -122,18 +130,21 @@ public partial class DocxExporterTests
         Assert.Equal(pages, tables.Count);
 
         var titles = new List<string>();
+        var number = 0;
         for (var p = 0; p < tables.Count; p++)
         {
             var rows = RowsOf(tables[p]);
             Assert.Equal((p + 1).ToString(CultureInfo.InvariantCulture), rows[1][3]); // Num. Pag.
             var music = MusicRows(tables[p]);
-            Assert.Equal(10, music.Count);
-            for (var i = 0; i < 10; i++)
+
+            // Eight rows a page; the last page only those it needs
+            Assert.Equal(p < pages - 1 ? 8 : Math.Max(8, lines) - (8 * p), music.Count);
+            foreach (var row in music)
             {
-                Assert.Equal((p * 10 + i + 1).ToString(CultureInfo.InvariantCulture), music[i][0]);
-                if (music[i][3].Length > 0)
+                Assert.Equal((++number).ToString(CultureInfo.InvariantCulture), row[0]);
+                if (row[3].Length > 0)
                 {
-                    titles.Add(music[i][3]);
+                    titles.Add(row[3]);
                 }
             }
         }
@@ -141,11 +152,117 @@ public partial class DocxExporterTests
         Assert.Equal(dcp.Lines.Select(l => l.Titolo), titles);
     }
 
+    /// <summary>
+    /// The music list fits on one page: eight music rows unless there are more lines, then one row per line. Only the
+    /// music rows change: everything else of the template (the rows above and below them, the title paragraphs, the
+    /// page set-up) stays as it is.
+    /// </summary>
+    [Theory]
+    [InlineData(3, 8)]
+    [InlineData(8, 8)]
+    [InlineData(11, 11)]
+    public void MaxOfEightAndTheLinesMusicRowsAndTheRestUnchanged(int lines, int musicRows)
+    {
+        var bytes = Export(MakeDcp(lines));
+        var tables = Tables(bytes);
+        Assert.Equal(musicRows, tables.Sum(t => MusicRows(t).Count));
+        Assert.Equal(MakeDcp(lines).Lines.Select(l => l.Titolo), tables.SelectMany(MusicRows).Select(r => r[3]).Where(t => t.Length > 0));
+
+        using var template = WordprocessingDocument.Open(new MemoryStream(BuiltInTemplate()), false);
+        var templateBody = template.MainDocumentPart!.Document!.Body!;
+        var form = templateBody.Elements<Table>().Single();
+        var (first, count) = MusicRange(form);
+        Assert.Equal(10, count);
+        var templateRows = form.Elements<TableRow>().ToList();
+
+        using var doc = WordprocessingDocument.Open(new MemoryStream(bytes), false);
+        var body = doc.MainDocumentPart!.Document!.Body!;
+
+        // The title paragraphs (one copy per page), the paragraph after the last form and the page set-up
+        var intro = templateBody.Elements<Paragraph>().TakeWhile(p => p.NextSibling<Table>() is not null).Select(p => p.InnerText).ToList();
+        var after = templateBody.Elements<Paragraph>().Skip(intro.Count).Select(p => p.InnerText);
+        Assert.Equal(Enumerable.Repeat(intro, tables.Count).SelectMany(p => p).Concat(after), body.Elements<Paragraph>().Select(p => p.InnerText));
+        Assert.Equal(templateBody.Elements<SectionProperties>().Single().OuterXml, body.Elements<SectionProperties>().Single().OuterXml);
+
+        foreach (var table in body.Elements<Table>())
+        {
+            Assert.Equal(form.GetFirstChild<TableProperties>()!.OuterXml, table.GetFirstChild<TableProperties>()!.OuterXml);
+            Assert.Equal(form.GetFirstChild<TableGrid>()!.OuterXml, table.GetFirstChild<TableGrid>()!.OuterXml);
+
+            // The rows other than the music rows: the same, in the same order, with the template's labels where they had one
+            var (at, n) = MusicRange(table);
+            Assert.Equal(first, at);
+            var rows = table.Elements<TableRow>().ToList();
+            var others = rows.Take(at).Concat(rows.Skip(at + n)).ToList();
+            var templateOthers = templateRows.Take(first).Concat(templateRows.Skip(first + count)).ToList();
+            Assert.Equal(templateOthers.Count, others.Count);
+            for (var r = 0; r < others.Count; r++)
+            {
+                Assert.Equal(templateOthers[r].TableRowProperties?.OuterXml, others[r].TableRowProperties?.OuterXml);
+                var cells = others[r].Descendants<TableCell>().ToList();
+                var templateCells = templateOthers[r].Descendants<TableCell>().ToList();
+                Assert.Equal(templateCells.Count, cells.Count);
+                for (var c = 0; c < cells.Count; c++)
+                {
+                    if (CellText(templateCells[c]).Trim().Length > 1)
+                    {
+                        Assert.Equal(CellText(templateCells[c]), CellText(cells[c]));
+                    }
+                }
+            }
+
+            // The music rows look like the template's
+            foreach (var row in rows.Skip(at).Take(n))
+            {
+                Assert.Equal(templateRows[first + 1].TableRowProperties!.OuterXml, row.TableRowProperties!.OuterXml.Replace("495", "465", StringComparison.Ordinal));
+            }
+        }
+    }
+
+    /// <summary>
+    /// A replaced template is trimmed and extended the same way: one with more empty music rows than fit on a page, or
+    /// with fewer than eight.
+    /// </summary>
+    [Theory]
+    [InlineData(14, 3, 8)]
+    [InlineData(14, 11, 11)]
+    [InlineData(5, 3, 8)]
+    [InlineData(5, 11, 11)]
+    public void AReplacedTemplateWithMoreOrFewerMusicRowsIsTrimmedTheSameWay(int templateRows, int lines, int musicRows)
+    {
+        using var template = ChangedTemplate(table =>
+        {
+            var (first, count) = MusicRange(table);
+            var rows = table.Elements<TableRow>().ToList();
+            for (var i = count; i < templateRows; i++)
+            {
+                rows[first + count - 1].InsertAfterSelf((TableRow)rows[first].CloneNode(true));
+            }
+
+            foreach (var row in rows.Skip(first + templateRows).Take(count - templateRows))
+            {
+                row.Remove();
+            }
+        });
+        Assert.Equal(templateRows, MusicRange(Tables(template.ToArray())[0]).Count);
+        template.Position = 0;
+        using var output = new MemoryStream();
+
+        Assert.Empty(new DocxExporter().Export(MakeDcp(lines), output, template).MissingLabels);
+
+        var tables = Tables(output.ToArray());
+        Assert.Equal(musicRows, tables.Sum(t => MusicRows(t).Count));
+        Assert.All(tables, t => Assert.InRange(MusicRows(t).Count, 1, 8));
+        Assert.Equal(Enumerable.Range(1, musicRows).Select(i => i.ToString(CultureInfo.InvariantCulture)), tables.SelectMany(MusicRows).Select(r => r[0]));
+        Assert.Equal(MakeDcp(lines).Lines.Select(l => l.Titolo), tables.SelectMany(MusicRows).Select(r => r[3]).Where(t => t.Length > 0));
+        Assert.Equal("Brigitte Rossi", After(RowsOf(tables[^1]), "Responsabile Rai"));
+    }
+
     [Fact]
     public void EveryPageRepeatsTheHeader()
     {
         var tables = Tables(Export(MakeDcp(25)));
-        Assert.Equal(3, tables.Count);
+        Assert.Equal(4, tables.Count);
         foreach (var rows in tables.Select(RowsOf))
         {
             Assert.Equal(("Müller Produktionen GmbH", "05.01.2026"), (rows[1][0], rows[1][2]));
@@ -164,11 +281,12 @@ public partial class DocxExporterTests
         var body = doc.MainDocumentPart!.Document!.Body!;
 
         var breaks = body.Elements<Paragraph>().Count(p => p.ParagraphProperties?.PageBreakBefore is not null);
-        Assert.Equal(2, breaks);
+        Assert.Equal(3, breaks);
 
         var sdtIds = body.Descendants<SdtId>().Select(i => i.Val!.Value).ToList();
         Assert.Equal(sdtIds.Count, sdtIds.Distinct().Count());
-        var paraIds = body.Descendants<Paragraph>().Select(p => p.ParagraphId?.Value).Where(v => v != null).ToList();
+        var paraIds = body.Descendants<Paragraph>().Select(p => p.ParagraphId?.Value)
+            .Concat(body.Descendants<TableRow>().Select(r => r.ParagraphId?.Value)).Where(v => v != null).ToList();
         Assert.Equal(paraIds.Count, paraIds.Distinct().Count());
     }
 
@@ -446,15 +564,15 @@ public partial class DocxExporterTests
 
         Assert.Equal(["Uorg"], result.MissingLabels);
         var tables = Tables(output.ToArray());
-        Assert.Equal(3, tables.Count);
+        Assert.Equal(4, tables.Count);
         var rows = RowsOf(tables[0]);
         Assert.Equal("996851", After(rows, "Matricola"));
         Assert.Equal("Pensieri sul silenzio", After(rows, "Titolo italiano"));
-        Assert.Equal("Täg Ölé 021", MusicRows(tables[2])[0][3]);
+        Assert.Equal("Täg Ölé 025", MusicRows(tables[3])[0][3]);
         Assert.DoesNotContain("9016", string.Concat(rows.SelectMany(r => r)), StringComparison.Ordinal);
     }
 
-    /// <summary>A template without the music rows is no Allegato B: refused, naming what it lacks.</summary>
+    /// <summary>A template without the music rows is no music list (Allegato B): refused, naming what it lacks.</summary>
     [Fact]
     public void ATemplateWithoutMusicRowsIsRefused()
     {

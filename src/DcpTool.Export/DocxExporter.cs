@@ -9,14 +9,18 @@ using DocumentFormat.OpenXml.Wordprocessing;
 namespace DcpTool.Export;
 
 /// <summary>
-/// Fills the paper form "Allegato B, MOD. 2017" (an embedded Word template, <see cref="DocumentCatalog.DcpForm"/>). Cells
-/// are found by the text of their label, so a reworked template keeps working as long as the labels stay; a label it
-/// lacks leaves that value out and is reported, only the music rows are indispensable. The form has room for ten music
-/// lines: more lines repeat the whole form on further pages.
+/// Fills the music list (Musikliste): RAI's paper form "Allegato B, MOD. 2017", an embedded Word template
+/// (<see cref="DocumentCatalog.DcpForm"/>). Cells are found by the text of their label, so a reworked template keeps
+/// working as long as the labels stay; a label it lacks leaves that value out and is reported, only the music rows are
+/// indispensable. A form has <see cref="RowsPerPage"/> music rows, so it fits on one page: the template's rows are
+/// trimmed to that number (or repeated up to it), more lines repeat the whole form on further pages, and the last page
+/// keeps only the rows it needs. The document has max(8, lines) music rows in all.
 /// </summary>
 public sealed class DocxExporter : IDocumentExporter
 {
-    private const int LinesPerPage = 10;
+    /// <summary>Music rows of one form; more would push the form onto a second page.</summary>
+    internal const int RowsPerPage = 8;
+
     private const string TemplateResource = "DcpTool.Export.dcp-template.docx";
 
     public DocumentDescriptor Document => DocumentCatalog.DcpForm;
@@ -50,8 +54,11 @@ public sealed class DocxExporter : IDocumentExporter
             throw new ExportException("The Word template has no title paragraphs.");
         }
 
-        var pageCount = Math.Max(1, (dcp.Lines.Count + LinesPerPage - 1) / LinesPerPage);
         var usedSdtIds = body.Descendants<SdtId>().Where(i => i.Val is not null).Select(i => i.Val!.Value).ToHashSet();
+        SetMusicRowCount(table, RowsPerPage);
+
+        var rowCount = Math.Max(RowsPerPage, dcp.Lines.Count);
+        var pageCount = (rowCount + RowsPerPage - 1) / RowsPerPage;
         var pages = new List<Table> { table };
         OpenXmlElement last = table;
         for (var page = 1; page < pageCount; page++)
@@ -72,11 +79,48 @@ public sealed class DocxExporter : IDocumentExporter
             pages.Add(pageTable);
         }
 
+        // The last page keeps only the rows it needs: no empty rows beyond the eighth
+        SetMusicRowCount(pages[^1], rowCount - (RowsPerPage * (pageCount - 1)));
+
         for (var i = 0; i < pages.Count; i++)
         {
             var form = new FormTable(pages[i]);
-            FillPage(form, dcp, i + 1, dcp.Lines.Skip(i * LinesPerPage).Take(LinesPerPage).ToList());
+            var first = i * RowsPerPage;
+            FillPage(form, dcp, i + 1, first, dcp.Lines.Skip(first).Take(RowsPerPage).ToList());
             missing.AddRange(form.Missing);
+        }
+    }
+
+    /// <summary>
+    /// The music rows of the form: the rows right below the "N. progr." header with a cell for every column. Throws
+    /// <see cref="ExportException"/> when there are none.
+    /// </summary>
+    private static List<TableRow> MusicRows(FormTable form)
+    {
+        var rows = form.Rows.Skip(form.FindRow("N. progr.", LabelMatch.StartsWith) + 1)
+            .TakeWhile(r => FormTable.CellsOf(r).Count >= 9)
+            .ToList();
+        return rows.Count > 0 ? rows : throw new ExportException("The Word template has no music rows with 9 cells below \"N. progr.\".");
+    }
+
+    /// <summary>
+    /// Leaves the form with <paramref name="count"/> music rows: surplus rows are removed from the end (a template, the
+    /// built-in one or the user's, may have more empty rows than fit on a page), missing ones are copies of the last.
+    /// </summary>
+    private static void SetMusicRowCount(Table table, int count)
+    {
+        var rows = MusicRows(new FormTable(table));
+        foreach (var surplus in rows.Skip(count))
+        {
+            surplus.Remove();
+        }
+
+        while (rows.Count < count)
+        {
+            var copy = (TableRow)rows[^1].CloneNode(true);
+            rows[^1].InsertAfterSelf(copy);
+            ClearIds(copy);
+            rows.Add(copy);
         }
     }
 
@@ -85,18 +129,7 @@ public sealed class DocxExporter : IDocumentExporter
     {
         foreach (var root in roots)
         {
-            var paragraphs = root.Descendants<Paragraph>().ToList();
-            if (root is Paragraph self)
-            {
-                paragraphs.Add(self);
-            }
-
-            foreach (var p in paragraphs)
-            {
-                p.ParagraphId = null;
-                p.TextId = null;
-            }
-
+            ClearIds(root);
             foreach (var id in root.Descendants<SdtId>())
             {
                 int next;
@@ -111,7 +144,24 @@ public sealed class DocxExporter : IDocumentExporter
         }
     }
 
-    private static void FillPage(FormTable form, Dcp dcp, int pageNumber, List<DcpLine> lines)
+    // Paragraphs and table rows both carry a w14:paraId; a copy drops them, Word gives new ones.
+    private static void ClearIds(OpenXmlElement root)
+    {
+        foreach (var p in root.Descendants<Paragraph>().Append(root as Paragraph).OfType<Paragraph>())
+        {
+            p.ParagraphId = null;
+            p.TextId = null;
+        }
+
+        foreach (var r in root.Descendants<TableRow>().Append(root as TableRow).OfType<TableRow>())
+        {
+            r.ParagraphId = null;
+            r.TextId = null;
+        }
+    }
+
+    /// <param name="first">The index of the page's first line in the DCP.</param>
+    private static void FillPage(FormTable form, Dcp dcp, int pageNumber, int first, List<DcpLine> lines)
     {
         var inv = CultureInfo.InvariantCulture;
         var puntata = dcp.Puntata?.ToString(inv) ?? "";
@@ -142,18 +192,10 @@ public sealed class DocxExporter : IDocumentExporter
         form.SetCheckbox("Opere musicali", dcp.Lines.Count > 0);
         form.SetCheckbox("Nessuna opera dell", dcp.Lines.Count == 0);
 
-        var firstRow = form.FindRow("N. progr.", LabelMatch.StartsWith) + 1;
-        var first = (pageNumber - 1) * LinesPerPage;
-        for (var i = 0; i < LinesPerPage; i++)
+        var musicRows = MusicRows(form);
+        for (var i = 0; i < musicRows.Count; i++)
         {
-            var row = form.Rows.ElementAtOrDefault(firstRow + i)
-                      ?? throw new ExportException("The Word template has fewer than 10 music rows.");
-            var cells = FormTable.CellsOf(row);
-            if (cells.Count < 9)
-            {
-                throw new ExportException("A music row of the Word template has fewer than 9 cells.");
-            }
-
+            var cells = FormTable.CellsOf(musicRows[i]);
             FormTable.Write(cells[0], (first + i + 1).ToString(inv));
             var line = i < lines.Count ? lines[i] : null;
             string[] values = line is null

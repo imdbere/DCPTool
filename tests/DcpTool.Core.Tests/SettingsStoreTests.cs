@@ -120,11 +120,33 @@ public sealed class SettingsStoreTests : IDisposable
         Assert.Equal(Path.GetFullPath("relative.dcp"), settings.RecentFiles[0]);
     }
 
+    /// <summary>A new DCP takes Sede and Rete from the settings; the Responsabile RAI belongs to the programme (the preset).</summary>
     [Fact]
     public void ANewDcpHasTheProfileDefaultsAndNoBroadcastDateOrDurata()
     {
-        var dcp = new CompanyProfile { DefaultSede = "BZ/14", DefaultRete = " ", DefaultResponsabileRai = "Maria" }.CreateDcp();
-        Assert.Equal(("BZ/14", "TV1", "Maria", null, TimeSpan.Zero), (dcp.Sede, dcp.Rete, dcp.ResponsabileRai, dcp.DataTrasmissione, dcp.Durata));
+        var dcp = new CompanyProfile { DefaultSede = "BZ/14", DefaultRete = " " }.CreateDcp();
+        Assert.Equal(("BZ/14", "TV1", "", null, TimeSpan.Zero), (dcp.Sede, dcp.Rete, dcp.ResponsabileRai, dcp.DataTrasmissione, dcp.Durata));
+    }
+
+    /// <summary>
+    /// The settings no longer have a default Responsabile RAI. A settings file written before still has one: it loads
+    /// without an error, the rest of the company profile comes back, and the next save leaves it out.
+    /// </summary>
+    [Fact]
+    public void AnOldDefaultResponsabileRaiIsIgnored()
+    {
+        Directory.CreateDirectory(_paths.Root);
+        File.WriteAllText(_paths.SettingsFile,
+            """{ "company": { "defaultSede": "BZ/14", "defaultRete": "TV4", "defaultResponsabileRai": "Maria" }, "raiUsername": "user" }""");
+
+        var settings = _store.Load();
+
+        Assert.Equal(("BZ/14", "TV4", "user"), (settings.Company.DefaultSede, settings.Company.DefaultRete, settings.RaiUsername));
+        Assert.False(File.Exists(_paths.SettingsFile + ".broken"));
+        Assert.Equal("", settings.Company.CreateDcp().ResponsabileRai);
+
+        _store.Save(settings);
+        Assert.DoesNotContain("Maria", File.ReadAllText(_paths.SettingsFile), StringComparison.Ordinal);
     }
 
     // ---------------------------------------------------------------- the login of DCP Tool 0.x

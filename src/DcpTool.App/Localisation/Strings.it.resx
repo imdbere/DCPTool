@@ -116,7 +116,7 @@ Scrivere «Nome Cognome; Nome Cognome» oppure «Cognome, Nome; Cognome, Nome».
     <value>Editore musicale. La RAI accetta solo editori che conosce: nel dubbio lasciare vuoto. Vuoto per musicmedia e Artlist.</value>
   </data>
   <data name="Info_FormOnly" xml:space="preserve">
-    <value>Viene solo stampato sul modulo Word, non caricato in RAI.</value>
+    <value>Viene solo stampato sull'elenco musiche, non caricato in RAI.</value>
   </data>
   <data name="Info_Genere" xml:space="preserve">
     <value>Genere SIAE:
@@ -410,9 +410,6 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
   <data name="Settings_Company" xml:space="preserve">
     <value>Nuovi DCP</value>
   </data>
-  <data name="Settings_DefaultResponsabile" xml:space="preserve">
-    <value>Responsabile RAI predefinito</value>
-  </data>
   <data name="Settings_DefaultRete" xml:space="preserve">
     <value>Rete predefinita</value>
   </data>
@@ -699,10 +696,10 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Documenti</value>
   </data>
   <data name="Docs_DcpFormName" xml:space="preserve">
-    <value>Elenco musiche (Allegato B)</value>
+    <value>Elenco musiche</value>
   </data>
   <data name="Docs_DcpFormMeta" xml:space="preserve">
-    <value>Modulo cartaceo della RAI</value>
+    <value>Modulo RAI Allegato B</value>
   </data>
   <data name="Docs_ExportedAt" xml:space="preserve">
     <value>Esportato {0} alle {1}</value>
@@ -723,16 +720,16 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Esporta</value>
   </data>
   <data name="Docs_AbnahmeName" xml:space="preserve">
-    <value>Abnahmeprotokoll (verbale di accettazione)</value>
+    <value>Verbale di accettazione</value>
   </data>
   <data name="Docs_AbnahmeMeta" xml:space="preserve">
     <value>Verbale di RAI Südtirol sull'accettazione del programma</value>
   </data>
   <data name="Docs_AbnahmeFields" xml:space="preserve">
-    <value>Campi per l'Abnahmeprotokoll</value>
+    <value>Campi per il verbale di accettazione</value>
   </data>
   <data name="Docs_DcpFormFields" xml:space="preserve">
-    <value>Campi per il modulo DCP</value>
+    <value>Campi per l'elenco musiche</value>
   </data>
   <data name="Docs_OwnTemplate" xml:space="preserve">
     <value>modulo proprio</value>
@@ -753,7 +750,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Untertitel prima di «pt.»</value>
   </data>
   <data name="Info_AbnahmeTitel" xml:space="preserve">
-    <value>Il titolo nell'Abnahmeprotokoll. Lasciarlo vuoto per usare il Titolo italiano.</value>
+    <value>Il titolo nel verbale di accettazione. Lasciarlo vuoto per usare il Titolo italiano.</value>
   </data>
   <data name="Info_UntertitelVor" xml:space="preserve">
     <value>Precede «pt. Puntata/anno» nell'Untertitel, p. es. «Das Kinderfernsehen». Lasciarlo vuoto se non precede nulla. Vale per tutte le puntate del programma.</value>
@@ -1230,7 +1227,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>I nomi dei campi RAI restano in italiano in tutte le lingue.</value>
   </data>
   <data name="Settings_CompanyHint" xml:space="preserve">
-    <value>I nuovi DCP iniziano con la Sede, la Rete e il Responsabile indicati qui. Fornitore, Compilatore e Legale rappresentante appartengono al programma: si trovano in «Tutti i campi», tra i campi per il modulo DCP.</value>
+    <value>I nuovi DCP iniziano con la Sede e la Rete indicate qui. Responsabile RAI, Fornitore, Compilatore e Legale rappresentante appartengono al programma: si trovano in «Tutti i campi», tra i campi per l'elenco musiche.</value>
   </data>
   <data name="Settings_Updates" xml:space="preserve">
     <value>Aggiornamenti</value>
@@ -1338,7 +1335,7 @@ Segnaposto – da confermare: dove trovarli esattamente.</value>
     <value>Benvenuto in DCP Tool</value>
   </data>
   <data name="Guide_Welcome_Lead" xml:space="preserve">
-    <value>Con DCP Tool crei il DCP di una trasmissione: l'elenco delle musiche utilizzate. Quando è completo, lo carichi direttamente su RAI o lo esporti come modulo cartaceo della RAI, insieme all'Abnahmeprotokoll del programma.</value>
+    <value>Con DCP Tool crei il DCP di una trasmissione: l'elenco delle musiche utilizzate. Quando è completo, lo carichi direttamente su RAI o lo esporti come elenco musiche, insieme al verbale di accettazione del programma.</value>
   </data>
   <data name="Guide_Welcome_Ways" xml:space="preserve">
     <value>Aggiungere i brani è il passaggio in cui DCP Tool ti fa risparmiare più lavoro. I capitoli a sinistra mostrano i modi per farlo, a seconda della provenienza della tua musica. Inizia da quello adatto al tuo lavoro:</value>

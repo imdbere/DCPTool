@@ -2,7 +2,7 @@ using DcpTool.Core.Model;
 
 namespace DcpTool.Core.Export;
 
-/// <summary>Writes a DCP as one of the documents of <see cref="DocumentCatalog"/> (the paper form "Allegato B" as .docx, ...).</summary>
+/// <summary>Writes a DCP as one of the documents of <see cref="DocumentCatalog"/> (the music list on the paper form "Allegato B" as .docx, ...).</summary>
 public interface IDocumentExporter
 {
     /// <summary>The document this exporter writes.</summary>

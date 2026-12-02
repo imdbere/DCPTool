@@ -179,15 +179,19 @@ public sealed class DocumentField
 }
 
 /// <summary>
-/// A document DCP Tool exports (the paper form "Allegato B", the Abnahmeprotokoll): its name, its template and its
-/// fields. A new document is a description in <see cref="DocumentCatalog"/> and a template, nothing more on <see cref="Dcp"/>.
+/// A document DCP Tool exports (the music list on RAI's paper form "Allegato B", the Abnahmeprotokoll): its name, its
+/// template and its fields. A new document is a description in <see cref="DocumentCatalog"/> and a template, nothing
+/// more on <see cref="Dcp"/>.
 /// </summary>
 public sealed class DocumentDescriptor
 {
     /// <summary>Stable identifier.</summary>
     public required string Id { get; init; }
 
-    /// <summary>Resource key of the document's name, e.g. "Musikliste (Allegato B)".</summary>
+    /// <summary>
+    /// Resource key of the document's name, e.g. "Musikliste": the one name the app uses for it everywhere (export page,
+    /// fold-out heading, messages, the suggested file name).
+    /// </summary>
     public required string NameKey { get; init; }
 
     /// <summary>Resource key of the line below the name on the export page.</summary>
@@ -198,9 +202,6 @@ public sealed class DocumentDescriptor
 
     /// <summary>The file name the user's own template is kept under in the app's data folder.</summary>
     public required string TemplateFileName { get; init; }
-
-    /// <summary>Appended to the programme and episode in the name suggested for the exported file.</summary>
-    public required string FileNameSuffix { get; init; }
 
     /// <summary>In the order the fold-out shows them.</summary>
     public required IReadOnlyList<DocumentField> Fields { get; init; }

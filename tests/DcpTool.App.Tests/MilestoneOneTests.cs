@@ -330,7 +330,7 @@ public sealed class MilestoneOneTests
         h.Exporter.Allowed = true;
         h.Settings.Company = new CompanyProfile { Fornitore = "Beispiel Film GmbH", Compilatore = "Anna Muster", LegaleRappresentante = "Karl Muster" };
         var vm = await h.StartWith(h.WriteDcp(Harness.UploadableDcp(lines: 2), "library/a.dcp"));
-        var target = h.Dir.File("out", "Kompass 12 Allegato B.docx");
+        var target = h.Dir.File("out", "Kompass 12 Music list.docx");
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         h.Dialogs.AnswerPickSave(target);
 

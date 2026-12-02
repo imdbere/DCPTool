@@ -64,7 +64,7 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>A click on a preset: the preset itself, in view mode. Nothing is created.</summary>
+    /// <summary>A click on a preset: the preset itself, in view mode, with the fold-out closed. Nothing is created.</summary>
     [RelayCommand]
     private async Task OpenPreset(PresetItem? preset)
     {
@@ -83,6 +83,7 @@ public sealed partial class MainViewModel
         if (await LeaveDocumentAsync() && await TryOpenAsync(preset.Path, quiet: true))
         {
             Page = AppPage.Songs;
+            IsStripExpanded = false;
         }
     }
 

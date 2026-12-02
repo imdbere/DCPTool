@@ -5,7 +5,9 @@ namespace DcpTool.Core.Settings;
 /// <summary>
 /// The production company that uses the tool: the defaults new DCPs start with. Fornitore, Compilatore and Legale
 /// rappresentante belong to the programme now and are kept in each DCP and preset (<see cref="Dcp.Fornitore"/> …); their
-/// values here are no longer shown in the settings and only fill DCPs that have none (<see cref="FillCompany"/>).
+/// values here are no longer shown in the settings and only fill DCPs that have none (<see cref="FillCompany"/>). The
+/// Responsabile RAI is the programme's too and comes from the preset; a settings file of an older version may still have
+/// a <c>defaultResponsabileRai</c>, which is ignored when it is read.
 /// </summary>
 public sealed class CompanyProfile
 {
@@ -23,9 +25,6 @@ public sealed class CompanyProfile
 
     public string DefaultRete { get; set; } = "TV1";
 
-    /// <summary>"Responsabile Rai del Programma" new DCPs start with.</summary>
-    public string DefaultResponsabileRai { get; set; } = "";
-
     /// <summary>A new DCP with this profile's defaults. Without a broadcast date and a Durata: they belong to one episode.</summary>
     public Dcp CreateDcp()
     {
@@ -33,7 +32,6 @@ public sealed class CompanyProfile
         {
             Sede = DefaultSede,
             Rete = string.IsNullOrWhiteSpace(DefaultRete) ? "TV1" : DefaultRete,
-            ResponsabileRai = DefaultResponsabileRai,
         };
         FillCompany(dcp);
         return dcp;

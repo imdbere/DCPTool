@@ -872,11 +872,17 @@ public sealed partial class MainViewModel
         }
     }
 
+    /// <summary>
+    /// A new DCP replaces the open one (plain, the next episode, a new episode from a preset, a copy). The fold-out of
+    /// the programme strip closes: the new DCP starts with the strip's few fields, the date first. Opening an existing
+    /// DCP (Recent, Öffnen, a drop) leaves the fold-out as the user left it.
+    /// </summary>
     /// <param name="dirty">True when the new DCP holds something that is in no file (a copy of songs); false for one made only of defaults.</param>
     /// <param name="statusKey">Status text to show (with <paramref name="statusArgs"/>), or null for none.</param>
     private void StartNewDocument(Dcp dcp, bool dirty, string? statusKey, params object?[] statusArgs)
     {
         LoadDcp(dcp, null, dirty);
+        IsStripExpanded = false;
         if (statusKey is not null)
         {
             SetStatus(statusKey, statusArgs);

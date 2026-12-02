@@ -168,5 +168,5 @@ public sealed class DcpHeader(Dcp dcp, Action changed, TimeProvider? time = null
         }
     }
 
-    // Numero contratto, Data contratto and Responsabile RAI are among the DCP form's fields (DocumentSection)
+    // Numero contratto, Data contratto and Responsabile RAI are among the music list's fields (DocumentSection)
 }

@@ -78,7 +78,7 @@ public sealed class DocumentCatalogTests : IDisposable
     }
 
     [Fact]
-    public void TheDcpFormsFieldsAreTheTypedPropertiesOfThePaperForm()
+    public void TheMusicListsFieldsAreTheTypedPropertiesOfThePaperForm()
     {
         var dcp = new Dcp();
         foreach (var (key, value, read) in new (string, string, Func<Dcp, object?>)[]
@@ -103,7 +103,7 @@ public sealed class DocumentCatalogTests : IDisposable
         date.Set(dcp, "");
         Assert.Null(dcp.DataContratto);
 
-        // Nothing of the DCP form is kept in the dictionary: the RAI mapper and the exporter read the properties
+        // Nothing of the music list is kept in the dictionary: the RAI mapper and the exporter read the properties
         Assert.Empty(dcp.DocumentFields);
         Assert.Equal(["dcp.fornitore", "dcp.compilatore", "dcp.legale-rappresentante"],
             DocumentCatalog.DcpForm.Fields.Where(f => f.Required).Select(f => f.Key));
@@ -184,7 +184,7 @@ public sealed class DocumentCatalogTests : IDisposable
         dcp.DocumentFields["abnahme.regie"] = " ";
         Assert.Equal(["abnahme.regie", "abnahme.sprecher"], DocumentCatalog.Abnahmeprotokoll.MissingFields(dcp).Select(f => f.Key));
 
-        // Nothing typed for the DCP form yet: its three company fields
+        // Nothing typed for the music list yet: its three company fields
         Assert.Equal(3, DocumentCatalog.DcpForm.MissingFields(dcp).Count);
     }
 

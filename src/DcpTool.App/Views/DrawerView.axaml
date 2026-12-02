@@ -20,7 +20,7 @@
       <Setter Property="Background" Value="{DynamicResource Dcp.Raised}" />
     </Style>
     <Style Selector="Button.drawer.preset.current">
-      <Setter Property="Foreground" Value="{DynamicResource Dcp.PresetAccent}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dcp.AccentText}" />
     </Style>
     <Style Selector="Button.chevron c|LineIcon">
       <Setter Property="RenderTransform" Value="rotate(-90deg)" />

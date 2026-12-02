@@ -4,7 +4,7 @@ The current plan, after the first user session, is [roadmap-after-user-test.md](
 This file is the plan of the rewrite up to the first releases.
 
 Status on 2026-11-16: v2 is a working prototype on branch `rewrite/v2`. It imports musicmedia and Artlist
-files, saves and restores DCPs, exports the Word form and has uploaded to RAI once in a real test.
+files, saves and restores DCPs, exports the music list as a Word document and has uploaded to RAI once in a real test.
 It is not released, the UI is a first draft, and v1 (0.10.0) is what users run.
 
 This plan is ordered so that each milestone ends in something that can be released and used.
@@ -150,7 +150,7 @@ https://claude.ai/artifact/ERPGZZFu1X9yVLFqvCZmdz
   has codes; import messages and `RaiException` get them. English text stays in the log and diagnostics.
 - Language setting: "System" (default), Deutsch, Italiano, English. Dates, times and numbers follow it.
 - RAI's own messages ("L'edizione dell'opera 6 non è valida") are shown as RAI wrote them.
-- The Word form is an Italian RAI document and stays Italian.
+- The music list (Allegato B) is an Italian RAI document and stays Italian.
 - Translations need a native check for both languages before release (owner: team).
 
 Done when: a new user starts a DCP from a preset or a recent one, adds songs, uploads and exports
