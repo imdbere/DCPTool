@@ -176,6 +176,14 @@ public static class DcpFile
         dcp.Rete ??= "";
         dcp.NumeroContratto ??= "";
         dcp.ResponsabileRai ??= "";
+        dcp.Fornitore ??= "";
+        dcp.Compilatore ??= "";
+        dcp.LegaleRappresentante ??= "";
+
+        // Files written before the documents' values existed have none; a null value means nothing was entered
+        dcp.DocumentFields = (dcp.DocumentFields ?? [])
+            .Where(v => v.Value is not null)
+            .ToDictionary(v => v.Key, v => v.Value, StringComparer.Ordinal);
         dcp.Lines = (dcp.Lines ?? []).Where(l => l is not null).ToList();
 
         var ids = new HashSet<Guid>();

@@ -181,6 +181,28 @@ From the card "Documents v2" (template: `AP_SportZeit_pt.18_26.docx`, attached t
 Done when: an Abnahmeprotokoll for Sportzeit 18 comes out like the hand-made one, the second episode of a programme needs
 only the episode fields to be typed, and an empty required field leads the user to it.
 
+**Status (2026-12-02, branch `rewrite/documents`, not merged with Milestone 2 yet).** Built as above. Documents are
+described in `DocumentCatalog` (Core); `LabelDocumentExporter` fills the Abnahmeprotokoll from its description into a
+template made from the SportZeit sample with every value cell emptied (the samples' names are only in `TestingEquipment`).
+Decisions and deviations:
+- Abnahmeprotokoll: Titel (series, defaults to Titolo italiano), Untertitel before "pt." (series, may be empty), Regie,
+  Produktion, Redaktion (series, required), Text and Sprecher (episode, required), Trailer (episode, a tick: "Ja"/"Nein").
+  Derived and shown read-only: Untertitel ("Das Kinderfernsehen pt. 32/2026", Puntata in two digits), Dauer (15‘08“),
+  Produktion / Jahr (three spaces as in the samples), Sendungen, and the export date after "Bozen, am".
+- The DCP form's fields stay typed properties of `Dcp`. The company profile moved to the series as typed properties too
+  (`Dcp.Fornitore`, `Compilatore`, `LegaleRappresentante`): the RAI upload never used them, only the paper form, so the
+  form data sent to RAI is unchanged. A DCP or preset without any of them takes the settings' values when it is loaded,
+  without becoming unsaved; they are written with the next Speichern. The settings keep Sede, Rete and Responsabile.
+  Fornitore, Compilatore and Legale rappresentante are required for the DCP form.
+- `Dcp.CreateNextEpisode` and `SavePreset` keep series values only; `CreateFromPreset` keeps everything the preset has.
+  Keys no description knows (from a newer version) count as episode values.
+- The validator stays the gate for both documents (Durata, Data trasmissione …); its line warnings are only reported
+  after the DCP form's export.
+- A user's template that lacks a label is exported anyway and the console names the missing labels (before, it was
+  refused); a template with none of the document's labels (or without Allegato B's music rows) is still refused.
+- Field labels of the forms (`Form_` keys) read the same in every language, like the RAI terms.
+- The fold-out scrolls when it is taller than half the window, so "Konfigurieren" can scroll to a section.
+
 ## Left out, and why
 
 | Card | Why not now |

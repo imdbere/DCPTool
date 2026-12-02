@@ -110,6 +110,7 @@ public class WorkflowTests
     private static readonly string[] LocalDcpFields =
     [
         nameof(Dcp.Sendung), nameof(Dcp.NumeroContratto), nameof(Dcp.DataContratto), nameof(Dcp.ResponsabileRai),
+        nameof(Dcp.Fornitore), nameof(Dcp.Compilatore), nameof(Dcp.LegaleRappresentante), nameof(Dcp.DocumentFields),
         nameof(Dcp.Upload), // the record itself
     ];
 
@@ -225,6 +226,7 @@ public class WorkflowTests
         List<Autore> autori => autori.Append(new Autore("New", "Author")).ToList(),
         List<DcpLine> lines => lines.Append(Line("New")).ToList(),
         LineOrigin origin => origin with { SourceId = "other" },
+        Dictionary<string, string> values => new Dictionary<string, string>(values, StringComparer.Ordinal) { ["abnahme.text"] = "changed" },
         null when property.PropertyType == typeof(int?) => 1,
         _ => throw new InvalidOperationException($"No change known for {property.DeclaringType!.Name}.{property.Name}: add one here."),
     };

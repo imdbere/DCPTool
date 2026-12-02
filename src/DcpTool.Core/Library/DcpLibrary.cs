@@ -1,3 +1,4 @@
+using DcpTool.Core.Export;
 using DcpTool.Core.Model;
 using DcpTool.Core.Persistence;
 
@@ -388,7 +389,8 @@ public sealed partial class DcpLibrary(string folder, TimeProvider? time = null)
 
     /// <summary>
     /// Saves the header of <paramref name="dcp"/> as a new preset: no lines, no upload, no episode, no dates, no Durata
-    /// (they belong to one episode). Signature tunes are added to a preset in the app, in its edit mode.
+    /// (they belong to one episode), and of the documents' values only the programme's (<see cref="FieldScope.Series"/>).
+    /// Signature tunes are added to a preset in the app, in its edit mode.
     /// Returns the preset's path. An existing preset of the same name is replaced.
     /// </summary>
     public string SavePreset(Dcp dcp, string name)
@@ -401,6 +403,7 @@ public sealed partial class DcpLibrary(string folder, TimeProvider? time = null)
         preset.DataRegistrazione = null;
         preset.DataTrasmissione = null;
         preset.Durata = TimeSpan.Zero;
+        preset.DocumentFields = DocumentCatalog.SeriesValues(preset.DocumentFields);
 
         // A preset is named by its file; the DCPs started from it take that name
         preset.Sendung = "";
@@ -415,8 +418,9 @@ public sealed partial class DcpLibrary(string folder, TimeProvider? time = null)
     /// <summary>
     /// A new episode with the preset's programme information and a copy of its songs (signature tunes), without a
     /// Puntata, a broadcast date and a Durata (presets saved before they were left out may have them). The songs are new
-    /// lines with the same content, nothing ties them to an import (like pasted rows). Its <see cref="Dcp.Sendung"/> is
-    /// the preset's name. Not saved yet.
+    /// lines with the same content, nothing ties them to an import (like pasted rows). It keeps all the documents' values
+    /// the preset has: those of the programme, and episode values filled in the preset as every episode's start. Its
+    /// <see cref="Dcp.Sendung"/> is the preset's name. Not saved yet.
     /// </summary>
     public static Dcp CreateFromPreset(string presetPath)
     {

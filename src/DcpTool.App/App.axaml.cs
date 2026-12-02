@@ -57,14 +57,14 @@ public partial class App : Application
                 new RecoveryStore(paths),
                 SourcesRegistration.CreateDefault(),
                 new RaiClient(RaiPortalOptions.FromSettings(settings.RaiPortal)),
-                new DocxExporter(),
+                DocumentExporters.CreateDefault(),
                 credentials,
                 new UpdateService(settings.IncludePrereleases),
                 _dialogs)
             {
                 ActivityLogFolder = paths.LogFolder,
                 LegacyBackupFolder = paths.LegacyBackupFolder,
-                TemplateFile = paths.DocumentTemplateFile,
+                TemplateFolder = paths.TemplatesFolder,
             };
 
             AppDomain.CurrentDomain.UnhandledException += (_, e) => OnUnhandled(e.ExceptionObject as Exception, "domain");

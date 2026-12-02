@@ -73,6 +73,12 @@
       <Setter Property="Foreground" Value="{DynamicResource Dcp.AccentText}" />
     </Style>
 
+    <!-- A required field of a document that is still empty, after "Konfigurieren": a red frame until it is filled in -->
+    <Style Selector="TextBox.missing /template/ Border#PART_BorderElement, TextBox.missing:pointerover /template/ Border#PART_BorderElement, TextBox.missing:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{DynamicResource Dcp.Err}" />
+      <Setter Property="BorderThickness" Value="2" />
+    </Style>
+
     <!-- "Alle Felder": the chevron turns while the fields are folded out -->
     <Style Selector="Button.stripToggle.expanded /template/ ContentPresenter#PART_ContentPresenter">
       <Setter Property="Background" Value="{DynamicResource Dcp.BtnPressed}" />
@@ -204,60 +210,98 @@
         <!-- All fields of the programme, folded out; read-only while a preset is only viewed -->
         <Border Grid.Row="2" IsVisible="{Binding IsStripExpanded}" IsEnabled="{Binding CanEditDocument}" Background="{DynamicResource Dcp.Band}"
                 BorderBrush="{DynamicResource Dcp.Line2}" BorderThickness="0,0,0,1" Padding="16,14,16,18">
-          <WrapPanel x:Name="FieldsPanel" ItemSpacing="16" LineSpacing="10" DataContext="{Binding Header}" x:DataType="vm:DcpHeader">
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Titolo italiano" Info="{l:Tr Info_TitoloItaliano}" />
-              <TextBox Classes="field" Text="{Binding TitoloItaliano, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Titolo italiano" />
+          <!-- The general fields, then one section per document; scrolls when it is taller than half the window -->
+          <ScrollViewer x:Name="FieldsScroll" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel x:Name="FieldsContent" Spacing="18">
+              <WrapPanel x:Name="FieldsPanel" ItemSpacing="16" LineSpacing="10" ItemWidth="{Binding $parent[v:MainWindow].FieldWidth}"
+                         DataContext="{Binding Header}" x:DataType="vm:DcpHeader">
+                <StackPanel Spacing="3">
+                  <v:FieldLabel Text="Titolo italiano" Info="{l:Tr Info_TitoloItaliano}" />
+                  <TextBox Classes="field" Text="{Binding TitoloItaliano, UpdateSourceTrigger=LostFocus}" AutomationProperties.Name="Titolo italiano" />
+                </StackPanel>
+                <StackPanel Spacing="3">
+                  <v:FieldLabel Text="Titolo originale" Info="{l:Tr Info_TitoloOriginale}" />
+                  <TextBox Classes="field" Text="{Binding TitoloOriginale, UpdateSourceTrigger=LostFocus}" />
+                </StackPanel>
+                <StackPanel Spacing="3">
+                  <v:FieldLabel Text="Sottotitolo" Info="{l:Tr Info_Sottotitolo}" />
+                  <TextBox Classes="field" Text="{Binding Sottotitolo, UpdateSourceTrigger=LostFocus}" />
+                </StackPanel>
+                <StackPanel Spacing="3">
+                  <v:FieldLabel Text="Serie" Info="{l:Tr Info_Serie}" />
+                  <TextBox Classes="field" Text="{Binding Serie, UpdateSourceTrigger=LostFocus}" />
+                </StackPanel>
+                <StackPanel Spacing="3">
+                  <v:FieldLabel Text="Data registrazione" Info="{l:Tr Info_DataRegistrazione}" />
+                  <TextBox Classes="field" Text="{Binding DataRegistrazione, UpdateSourceTrigger=LostFocus}" PlaceholderText="{l:Tr Strip_RegistrazionePlaceholder}" />
+                </StackPanel>
+                <StackPanel Spacing="3">
+                  <v:FieldLabel Text="Ora inizio" Info="{l:Tr Info_OraInizio}" />
+                  <TextBox Classes="field" Text="{Binding OraInizio, UpdateSourceTrigger=LostFocus}" PlaceholderText="hh:mm:ss" />
+                </StackPanel>
+                <StackPanel Spacing="3">
+                  <v:FieldLabel Text="Sede" Info="{l:Tr Info_Sede}" />
+                  <ComboBox ItemsSource="{Binding Sedi}" SelectedItem="{Binding SedeEntry}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Spacing="3">
+                  <v:FieldLabel Text="Rete" Info="{l:Tr Info_Rete}" />
+                  <ComboBox ItemsSource="{Binding Reti}" SelectedItem="{Binding ReteEntry}" HorizontalAlignment="Stretch" />
+                </StackPanel>
+                <StackPanel Spacing="3">
+                  <v:FieldLabel Text="Uorg" Info="{l:Tr Info_UorgMatricola}" />
+                  <TextBox Classes="field" Text="{Binding Uorg, UpdateSourceTrigger=LostFocus}" />
+                </StackPanel>
+                <StackPanel Spacing="3">
+                  <v:FieldLabel Text="Matricola" Info="{l:Tr Info_UorgMatricola}" />
+                  <TextBox Classes="field" Text="{Binding Matricola, UpdateSourceTrigger=LostFocus}" />
+                </StackPanel>
+              </WrapPanel>
+
+              <!-- One section per document ("Felder für das Abnahmeprotokoll", "Felder für das DCP-Formular"): inputs, ticks,
+                   and read-only what the document takes from the DCP. "Konfigurieren" marks the empty required ones red -->
+              <ItemsControl x:Name="DocumentSectionList" ItemsSource="{Binding DocumentSections}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="18" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DocumentSection">
+                    <StackPanel Spacing="8">
+                      <TextBlock Classes="section" Text="{Binding Title}" />
+                      <ItemsControl ItemsSource="{Binding Fields}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <WrapPanel ItemSpacing="16" LineSpacing="10" ItemWidth="{Binding $parent[v:MainWindow].FieldWidth}" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:DocumentFieldRow">
+                            <StackPanel Spacing="3">
+                              <v:FieldLabel Text="{Binding Label}" Info="{Binding Info}" />
+                              <Panel>
+                                <TextBox Classes="field" Classes.missing="{Binding IsMarked}" IsVisible="{Binding IsInput}"
+                                         Text="{Binding Value, UpdateSourceTrigger=LostFocus}" PlaceholderText="{Binding Placeholder}"
+                                         AutomationProperties.Name="{Binding Label}" />
+                                <!-- Taken from the DCP: no input, only what goes into the document -->
+                                <Border Classes="derived" IsVisible="{Binding IsDerived}" Height="32" CornerRadius="6" BorderThickness="1"
+                                        BorderBrush="{DynamicResource Dcp.Line1}" Padding="9,0">
+                                  <SelectableTextBlock Text="{Binding Value}" VerticalAlignment="Center" FontSize="14" TextTrimming="CharacterEllipsis"
+                                                       Foreground="{DynamicResource Dcp.Text2}" AutomationProperties.Name="{Binding Label}" />
+                                </Border>
+                                <CheckBox MinHeight="32" IsVisible="{Binding IsYesNo}" IsChecked="{Binding IsChecked}" Content="{l:Tr Docs_Yes}"
+                                          AutomationProperties.Name="{Binding Label}" />
+                              </Panel>
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
             </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Titolo originale" Info="{l:Tr Info_TitoloOriginale}" />
-              <TextBox Classes="field" Text="{Binding TitoloOriginale, UpdateSourceTrigger=LostFocus}" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Sottotitolo" Info="{l:Tr Info_Sottotitolo}" />
-              <TextBox Classes="field" Text="{Binding Sottotitolo, UpdateSourceTrigger=LostFocus}" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Serie" Info="{l:Tr Info_Serie}" />
-              <TextBox Classes="field" Text="{Binding Serie, UpdateSourceTrigger=LostFocus}" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Data registrazione" Info="{l:Tr Info_DataRegistrazione}" />
-              <TextBox Classes="field" Text="{Binding DataRegistrazione, UpdateSourceTrigger=LostFocus}" PlaceholderText="{l:Tr Strip_RegistrazionePlaceholder}" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Ora inizio" Info="{l:Tr Info_OraInizio}" />
-              <TextBox Classes="field" Text="{Binding OraInizio, UpdateSourceTrigger=LostFocus}" PlaceholderText="hh:mm:ss" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Sede" Info="{l:Tr Info_Sede}" />
-              <ComboBox ItemsSource="{Binding Sedi}" SelectedItem="{Binding SedeEntry}" HorizontalAlignment="Stretch" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Rete" Info="{l:Tr Info_Rete}" />
-              <ComboBox ItemsSource="{Binding Reti}" SelectedItem="{Binding ReteEntry}" HorizontalAlignment="Stretch" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Uorg" Info="{l:Tr Info_UorgMatricola}" />
-              <TextBox Classes="field" Text="{Binding Uorg, UpdateSourceTrigger=LostFocus}" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Matricola" Info="{l:Tr Info_UorgMatricola}" />
-              <TextBox Classes="field" Text="{Binding Matricola, UpdateSourceTrigger=LostFocus}" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Numero contratto" Info="{l:Tr Info_FormOnly}" />
-              <TextBox Classes="field" Text="{Binding NumeroContratto, UpdateSourceTrigger=LostFocus}" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Data contratto" Info="{l:Tr Info_FormOnly}" />
-              <TextBox Classes="field" Text="{Binding DataContratto, UpdateSourceTrigger=LostFocus}" PlaceholderText="{l:Tr Strip_DatePlaceholder}" />
-            </StackPanel>
-            <StackPanel Spacing="3">
-              <v:FieldLabel Text="Responsabile RAI" Info="{l:Tr Info_FormOnly}" />
-              <TextBox Classes="field" Text="{Binding ResponsabileRai, UpdateSourceTrigger=LostFocus}" />
-            </StackPanel>
-          </WrapPanel>
+          </ScrollViewer>
         </Border>
 
         <!-- The middle: the songs (step 3), or the guide, the export page or the settings in their place -->

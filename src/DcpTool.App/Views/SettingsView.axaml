@@ -119,37 +119,26 @@
 
       <Rectangle Height="1" Fill="{DynamicResource Dcp.Line1}" />
 
-      <!-- Fornitore, Compilatore, Legale rappresentante, Sede, Rete, Genere SIAE, Ruolo and Tipo generazione are the
-           terms of RAI's forms and stay as they are in every language -->
+      <!-- What new DCPs start with. Fornitore, Compilatore and Legale rappresentante belong to the programme and are
+           among the DCP form's fields in the fold-out of the programme strip. Sede, Rete, Genere SIAE, Ruolo and Tipo
+           generazione are the terms of RAI's forms and stay as they are in every language -->
       <StackPanel Spacing="12">
         <StackPanel Spacing="4">
           <TextBlock Classes="h3" Text="{l:Tr Settings_Company}" />
           <TextBlock Classes="secondary" Text="{l:Tr Settings_CompanyHint}" TextWrapping="Wrap" />
         </StackPanel>
-        <Grid ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto,Auto" RowSpacing="12">
+        <Grid ColumnDefinitions="*,*" ColumnSpacing="16" RowDefinitions="Auto,Auto" RowSpacing="12">
           <StackPanel Spacing="4">
-            <TextBlock Classes="label" Text="Fornitore del Programma" />
-            <TextBox Classes="setting" Text="{Binding Fornitore, UpdateSourceTrigger=LostFocus}" />
-          </StackPanel>
-          <StackPanel Grid.Column="1" Spacing="4">
-            <TextBlock Classes="label" Text="Compilatore" />
-            <TextBox Classes="setting" Text="{Binding Compilatore, UpdateSourceTrigger=LostFocus}" />
-          </StackPanel>
-          <StackPanel Grid.Row="1" Spacing="4">
-            <TextBlock Classes="label" Text="Legale rappresentante" />
-            <TextBox Classes="setting" Text="{Binding LegaleRappresentante, UpdateSourceTrigger=LostFocus}" />
-          </StackPanel>
-          <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
-            <TextBlock Classes="label" Text="{l:Tr Settings_DefaultResponsabile}" />
-            <TextBox Classes="setting" Text="{Binding DefaultResponsabileRai, UpdateSourceTrigger=LostFocus}" />
-          </StackPanel>
-          <StackPanel Grid.Row="2" Spacing="4">
             <TextBlock Classes="label" Text="{l:Tr Settings_DefaultSede}" />
             <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Sedi}" SelectedItem="{Binding DefaultSede}" />
           </StackPanel>
-          <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+          <StackPanel Grid.Column="1" Spacing="4">
             <TextBlock Classes="label" Text="{l:Tr Settings_DefaultRete}" />
             <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Reti}" SelectedItem="{Binding DefaultRete}" />
+          </StackPanel>
+          <StackPanel Grid.Row="1" Spacing="4">
+            <TextBlock Classes="label" Text="{l:Tr Settings_DefaultResponsabile}" />
+            <TextBox Classes="setting" Text="{Binding DefaultResponsabileRai, UpdateSourceTrigger=LostFocus}" />
           </StackPanel>
         </Grid>
       </StackPanel>

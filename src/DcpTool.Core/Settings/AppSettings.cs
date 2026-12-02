@@ -2,16 +2,20 @@ using DcpTool.Core.Model;
 
 namespace DcpTool.Core.Settings;
 
-/// <summary>The production company that uses the tool. Printed on the paper form and used as defaults for new DCPs.</summary>
+/// <summary>
+/// The production company that uses the tool: the defaults new DCPs start with. Fornitore, Compilatore and Legale
+/// rappresentante belong to the programme now and are kept in each DCP and preset (<see cref="Dcp.Fornitore"/> …); their
+/// values here are no longer shown in the settings and only fill DCPs that have none (<see cref="FillCompany"/>).
+/// </summary>
 public sealed class CompanyProfile
 {
-    /// <summary>"Fornitore del Programma" on the paper form.</summary>
+    /// <summary>"Fornitore del Programma" on the paper form. See <see cref="FillCompany"/>.</summary>
     public string Fornitore { get; set; } = "";
 
-    /// <summary>"Nominativo Fornitore incaricato della compilazione".</summary>
+    /// <summary>"Nominativo Fornitore incaricato della compilazione". See <see cref="FillCompany"/>.</summary>
     public string Compilatore { get; set; } = "";
 
-    /// <summary>The supplier's legal representative.</summary>
+    /// <summary>The supplier's legal representative. See <see cref="FillCompany"/>.</summary>
     public string LegaleRappresentante { get; set; } = "";
 
     /// <summary>Committente code new DCPs start with, e.g. <c>BZ/16</c>. Empty = none.</summary>
@@ -23,12 +27,37 @@ public sealed class CompanyProfile
     public string DefaultResponsabileRai { get; set; } = "";
 
     /// <summary>A new DCP with this profile's defaults. Without a broadcast date and a Durata: they belong to one episode.</summary>
-    public Dcp CreateDcp() => new()
+    public Dcp CreateDcp()
     {
-        Sede = DefaultSede,
-        Rete = string.IsNullOrWhiteSpace(DefaultRete) ? "TV1" : DefaultRete,
-        ResponsabileRai = DefaultResponsabileRai,
-    };
+        var dcp = new Dcp
+        {
+            Sede = DefaultSede,
+            Rete = string.IsNullOrWhiteSpace(DefaultRete) ? "TV1" : DefaultRete,
+            ResponsabileRai = DefaultResponsabileRai,
+        };
+        FillCompany(dcp);
+        return dcp;
+    }
+
+    /// <summary>
+    /// The move of the company profile from the settings to the programme: a DCP or preset that has none of Fornitore,
+    /// Compilatore and Legale rappresentante (written before they were kept in it, or new) takes the values entered in the
+    /// settings, so nothing entered there is lost. Once it has one of them it keeps its own. True when something was filled in.
+    /// </summary>
+    public bool FillCompany(Dcp dcp)
+    {
+        ArgumentNullException.ThrowIfNull(dcp);
+        if (!string.IsNullOrWhiteSpace(dcp.Fornitore) || !string.IsNullOrWhiteSpace(dcp.Compilatore) || !string.IsNullOrWhiteSpace(dcp.LegaleRappresentante)
+            || (string.IsNullOrWhiteSpace(Fornitore) && string.IsNullOrWhiteSpace(Compilatore) && string.IsNullOrWhiteSpace(LegaleRappresentante)))
+        {
+            return false;
+        }
+
+        dcp.Fornitore = Fornitore.Trim();
+        dcp.Compilatore = Compilatore.Trim();
+        dcp.LegaleRappresentante = LegaleRappresentante.Trim();
+        return true;
+    }
 }
 
 /// <summary>

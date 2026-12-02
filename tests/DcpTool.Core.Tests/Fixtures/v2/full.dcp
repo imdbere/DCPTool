@@ -20,6 +20,15 @@
     "numeroContratto": "1234567890/01",
     "dataContratto": "2026-01-08",
     "responsabileRai": "Maria Beispiel",
+    "fornitore": "Beispiel Film GmbH",
+    "compilatore": "Anna Muster",
+    "legaleRappresentante": "Karl Muster",
+    "documentFields": {
+      "abnahme.regie": "Jean de la Tour",
+      "abnahme.redaktion": "Maria Beispiel",
+      "abnahme.sprecher": "Anna Maria Muster",
+      "abnahme.trailer": "true"
+    },
     "lines": [
       {
         "id": "11111111-2222-3333-4444-555555555555",

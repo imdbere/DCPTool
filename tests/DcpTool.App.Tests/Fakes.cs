@@ -5,7 +5,6 @@ using DcpTool.Core.Export;
 using DcpTool.Core.Import;
 using DcpTool.Core.Model;
 using DcpTool.Core.Rai;
-using DcpTool.Core.Settings;
 
 namespace DcpTool.App.Tests;
 
@@ -18,6 +17,7 @@ internal sealed class ScriptedDialogs : IDialogs
     private readonly Queue<SaveChoice> _saveChoices = new();
     private readonly Queue<bool> _confirms = new();
     private readonly Queue<string?> _savePaths = new();
+    private readonly Queue<string?> _files = new();
 
     /// <summary>Every question and message, in order: "Message: title", "Confirm: title", "AskToSave: text", "PickSave: name".</summary>
     public List<string> Asked { get; } = [];
@@ -78,8 +78,18 @@ internal sealed class ScriptedDialogs : IDialogs
     public Task<IReadOnlyList<string>> PickMusicFiles(string? folder, IReadOnlyList<string> patterns) =>
         throw new InvalidOperationException("Unexpected PickMusicFiles");
 
-    public Task<string?> PickFile(string title, string typeName, string pattern, string? folder) =>
-        throw new InvalidOperationException("Unexpected PickFile");
+    /// <param name="path">The file the user picks (e.g. a template for "Vorlage ersetzen…"); null for cancel.</param>
+    public ScriptedDialogs AnswerPickFile(string? path)
+    {
+        _files.Enqueue(path);
+        return this;
+    }
+
+    public Task<string?> PickFile(string title, string typeName, string pattern, string? folder)
+    {
+        Asked.Add("PickFile: " + title);
+        return Task.FromResult(_files.Count > 0 ? _files.Dequeue() : throw new InvalidOperationException("Unexpected PickFile: " + title));
+    }
 
     public Task<string?> PickFolder(string title) => throw new InvalidOperationException("Unexpected PickFolder");
 
@@ -189,22 +199,45 @@ internal sealed class ScriptedImport(ImportResult result) : IImportService
         result;
 }
 
-internal sealed class NoExport : IDocumentExporter
+/// <summary>The export of one document: it fails the test unless <see cref="Allowed"/>, and writes a few bytes.</summary>
+internal sealed class NoExport(DocumentDescriptor document) : IDocumentExporter
 {
     /// <summary>True: the export writes a few bytes instead of failing the test.</summary>
     public bool Allowed { get; set; }
 
-    public string Id => "none";
-    public string DisplayName => "none";
+    public DocumentDescriptor Document { get; } = document;
     public string FileExtension => ".docx";
 
-    public void Export(Dcp dcp, CompanyProfile company, Stream output, Stream? template = null)
+    /// <summary>A copy of each DCP exported, and the text of the template it was given (null: the built-in one).</summary>
+    public List<(Dcp Dcp, string? Template)> Exports { get; } = [];
+
+    /// <summary>The labels the template lacks, as a user's reworked template would.</summary>
+    public List<string> MissingLabels { get; } = [];
+
+    /// <summary>Set: the template is refused, as one that is not a Word document.</summary>
+    public string? Refuse { get; set; }
+
+    public DocumentExportResult Export(Dcp dcp, Stream output, Stream? template = null)
     {
         if (!Allowed)
         {
             throw new InvalidOperationException("Unexpected export");
         }
 
+        string? text = null;
+        if (template is not null)
+        {
+            using var reader = new StreamReader(template);
+            text = reader.ReadToEnd();
+        }
+
+        if (Refuse is { } reason && template is not null)
+        {
+            throw new ExportException(reason);
+        }
+
+        Exports.Add((DcpTool.Core.Persistence.DcpFile.Clone(dcp), text));
         output.Write("not a real document"u8);
+        return new DocumentExportResult([.. MissingLabels]);
     }
 }

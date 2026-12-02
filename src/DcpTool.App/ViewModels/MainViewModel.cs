@@ -32,7 +32,6 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly RecoveryStore _recovery;
     private readonly IImportService _importService;
     private readonly IRaiClient _rai;
-    private readonly IDocumentExporter _exporter;
     private readonly ICredentialStore _credentials;
     private readonly IUpdateService _updates;
     private readonly IDialogs _dialogs;
@@ -47,6 +46,7 @@ public sealed partial class MainViewModel : ObservableObject
     private bool _loading;
     private Dcp _dcp = new();
 
+    /// <param name="exporters">One per document, in the order the export page shows them.</param>
     /// <param name="time">The clock: console times, "today" in the drawer, the timers. <see cref="TimeProvider.System"/> by default.</param>
     public MainViewModel(
         AppSettings settings,
@@ -54,7 +54,7 @@ public sealed partial class MainViewModel : ObservableObject
         RecoveryStore recovery,
         IImportService importService,
         IRaiClient rai,
-        IDocumentExporter exporter,
+        IEnumerable<IDocumentExporter> exporters,
         ICredentialStore credentials,
         IUpdateService updates,
         IDialogs dialogs,
@@ -65,7 +65,7 @@ public sealed partial class MainViewModel : ObservableObject
         _recovery = recovery;
         _importService = importService;
         _rai = rai;
-        _exporter = exporter;
+        DocumentExports = [.. exporters.Select(e => new DocumentExport(e))];
         _credentials = credentials;
         _updates = updates;
         _dialogs = dialogs;
@@ -76,6 +76,7 @@ public sealed partial class MainViewModel : ObservableObject
         _recoveryTimer = _time.CreateTimer(_ => Dispatcher.UIThread.Post(OnRecoveryDue), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _statusTimer = _time.CreateTimer(_ => Dispatcher.UIThread.Post(OnStatusDue), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
         _header = new DcpHeader(_dcp, OnChanged, _time);
+        _documentSections = CreateSections(_dcp);
         _library = CreateLibrary(settings.LibraryFolder);
         Settings = new SettingsPageViewModel(this, settings, credentials);
         Guide = new GuideViewModel();
@@ -230,8 +231,12 @@ public sealed partial class MainViewModel : ObservableObject
         _loading = true;
         try
         {
+            // The company profile belongs to the programme now: a DCP or preset without it takes the settings' values,
+            // shown and exported from now on and saved with the next Speichern (opening alone leaves nothing unsaved)
+            _settings.Company.FillCompany(dcp);
             _dcp = dcp;
             Header = new DcpHeader(dcp, OnChanged);
+            DocumentSections = CreateSections(dcp);
             Lines.Clear();
             foreach (var line in dcp.Lines)
             {
@@ -254,13 +259,17 @@ public sealed partial class MainViewModel : ObservableObject
         // What the console and the Add area said was about the previous DCP
         ConsoleLines.Clear();
         _uploadFailure = null;
-        _lastExport = null;
         _lastCheck = null;
+        foreach (var doc in DocumentExports)
+        {
+            doc.LastExport = null;
+        }
+
         ClearAddNotice();
         OnConsoleChanged();
         OnLinesChanged();
         OnUploadStateChanged();
-        OnDocumentExportChanged();
+        OnDocumentsChanged();
         RebuildRecent();
         ScheduleRecovery();
     }
@@ -292,6 +301,7 @@ public sealed partial class MainViewModel : ObservableObject
         _lastCheck = null;
         OnLinesChanged();
         OnUploadStateChanged();
+        OnDocumentsChanged();
         UpdateCurrentRecent();
         ScheduleRecovery();
     }

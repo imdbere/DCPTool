@@ -408,7 +408,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Check for updates on start</value>
   </data>
   <data name="Settings_Company" xml:space="preserve">
-    <value>Company</value>
+    <value>New DCPs</value>
   </data>
   <data name="Settings_DefaultResponsabile" xml:space="preserve">
     <value>Default Responsabile RAI</value>
@@ -698,14 +698,11 @@ Placeholder – to be confirmed: where exactly to find them.</value>
   <data name="Docs_Title" xml:space="preserve">
     <value>Documents</value>
   </data>
-  <data name="Docs_Name" xml:space="preserve">
+  <data name="Docs_DcpFormName" xml:space="preserve">
     <value>Music list (Allegato B)</value>
   </data>
-  <data name="Docs_Meta" xml:space="preserve">
+  <data name="Docs_DcpFormMeta" xml:space="preserve">
     <value>RAI's paper form</value>
-  </data>
-  <data name="Docs_MetaCustom" xml:space="preserve">
-    <value>RAI's paper form · own form file</value>
   </data>
   <data name="Docs_ExportedAt" xml:space="preserve">
     <value>Exported {0} at {1}</value>
@@ -724,6 +721,111 @@ Placeholder – to be confirmed: where exactly to find them.</value>
   </data>
   <data name="Docs_Export" xml:space="preserve">
     <value>Export</value>
+  </data>
+  <data name="Docs_AbnahmeName" xml:space="preserve">
+    <value>Abnahmeprotokoll (acceptance record)</value>
+  </data>
+  <data name="Docs_AbnahmeMeta" xml:space="preserve">
+    <value>RAI Südtirol's record of the programme's acceptance</value>
+  </data>
+  <data name="Docs_AbnahmeFields" xml:space="preserve">
+    <value>Fields for the Abnahmeprotokoll</value>
+  </data>
+  <data name="Docs_DcpFormFields" xml:space="preserve">
+    <value>Fields for the DCP form</value>
+  </data>
+  <data name="Docs_OwnTemplate" xml:space="preserve">
+    <value>own form file</value>
+  </data>
+  <data name="Docs_Configure" xml:space="preserve">
+    <value>Configure</value>
+  </data>
+  <data name="Docs_ConfigureTip" xml:space="preserve">
+    <value>Fill in first: {0}</value>
+  </data>
+  <data name="Docs_Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Docs_LabelsMissing" xml:space="preserve">
+    <value>{0}: the form file has no field {1}, so the document lacks that information.</value>
+  </data>
+  <data name="Field_UntertitelVor" xml:space="preserve">
+    <value>Untertitel before “pt.”</value>
+  </data>
+  <data name="Info_AbnahmeTitel" xml:space="preserve">
+    <value>The title in the Abnahmeprotokoll. Leave it empty to use the Titolo italiano.</value>
+  </data>
+  <data name="Info_UntertitelVor" xml:space="preserve">
+    <value>Comes before “pt. Puntata/year” in the Untertitel, e.g. “Das Kinderfernsehen”. Leave it empty when nothing comes before it. Applies to every episode of the programme.</value>
+  </data>
+  <data name="Info_Derived" xml:space="preserve">
+    <value>Made from the DCP's details (Puntata, Data trasmissione, Durata) and only shown here.</value>
+  </data>
+  <data name="Info_ExportDate" xml:space="preserve">
+    <value>The date of the export.</value>
+  </data>
+  <data name="Info_AbnahmeText" xml:space="preserve">
+    <value>Who wrote the text. Applies to this episode only.</value>
+  </data>
+  <data name="Info_Trailer" xml:space="preserve">
+    <value>Tick it when a trailer was delivered as well. Applies to this episode only.</value>
+  </data>
+  <data name="Info_EpisodeField" xml:space="preserve">
+    <value>Applies to this episode only.</value>
+  </data>
+  <data name="Form_Titel" xml:space="preserve">
+    <value>Titel</value>
+  </data>
+  <data name="Form_Untertitel" xml:space="preserve">
+    <value>Untertitel</value>
+  </data>
+  <data name="Form_Dauer" xml:space="preserve">
+    <value>Dauer</value>
+  </data>
+  <data name="Form_Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Form_Regie" xml:space="preserve">
+    <value>Regie</value>
+  </data>
+  <data name="Form_Produktion" xml:space="preserve">
+    <value>Produktion</value>
+  </data>
+  <data name="Form_ProduktionJahr" xml:space="preserve">
+    <value>Produktion / Jahr</value>
+  </data>
+  <data name="Form_Trailer" xml:space="preserve">
+    <value>Trailer</value>
+  </data>
+  <data name="Form_Sprecher" xml:space="preserve">
+    <value>Sprecher</value>
+  </data>
+  <data name="Form_Sendungen" xml:space="preserve">
+    <value>Sendungen</value>
+  </data>
+  <data name="Form_Redaktion" xml:space="preserve">
+    <value>Redaktion</value>
+  </data>
+  <data name="Form_BozenAm" xml:space="preserve">
+    <value>Bozen, am</value>
+  </data>
+  <data name="Form_Fornitore" xml:space="preserve">
+    <value>Fornitore del Programma</value>
+  </data>
+  <data name="Form_Compilatore" xml:space="preserve">
+    <value>Compilatore</value>
+  </data>
+  <data name="Form_LegaleRappresentante" xml:space="preserve">
+    <value>Legale rappresentante</value>
+  </data>
+  <data name="Form_NumeroContratto" xml:space="preserve">
+    <value>Numero contratto</value>
+  </data>
+  <data name="Form_DataContratto" xml:space="preserve">
+    <value>Data contratto</value>
+  </data>
+  <data name="Form_ResponsabileRai" xml:space="preserve">
+    <value>Responsabile RAI</value>
   </data>
   <data name="Drawer_Presets" xml:space="preserve">
     <value>Presets</value>
@@ -1086,7 +1188,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Text file</value>
   </data>
   <data name="Picker_Template" xml:space="preserve">
-    <value>Choose a Word form file for Allegato B</value>
+    <value>Choose a Word form file for {0}</value>
   </data>
   <data name="Settings_Library" xml:space="preserve">
     <value>Library</value>
@@ -1128,7 +1230,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>RAI's field names stay Italian in every language.</value>
   </data>
   <data name="Settings_CompanyHint" xml:space="preserve">
-    <value>Printed on Allegato B. New DCPs start with the Sede, Rete and Responsabile given here.</value>
+    <value>New DCPs start with the Sede, Rete and Responsabile given here. Fornitore, Compilatore and Legale rappresentante belong to the programme: they are under “All fields”, in the fields for the DCP form.</value>
   </data>
   <data name="Settings_Updates" xml:space="preserve">
     <value>Updates</value>
@@ -1173,13 +1275,13 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Copied {0}.</value>
   </data>
   <data name="Status_TemplateReplaced" xml:space="preserve">
-    <value>Allegato B now uses the form file {0}.</value>
+    <value>{0} now uses the form file {1}.</value>
   </data>
   <data name="Status_TemplateRefused" xml:space="preserve">
     <value>{0} cannot be used as the form file: {1}</value>
   </data>
   <data name="Status_TemplateOriginal" xml:space="preserve">
-    <value>Allegato B uses the original form again.</value>
+    <value>{0} uses the original form again.</value>
   </data>
   <data name="Songs_MoveUpKey" xml:space="preserve">
     <value>Alt+↑</value>
@@ -1236,7 +1338,7 @@ Placeholder – to be confirmed: where exactly to find them.</value>
     <value>Welcome to DCP Tool</value>
   </data>
   <data name="Guide_Welcome_Lead" xml:space="preserve">
-    <value>DCP Tool makes the DCP of a programme: the list of the music it uses. When it is complete, you upload it straight to RAI or export it as RAI's paper form.</value>
+    <value>DCP Tool makes the DCP of a programme: the list of the music it uses. When it is complete, you upload it straight to RAI or export it as RAI's paper form, along with the programme's Abnahmeprotokoll.</value>
   </data>
   <data name="Guide_Welcome_Ways" xml:space="preserve">
     <value>Adding the songs is where DCP Tool saves you the most work. The chapters on the left show the ways to do it, depending on where your music comes from. Start with the one that fits your work:</value>

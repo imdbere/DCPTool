@@ -4,8 +4,6 @@ using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DcpTool.App.Localisation;
-using DcpTool.App.Services;
-using DcpTool.Core.Export;
 using DcpTool.Core.Library;
 using DcpTool.Core.Model;
 using DcpTool.Core.Rai;
@@ -42,7 +40,7 @@ public sealed record ConsoleLine(string Time, ConsoleLevel Level, string Message
 public sealed record UploadFailure(string Text, string Hint, bool CanForget);
 
 /// <summary>
-/// The export page (step 4): RAI (Prüfen, Hochladen, the console) and the documents (Allegato B, its template).
+/// The export page (step 4): RAI (Prüfen, Hochladen, the console); the documents are in MainViewModel.Documents.
 /// After an upload that RAI saved, the DCP with its upload record is saved at once (the one automatic save, see
 /// <see cref="SaveAfterUploadAsync"/>); nothing else here saves it.
 /// </summary>
@@ -57,9 +55,6 @@ public sealed partial class MainViewModel
     // The result of the last check: errors and warnings, for the Export area's second line. Null after an edit.
     private (int Errors, int Warnings)? _lastCheck;
 
-    // The document exported last, while this DCP is open
-    private (string Path, DateTime At)? _lastExport;
-
     // Something was sent to the portal in this session, so there are diagnostics worth saving
     private bool _raiContacted;
 
@@ -67,9 +62,6 @@ public sealed partial class MainViewModel
     internal Func<string, bool> OpenDocument { get; set; } = OpenWithShell;
 
     public ObservableCollection<ConsoleLine> ConsoleLines { get; } = [];
-
-    /// <summary>The replacement of the built-in Word template, when the user chose one. Set once at start.</summary>
-    public string? TemplateFile { get; set; }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CanUpload))]
@@ -667,165 +659,5 @@ public sealed partial class MainViewModel
             _operation = null;
             IsBusy = false;
         }
-    }
-
-    // ---------------------------------------------------------------- documents
-
-    public bool HasCustomTemplate => TemplateFile is { } file && File.Exists(file);
-
-    /// <summary>Second line of the document row: what it is, or when it was exported.</summary>
-    public string DocumentMeta => (_lastExport, HasCustomTemplate) switch
-    {
-        ({ } done, _) => Loc.Format("Docs_ExportedAt", WhenText(done.At), done.At.ToString("HH:mm", CultureInfo.InvariantCulture)),
-        (null, true) => Loc.Get("Docs_MetaCustom"),
-        _ => Loc.Get("Docs_Meta"),
-    };
-
-    public bool IsDocumentExported => _lastExport is not null;
-
-    private void OnDocumentExportChanged()
-    {
-        OnPropertyChanged(nameof(DocumentMeta));
-        OnPropertyChanged(nameof(IsDocumentExported));
-        OnPropertyChanged(nameof(HasCustomTemplate));
-    }
-
-    [RelayCommand]
-    private Task ExportDocument() => RunUserActionAsync(ExportDocumentAsync);
-
-    private async Task ExportDocumentAsync()
-    {
-        if (IsPreset)
-        {
-            return;
-        }
-
-        CommitPendingEdits?.Invoke();
-        SyncLines();
-        var issues = DcpValidator.Validate(_dcp, ValidationPurpose.Document);
-        var errors = issues.Where(i => i.IsError).ToList();
-        if (errors.Count > 0)
-        {
-            RunCheck(manual: false);
-            Report(ConsoleLevel.Error, "Status_NotExportedProblems", errors.Count);
-            return;
-        }
-
-        var name = string.IsNullOrWhiteSpace(_dcp.TitoloItaliano) ? "DCP" : _dcp.TitoloItaliano.Trim();
-        if (_dcp.Puntata is { } p)
-        {
-            name += $" {p:00}";
-        }
-
-        var folder = FilePath is { } current ? Path.GetDirectoryName(current) : _settings.LastDocumentFolder;
-        var path = await _dialogs.PickSave(Loc.Get("Docs_Export"), Sanitize(name + " Allegato B"), _exporter.FileExtension, Loc.Get("Picker_WordDocument"), folder);
-        if (path is null)
-        {
-            return;
-        }
-
-        try
-        {
-            // Into memory first: a failing export must not leave a broken (or truncated older) document behind
-            using (var buffer = new MemoryStream())
-            {
-                using var template = HasCustomTemplate ? File.OpenRead(TemplateFile!) : null;
-                _exporter.Export(_dcp, _settings.Company, buffer, template);
-                await File.WriteAllBytesAsync(path, buffer.ToArray());
-            }
-
-            _lastExport = (path, Now);
-            OnDocumentExportChanged();
-
-            // The document opens at once in Word (or whatever opens .docx files); if it can't, the status says where it is
-            SetStatus(OpenDocument(path) ? "Status_Exported" : "Status_ExportedNotOpened", Path.GetFileName(path), path);
-            // Warnings the console lists already (from the check) are not repeated
-            foreach (var text in issues.Where(i => !i.IsError).Select(IssueText).Where(t => ConsoleLines.All(l => l.Message != t)))
-            {
-                ReportText(ConsoleLevel.Warning, text, quiet: true);
-            }
-        }
-        catch (Exception ex) when (ex is ExportException or IOException or UnauthorizedAccessException)
-        {
-            Report(ConsoleLevel.Error, "Msg_ExportFailed", ex.Message);
-        }
-    }
-
-    [RelayCommand]
-    private void OpenExportedDocument()
-    {
-        if (_lastExport is { } done && File.Exists(done.Path) && !OpenDocument(done.Path))
-        {
-            Report(ConsoleLevel.Warning, "Status_ExportedNotOpened", Path.GetFileName(done.Path), done.Path);
-        }
-    }
-
-    [RelayCommand]
-    private void ShowExportedDocument()
-    {
-        if (_lastExport is { } done)
-        {
-            FileManager.Reveal(done.Path);
-        }
-    }
-
-    /// <summary>
-    /// "Vorlage ersetzen…": another Word file is used for Allegato B from now on. It is tried with this DCP first, so a
-    /// file the export cannot fill is refused right away.
-    /// </summary>
-    [RelayCommand]
-    private async Task ReplaceTemplate()
-    {
-        if (TemplateFile is not { } target)
-        {
-            return;
-        }
-
-        var file = await _dialogs.PickFile(Loc.Get("Picker_Template"), Loc.Get("Picker_WordDocument"), "*" + _exporter.FileExtension, _settings.LastDocumentFolder);
-        if (file is null)
-        {
-            return;
-        }
-
-        try
-        {
-            SyncLines();
-            using (var template = File.OpenRead(file))
-            using (var trial = new MemoryStream())
-            {
-                _exporter.Export(_dcp, _settings.Company, trial, template);
-            }
-
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            File.Copy(file, target, overwrite: true);
-            SetStatus("Status_TemplateReplaced", Path.GetFileName(file));
-        }
-        catch (Exception ex) when (ex is ExportException or IOException or UnauthorizedAccessException)
-        {
-            Report(ConsoleLevel.Error, "Status_TemplateRefused", Path.GetFileName(file), ex.Message);
-        }
-
-        OnDocumentExportChanged();
-    }
-
-    [RelayCommand]
-    private void UseOriginalTemplate()
-    {
-        if (!HasCustomTemplate)
-        {
-            return;
-        }
-
-        try
-        {
-            File.Delete(TemplateFile!);
-            SetStatus("Status_TemplateOriginal");
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            Report(ConsoleLevel.Error, "Status_FileProblem", ex.Message);
-        }
-
-        OnDocumentExportChanged();
     }
 }
