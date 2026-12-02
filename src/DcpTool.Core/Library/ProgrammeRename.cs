@@ -86,12 +86,12 @@ public sealed partial class DcpLibrary
             if (caseOnly)
             {
                 var temp = Path.Combine(Folder, $".rename-{Guid.NewGuid():N}");
-                Directory.Move(oldFolder, temp);
-                Directory.Move(temp, newFolder);
+                MoveFolder(oldFolder, temp);
+                MoveFolder(temp, newFolder);
             }
             else
             {
-                Directory.Move(oldFolder, newFolder);
+                MoveFolder(oldFolder, newFolder);
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -109,6 +109,28 @@ public sealed partial class DcpLibrary
         }
 
         return new ProgrammeRenameResult(oldFolder, newFolder, true, ProgrammeRenameProblem.None, null, changed);
+    }
+
+    /// <summary>
+    /// Moves a folder. On Windows a file that is open for a moment (a scan of the library reading it, a virus scanner,
+    /// the search indexer) makes the move fail, so it is tried a few times before the error counts.
+    /// </summary>
+    private static void MoveFolder(string from, string to)
+    {
+        const int Attempts = 5;
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                Directory.Move(from, to);
+                return;
+            }
+            catch (Exception ex) when (attempt < Attempts && Directory.Exists(from) && !Directory.Exists(to)
+                && ex is IOException or UnauthorizedAccessException)
+            {
+                Thread.Sleep(100 * attempt);
+            }
+        }
     }
 
     /// <summary>Sets the Sendung of a current-format file from <paramref name="oldName"/> to <paramref name="newName"/>, touching nothing else.</summary>
